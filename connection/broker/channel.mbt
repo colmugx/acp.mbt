@@ -128,7 +128,7 @@ fn broker_channel_agent_exception(
   method_name~ : String,
   error : Error,
 ) -> AgentContextError {
-  if @async.is_cancellation_error(error) {
+  if error is @async.WaitedTaskAlreadyCancelled {
     AgentContextCancelled(method_name~)
   } else {
     AgentContextBrokerFailure(method_name~)
@@ -283,7 +283,7 @@ fn broker_channel_client_exception(
   method_name~ : String,
   error : Error,
 ) -> ClientConnectionError {
-  if @async.is_cancellation_error(error) {
+  if error is @async.WaitedTaskAlreadyCancelled {
     ClientConnectionCancelled(method_name~)
   } else {
     ClientConnectionBrokerFailure(method_name~)

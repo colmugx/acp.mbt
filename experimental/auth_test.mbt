@@ -8,7 +8,7 @@ test "v2 auth method agent round-trips the typed payload" {
   assert_true(
     decoded
     is Known(
-      { method_id: "local", name: "Local", description: Some("Built-in"), .. }
+      { method_id: "local", name: "Local", description: Some("Built-in"), .. },
     ),
   )
 }

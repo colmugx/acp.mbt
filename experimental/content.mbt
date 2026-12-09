@@ -1,12 +1,13 @@
 ///|
 /// Conversation role with the schema's open fallback: `_`-prefixed roles are
 /// implementation extensions and other unknown roles are future values.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2Role {
   RoleUser
   RoleAssistant
   RoleExtension(tag~ : String)
   RoleFuture(raw~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2Role with Eq::{not_equal, equal}
@@ -46,12 +47,13 @@ pub fn experimental_v2_encode_role(value : ExperimentalV2Role) -> Json {
 /// Optional annotations attached to v2 content blocks.  The schema bounds
 /// `priority` to 0..=1; non-finite or out-of-range values are typed failures
 /// on both decode and encode.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2Annotations {
   audience : Array[ExperimentalV2Role]?
   last_modified : String?
   priority : Double?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2Annotations with Eq::{not_equal, equal}
@@ -168,11 +170,12 @@ fn experimental_v2_put_annotations(
 
 ///|
 /// Text provided to or from a language model.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2TextContent {
   text : String
   annotations : ExperimentalV2Annotations?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2TextContent with Eq::{not_equal, equal}
@@ -215,13 +218,14 @@ pub fn experimental_v2_encode_text_content(
 
 ///|
 /// An image provided to or from a language model.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ImageContent {
   data : String
   mime_type : String
   uri : String?
   annotations : ExperimentalV2Annotations?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ImageContent with Eq::{not_equal, equal}
@@ -281,12 +285,13 @@ pub fn experimental_v2_encode_image_content(
 
 ///|
 /// Audio provided to or from a language model.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2AudioContent {
   data : String
   mime_type : String
   annotations : ExperimentalV2Annotations?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AudioContent with Eq::{not_equal, equal}
@@ -339,12 +344,13 @@ pub fn experimental_v2_encode_audio_content(
 
 ///|
 /// Theme an icon is designed for, with the schema's open fallback.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2IconTheme {
   IconThemeLight
   IconThemeDark
   IconThemeExtension(tag~ : String)
   IconThemeFuture(raw~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2IconTheme with Eq::{not_equal, equal}
@@ -384,12 +390,13 @@ pub fn experimental_v2_encode_icon_theme(
 
 ///|
 /// One optionally-sized icon a client can display in a user interface.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2Icon {
   src : String
   mime_type : String?
   sizes : Array[String]?
   theme : ExperimentalV2IconTheme?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2Icon with Eq::{not_equal, equal}
@@ -458,6 +465,7 @@ pub fn experimental_v2_encode_icon(
 ///|
 /// A resource that the server is capable of reading, included in a prompt or
 /// tool call result.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ResourceLink {
   name : String
   uri : String
@@ -468,7 +476,7 @@ pub(all) struct ExperimentalV2ResourceLink {
   size : Int64?
   annotations : ExperimentalV2Annotations?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ResourceLink with Eq::{not_equal, equal}
@@ -568,12 +576,13 @@ pub fn experimental_v2_encode_resource_link(
 
 ///|
 /// Text-based resource contents embedded directly in a message.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2TextResourceContents {
   text : String
   uri : String
   mime_type : String?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2TextResourceContents with Eq::{not_equal, equal}
@@ -628,12 +637,13 @@ pub fn experimental_v2_encode_text_resource_contents(
 
 ///|
 /// Binary resource contents embedded directly in a message.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2BlobResourceContents {
   blob : String
   uri : String
   mime_type : String?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2BlobResourceContents with Eq::{not_equal, equal}
@@ -694,10 +704,11 @@ pub fn experimental_v2_encode_blob_resource_contents(
 ///|
 /// The two resource payloads accepted by an embedded resource.  The schema
 /// discriminated them only by payload field: `text` or `blob`.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2EmbeddedResourceResource {
   ResourceText(ExperimentalV2TextResourceContents)
   ResourceBlob(ExperimentalV2BlobResourceContents)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2EmbeddedResourceResource with Eq::{not_equal, equal}
@@ -745,11 +756,12 @@ pub fn experimental_v2_encode_embedded_resource_resource(
 
 ///|
 /// Complete resource contents embedded directly in a message.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2EmbeddedResource {
   resource : ExperimentalV2EmbeddedResourceResource
   annotations : ExperimentalV2Annotations?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2EmbeddedResource with Eq::{not_equal, equal}
@@ -794,13 +806,14 @@ pub fn experimental_v2_encode_embedded_resource(
 
 ///|
 /// The five known v2 content block payloads.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ContentBlockKnown {
   BlockText(ExperimentalV2TextContent)
   BlockImage(ExperimentalV2ImageContent)
   BlockAudio(ExperimentalV2AudioContent)
   BlockResourceLink(ExperimentalV2ResourceLink)
   BlockResource(ExperimentalV2EmbeddedResource)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ContentBlockKnown with Eq::{not_equal, equal}
@@ -893,10 +906,11 @@ pub fn experimental_v2_encode_content_block(
 
 ///|
 /// A standard content wrapper carrying one block plus protocol metadata.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2Content {
   content : ExperimentalV2ContentBlock
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2Content with Eq::{not_equal, equal}
@@ -935,11 +949,12 @@ pub fn experimental_v2_encode_content(
 
 ///|
 /// One streamed item of message content.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ContentChunk {
   message_id : String
   content : ExperimentalV2ContentBlock
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ContentChunk with Eq::{not_equal, equal}

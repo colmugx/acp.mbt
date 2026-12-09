@@ -94,28 +94,44 @@ test "runtime_stdio_ports binds real stdio with a total default trace" {
 /// stderr sink writes a rendered trace line into the write end of a real
 /// pipe, and every byte comes back byte-identical on the read end.  This is
 /// the exact syscall path `runtime_stderr_trace` takes against fd 2.
-async test "raw trace writer delivers bytes through a real file descriptor" {
-  let (reader, writer) = @async_pipe.pipe()
-  defer reader.close()
+#borrow(fds)
+extern "C" fn test_libc_pipe(fds : FixedArray[Int32]) -> Int32 = "pipe"
+
+///|
+#borrow(buf)
+extern "C" fn test_libc_read(
+  fd : Int32,
+  buf : FixedArray[Byte],
+  count : Int32,
+) -> Int32 = "read"
+
+///|
+extern "C" fn test_libc_close(fd : Int32) -> Int32 = "close"
+
+///|
+test "raw trace writer delivers bytes through a real file descriptor" {
+  let fds : FixedArray[Int32] = [0, 0]
+  assert_eq(test_libc_pipe(fds), 0)
+  let read_fd = fds[0]
+  let write_fd = fds[1]
+  defer ignore(test_libc_close(read_fd))
   let line = @utf8.encode(
     @runtime.runtime_trace_stderr_line(
       @runtime.runtime_trace_event("outbound", "writer_written", "", "", ""),
     ),
   )
-  let written = @runtime.runtime_libc_write(writer.fd(), line, line.length())
+  let written = @runtime.runtime_libc_write(write_fd, line, line.length())
   assert_eq(written, line.length())
-  // The write end must close before draining: EOF is the only terminator the
-  // reader accepts, mirroring how the default sink's fd-2 writes are
-  // unbuffered and complete in one call.
-  writer.close()
+  ignore(test_libc_close(write_fd))
   let received : Array[Byte] = []
+  let buf = FixedArray::make(line.length(), b'\x00')
   while true {
-    match reader.read_some(max_len=line.length()) {
-      None => break
-      Some(chunk) =>
-        for i in 0..<chunk.length() {
-          received.push(chunk[i])
-        }
+    let n = test_libc_read(read_fd, buf, buf.length())
+    if n <= 0 {
+      break
+    }
+    for i in 0..<n {
+      received.push(buf[i])
     }
   }
   assert_eq(received.length(), line.length())

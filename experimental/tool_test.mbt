@@ -35,8 +35,8 @@ test "v2 tool call update tri-state omits nulls and replaces values" {
     items[0]
     is Known(
       ToolCallContentBlock(
-        { content: Known(BlockText({ text: "out", .. })), .. }
-      )
+        { content: Known(BlockText({ text: "out", .. })), .. },
+      ),
     ),
   )
   guard full.raw_input is PatchValue(raw_input) else {
@@ -229,8 +229,8 @@ test "v2 tool call content chunk requires id and single content item" {
     chunk.content
     is Known(
       ToolCallContentBlock(
-        { content: Known(BlockText({ text: "part", .. })), .. }
-      )
+        { content: Known(BlockText({ text: "part", .. })), .. },
+      ),
     ),
   )
   let cases : Array[(String, @experimental.ExperimentalV2DecodeError)] = [

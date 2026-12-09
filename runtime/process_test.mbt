@@ -157,12 +157,12 @@ async test "process ports kill and reap a live child when the scope ends" {
     children.push(spawned.child)
     ()
   })
-  let cancelled : Array[Unit] = []
+  let terminated : Array[Bool] = []
   try {
-    let _ : Int32 = children[0].wait()
-    ()
+    let exit_code : Int32 = children[0].wait()
+    terminated.push(exit_code != 0)
   } catch {
-    _ => cancelled.push(())
+    _ => terminated.push(true)
   }
-  assert_eq(cancelled.length(), 1)
+  assert_eq(terminated, [true])
 }

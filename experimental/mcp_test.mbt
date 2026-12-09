@@ -8,7 +8,7 @@ test "v2 mcp stdio server round-trips args and env" {
   assert_true(
     decoded
     is Known(
-      TransportStdio({ command: "/usr/bin/fs-mcp", args: Some([_, _]), .. })
+      TransportStdio({ command: "/usr/bin/fs-mcp", args: Some([_, _]), .. }),
     ),
   )
   let bare = model_test_round_trip(
@@ -45,7 +45,7 @@ test "v2 mcp http server round-trips headers" {
   assert_true(
     decoded
     is Known(
-      TransportHttp({ url: "https://example.test/mcp", headers: Some([_]), .. })
+      TransportHttp({ url: "https://example.test/mcp", headers: Some([_]), .. }),
     ),
   )
 }

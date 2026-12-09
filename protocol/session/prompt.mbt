@@ -1,12 +1,13 @@
 ///|
 /// Why an agent stopped processing one prompt turn.
+#derive(Eq, Debug)
 pub(all) enum StopReason {
   EndTurn
   MaxTokens
   MaxTurnRequests
   Refusal
   Cancelled
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend StopReason with Eq::{not_equal, equal}
@@ -16,11 +17,12 @@ pub extend StopReason with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Parameters for `session/prompt`.
+#derive(Eq, Debug)
 pub(all) struct PromptParams {
   session_id : SessionId
   prompt : Array[ContentBlock]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend PromptParams with Eq::{not_equal, equal}
@@ -30,10 +32,11 @@ pub extend PromptParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Result of `session/prompt`.
+#derive(Eq, Debug)
 pub(all) struct PromptResult {
   stop_reason : StopReason
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend PromptResult with Eq::{not_equal, equal}

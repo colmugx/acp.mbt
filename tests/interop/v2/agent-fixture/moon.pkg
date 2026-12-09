@@ -1,9 +1,13 @@
 import {
   "colmugx/acp/experimental" @v2,
-  "moonbitlang/async",
+  "moonbitlang/core/async",
   "moonbitlang/core/env",
 }
 
 supported_targets = "native"
 
 pkgtype(kind: "executable")
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/async" ],
+)

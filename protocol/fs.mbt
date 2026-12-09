@@ -1,12 +1,13 @@
 ///|
 /// Parameters for the Agent -> Client `fs/read_text_file` request.
+#derive(Eq, Debug)
 pub(all) struct ReadTextFileParams {
   session_id : SessionId
   path : String
   line : ProtocolNullable[UInt64]
   limit : ProtocolNullable[UInt64]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ReadTextFileParams with Eq::{not_equal, equal}
@@ -16,10 +17,11 @@ pub extend ReadTextFileParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Result of the Agent -> Client `fs/read_text_file` request.
+#derive(Eq, Debug)
 pub(all) struct ReadTextFileResult {
   content : String
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ReadTextFileResult with Eq::{not_equal, equal}
@@ -29,12 +31,13 @@ pub extend ReadTextFileResult with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Parameters for the Agent -> Client `fs/write_text_file` request.
+#derive(Eq, Debug)
 pub(all) struct WriteTextFileParams {
   session_id : SessionId
   path : String
   content : String
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend WriteTextFileParams with Eq::{not_equal, equal}
@@ -44,9 +47,10 @@ pub extend WriteTextFileParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Result of the Agent -> Client `fs/write_text_file` request.
+#derive(Eq, Debug)
 pub(all) struct WriteTextFileResult {
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend WriteTextFileResult with Eq::{not_equal, equal}

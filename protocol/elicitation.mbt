@@ -8,10 +8,11 @@ pub type ElicitationId = String
 ///|
 /// Request scope for `elicitation/create`.  The two variants are flattened
 /// into `requestId` or `sessionId` on the wire.
+#derive(Eq, Debug)
 pub(all) enum ElicitationScope {
   Request(RequestId)
   Session(session_id~ : SessionId, tool_call_id~ : ProtocolNullable[ToolCallId])
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ElicitationScope with Eq::{not_equal, equal}
@@ -21,12 +22,13 @@ pub extend ElicitationScope with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Form-mode elicitation parameters.
+#derive(Eq, Debug)
 pub(all) struct ElicitationFormParams {
   scope : ElicitationScope
   message : String
   requested_schema : Json
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ElicitationFormParams with Eq::{not_equal, equal}
@@ -36,13 +38,14 @@ pub extend ElicitationFormParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// URL-mode elicitation parameters.
+#derive(Eq, Debug)
 pub(all) struct ElicitationUrlParams {
   scope : ElicitationScope
   elicitation_id : ElicitationId
   message : String
   url : String
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ElicitationUrlParams with Eq::{not_equal, equal}
@@ -52,10 +55,11 @@ pub extend ElicitationUrlParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// The form/URL union for `elicitation/create`.
+#derive(Eq, Debug)
 pub(all) enum ElicitationCreateParams {
   Form(ElicitationFormParams)
   Url(ElicitationUrlParams)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ElicitationCreateParams with Eq::{not_equal, equal}
@@ -65,11 +69,12 @@ pub extend ElicitationCreateParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// The action returned by the client for `elicitation/create`.
+#derive(Eq, Debug)
 pub(all) enum ElicitationAction {
   Accept
   Decline
   Cancel
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ElicitationAction with Eq::{not_equal, equal}
@@ -83,11 +88,12 @@ pub extend ElicitationAction with @moonbitlang/core/debug.Debug::{to_repr}
 /// `content` carries the accept-action form values.  Only the accept outcome
 /// may carry content; decline and cancel are payload-free per the fixed v1
 /// schema (`CreateElicitationResponse`/`ElicitationAcceptAction`).
+#derive(Eq, Debug)
 pub(all) struct ElicitationCreateResult {
   action : ElicitationAction
   content : ProtocolNullable[Json]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ElicitationCreateResult with Eq::{not_equal, equal}
@@ -97,10 +103,11 @@ pub extend ElicitationCreateResult with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Parameters for the `elicitation/complete` notification.
+#derive(Eq, Debug)
 pub(all) struct ElicitationCompleteParams {
   elicitation_id : ElicitationId
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ElicitationCompleteParams with Eq::{not_equal, equal}

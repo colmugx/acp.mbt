@@ -185,7 +185,7 @@ test "session update envelope delegates update discriminator and rejects malform
   catch {
     InvalidDiscriminator(
       path="session/update.update.sessionUpdate",
-      value="future"
+      value="future",
     ) => ()
     _ => fail("expected unknown session update discriminator")
   } noraise {

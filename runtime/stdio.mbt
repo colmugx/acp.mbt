@@ -2,7 +2,7 @@
 /// Synchronous diagnostics write over the raw `write(2)` symbol.  The runtime
 /// trace seam is a plain synchronous closure, so the default stderr sink
 /// cannot go through the async event loop; it goes straight to libc instead,
-/// exactly like the `close` binding in `moonbitlang/async` itself.  The buffer
+/// exactly like the `close` binding in `moonbitlang/core/async` itself.  The buffer
 /// is borrowed: `write(2)` reads it during the call and never stores it.
 #borrow(buffer)
 extern "C" fn runtime_libc_write_ffi(
@@ -113,7 +113,7 @@ pub let runtime_stderr_trace : (RuntimeTraceEvent) -> Unit = event => {
 /// `RuntimeReaderPort` contract).  The writer writes each complete
 /// newline-delimited frame to the real stdout in one `Output::write` call:
 /// `@stdio.Output` wraps the raw file descriptor with no userspace buffering
-/// (`moonbitlang/async/src/stdio/stdio.mbt`), so every write is handed to the
+/// (`moonbitlang/core/async/src/stdio/stdio.mbt`), so every write is handed to the
 /// operating system immediately — the pinned flush-per-write discipline holds
 /// structurally because no buffered writer layer exists on this path.
 ///
@@ -132,7 +132,17 @@ pub fn runtime_stdio_ports(
   trace~ : (RuntimeTraceEvent) -> Unit = runtime_stderr_trace,
 ) -> RuntimePorts {
   {
-    reader: { read: max_len => @stdio.stdin.read_some(max_len~), },
+    reader: {
+      read: max_len => {
+        let buf = FixedArray::make(max_len, b'\x00')
+        let n = @stdio.stdin.read_into(buf.mut_view())
+        if n == 0 {
+          None
+        } else {
+          Some(Bytes::from_array(buf[:n]))
+        }
+      },
+    },
     writer: { write: frame => @stdio.stdout.write(frame), },
     handlers: {
       request: _ => {

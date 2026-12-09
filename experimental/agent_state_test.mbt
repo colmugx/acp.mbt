@@ -47,6 +47,7 @@ fn agent_state_test_session_capabilities(
       mcp,
       delete,
       additional_directories,
+      title: MarkerUnsupported,
       fork,
       meta: None,
     }),

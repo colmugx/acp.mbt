@@ -3,7 +3,7 @@ import {
   "colmugx/acp/jsonrpc",
   "colmugx/acp/runtime",
   "colmugx/acp/transport",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
   "moonbitlang/core/debug",
   "moonbitlang/core/encoding/base64",
   "moonbitlang/core/encoding/utf8",
@@ -11,10 +11,18 @@ import {
 }
 
 import {
-  "moonbitlang/async",
-  "moonbitlang/async/aqueue",
-  "moonbitlang/async/fs",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/aqueue",
+  "moonbitlang/core/async/fs",
   "moonbitlang/core/encoding/utf8",
 } for "test"
 
 supported_targets = "native"
+
+options(
+  "allow-experimental-packages": [
+    "moonbitlang/core/async",
+    "moonbitlang/core/async/aqueue",
+    "moonbitlang/core/async/fs",
+  ],
+)

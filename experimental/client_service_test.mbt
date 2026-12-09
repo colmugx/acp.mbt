@@ -43,6 +43,7 @@ fn experimental_v2_client_test_initialize_result(
         mcp: MarkerUnsupported,
         delete: MarkerUnsupported,
         additional_directories: MarkerUnsupported,
+        title: MarkerUnsupported,
         fork: MarkerUnsupported,
         meta: None,
       }),

@@ -24,9 +24,10 @@ pub async fn[I, C] typed_owner_execute(TypedOwnerTask[I], async (I) -> C) -> Typ
 pub fn[S, I] typed_owner_new(S) -> TypedOwner[S, I]
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror TypedOwnerError {
   Closed
-} derive(Eq, @debug.Debug)
+}
 pub fn TypedOwnerError::equal(Self, Self) -> Bool
 pub fn TypedOwnerError::not_equal(Self, Self) -> Bool
 pub fn TypedOwnerError::to_repr(Self) -> @debug.Repr
@@ -64,32 +65,33 @@ pub(all) enum TypedNotificationCompletionResult[S, I] {
 pub struct TypedOwner[S, I] {
   state : S
   tasks : Array[TypedOwnerTask[I]]
-  next_token : Int
+  next_token : Int32
   closed : Bool
 }
 pub fn[S, I] TypedOwner::is_closed(Self[S, I]) -> Bool
 pub fn[S, I] TypedOwner::state(Self[S, I]) -> S
-pub fn[S, I] TypedOwner::task_count(Self[S, I]) -> Int
+pub fn[S, I] TypedOwner::task_count(Self[S, I]) -> Int32
 
 pub(all) enum TypedOwnerEvent[C] {
-  RequestCompleted(token~ : Int, id~ : @jsonrpc.RequestId, completion~ : C)
-  NotificationCompleted(token~ : Int, completion~ : C)
+  RequestCompleted(token~ : Int32, id~ : @jsonrpc.RequestId, completion~ : C)
+  NotificationCompleted(token~ : Int32, completion~ : C)
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) enum TypedOwnerIgnore {
   Closed
-  UnknownTask(token~ : Int)
+  UnknownTask(token~ : Int32)
   UnknownRequest(id~ : @jsonrpc.RequestId)
   AlreadyCancelled(id~ : @jsonrpc.RequestId)
   RequestIdMismatch(expected~ : @jsonrpc.RequestId, actual~ : @jsonrpc.RequestId)
-  TaskKindMismatch(token~ : Int)
-} derive(Eq, @debug.Debug)
+  TaskKindMismatch(token~ : Int32)
+}
 pub fn TypedOwnerIgnore::equal(Self, Self) -> Bool
 pub fn TypedOwnerIgnore::not_equal(Self, Self) -> Bool
 pub fn TypedOwnerIgnore::to_repr(Self) -> @debug.Repr
 
 pub struct TypedOwnerTask[I] {
-  token : Int
+  token : Int32
   request_id : @jsonrpc.RequestId?
   invocation : I
   is_notification : Bool
@@ -99,7 +101,7 @@ pub fn[I] TypedOwnerTask::cancel_requested(Self[I]) -> Bool
 pub fn[I] TypedOwnerTask::invocation(Self[I]) -> I
 pub fn[I] TypedOwnerTask::is_notification(Self[I]) -> Bool
 pub fn[I] TypedOwnerTask::request_id(Self[I]) -> @jsonrpc.RequestId?
-pub fn[I] TypedOwnerTask::token(Self[I]) -> Int
+pub fn[I] TypedOwnerTask::token(Self[I]) -> Int32
 
 pub(all) enum TypedRequestAction[I, R] {
   ImmediateResult(result~ : R)

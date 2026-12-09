@@ -3,17 +3,18 @@ package "colmugx/acp/runtime"
 
 import {
   "colmugx/acp/jsonrpc",
-  "moonbitlang/async",
-  "moonbitlang/async/process",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/process",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
 pub fn runtime_default_options() -> RuntimeOptions
 
-pub fn runtime_libc_write(Int, Bytes, Int) -> Int
+pub fn runtime_libc_write(Int32, Bytes, Int32) -> Int32
 
-pub async fn[G] runtime_process_ports(@async.TaskGroup[G], handlers~ : RuntimeHandlerPort, command~ : String, args? : Array[String], extra_env? : Map[String, String], inherit_env? : Bool, cancel_outbound? : (async (@jsonrpc.RequestId) -> Unit)?, trace? : (RuntimeTraceEvent) -> Unit) -> RuntimeProcessPorts raise RuntimeError
+pub async fn runtime_process_ports(@async.TaskGroup, handlers~ : RuntimeHandlerPort, command~ : String, args? : Array[String], extra_env? : Map[String, String], inherit_env? : Bool, cancel_outbound? : (async (@jsonrpc.RequestId) -> Unit)?, trace? : (RuntimeTraceEvent) -> Unit) -> RuntimeProcessPorts raise RuntimeError
 
 pub fn runtime_request_id_text(@jsonrpc.RequestId) -> String
 
@@ -33,9 +34,9 @@ pub(all) suberror RuntimeError {
   ReaderFailed
   ReaderEmptyChunk
   EventQueueClosed
-  EventQueueBackpressure(limit~ : Int)
+  EventQueueBackpressure(limit~ : Int32)
   WriterQueueClosed
-  WriterQueueBackpressure(limit~ : Int)
+  WriterQueueBackpressure(limit~ : Int32)
   WriterFailed
   FramingFailed
   JsonRpcDecodeFailed
@@ -61,20 +62,21 @@ pub(all) struct RuntimeHandlerPort {
 }
 
 pub(all) enum RuntimeHandlerResult {
-  HandlerSuccess(Json)
+  HandlerSuccess(@json.Json)
   HandlerError(@jsonrpc.JsonRpcError)
 }
 
 pub(all) struct RuntimeOptions {
-  max_frame_bytes : Int
-  queue_capacity : Int
-  read_chunk_bytes : Int
+  max_frame_bytes : Int32
+  queue_capacity : Int32
+  read_chunk_bytes : Int32
 }
 
 pub(all) struct RuntimeOutboundFailure {
   reason : RuntimeOutboundFailureKind
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) enum RuntimeOutboundFailureKind {
   Protocol
   Framing
@@ -85,7 +87,7 @@ pub(all) enum RuntimeOutboundFailureKind {
   EndOfInput
   EventQueue
   Runtime
-} derive(Eq, @debug.Debug)
+}
 pub fn RuntimeOutboundFailureKind::equal(Self, Self) -> Bool
 pub fn RuntimeOutboundFailureKind::not_equal(Self, Self) -> Bool
 pub fn RuntimeOutboundFailureKind::to_repr(Self) -> @debug.Repr
@@ -106,7 +108,7 @@ pub(all) struct RuntimeProcessPorts {
 }
 
 pub(all) struct RuntimeReaderPort {
-  read : async (Int) -> Bytes?
+  read : async (Int32) -> Bytes?
 }
 
 pub(all) struct RuntimeTraceEvent {

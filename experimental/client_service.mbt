@@ -2,6 +2,7 @@
 /// Typed handler failures crossing the v2 Client service boundary.  Payloads
 /// are host-authored display strings, mirroring the v2 Agent handler error
 /// contract: no secrets, raw payloads, or stack detail.
+#derive(Eq, Debug)
 pub(all) suberror ExperimentalV2ClientHandlerError {
   Application(message~ : String)
   /// Invalid request parameters (unknown id, wrong value shape); maps to
@@ -9,7 +10,7 @@ pub(all) suberror ExperimentalV2ClientHandlerError {
   InvalidParams(message~ : String)
   Cancelled
   UnavailableOperation(method_name~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientHandlerError with Eq::{not_equal, equal}
@@ -30,7 +31,7 @@ fn experimental_v2_client_handler_error(
   method_name : String,
   error : Error,
 ) -> ExperimentalV2ClientHandlerError {
-  if @async.is_cancellation_error(error) {
+  if @async.is_being_cancelled() || error is @async.WaitedTaskAlreadyCancelled {
     Cancelled
   } else {
     match error {
@@ -120,6 +121,12 @@ pub type ExperimentalV2ClientElicitationCompleteHandler = async (
 ) -> Unit
 
 ///|
+/// Typed `auth/status_update` notification observer.
+pub type ExperimentalV2ClientAuthStatusUpdateHandler = async (
+  ExperimentalV2AuthStatusUpdateNotification,
+) -> Unit
+
+///|
 /// Immutable optional v2 Client elicitation service.  The `form` and `url`
 /// create handlers are the capability sources for the `elicitation.form` and
 /// `elicitation.url` markers; the completion sink backs the
@@ -132,6 +139,7 @@ pub struct ExperimentalV2ClientElicitationService {
 
 ///|
 /// Failures found while composing one immutable v2 Client service or spec.
+#derive(Eq, Debug)
 pub(all) suberror ExperimentalV2ClientCompositionError {
   InvalidImplementation(reason~ : String)
   /// An elicitation service value with no handler at all.
@@ -140,7 +148,7 @@ pub(all) suberror ExperimentalV2ClientCompositionError {
   /// so a client that can start URL flows must be able to observe their
   /// completion.
   ElicitationUrlRequiresComplete(reason~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientCompositionError with Eq::{not_equal, equal}
@@ -178,6 +186,7 @@ pub struct ExperimentalV2ClientSpec {
   info : ExperimentalV2Implementation
   session : ExperimentalV2ClientSessionService
   elicitation : ExperimentalV2ClientElicitationService?
+  auth_status_update : ExperimentalV2ClientAuthStatusUpdateHandler?
 }
 
 ///|
@@ -188,6 +197,7 @@ pub fn experimental_v2_client_spec(
   info~ : ExperimentalV2Implementation,
   session~ : ExperimentalV2ClientSessionService,
   elicitation? : ExperimentalV2ClientElicitationService,
+  auth_status_update? : ExperimentalV2ClientAuthStatusUpdateHandler,
 ) -> ExperimentalV2ClientSpec raise ExperimentalV2ClientCompositionError {
   if info.name == "" {
     raise InvalidImplementation(reason="client name must not be empty")
@@ -195,7 +205,7 @@ pub fn experimental_v2_client_spec(
   if info.version == "" {
     raise InvalidImplementation(reason="client version must not be empty")
   }
-  { info, session, elicitation, }
+  { info, session, elicitation, auth_status_update, }
 }
 
 ///|
@@ -206,6 +216,7 @@ pub struct ExperimentalV2ClientEndpoint {
   info : ExperimentalV2Implementation
   session : ExperimentalV2ClientSessionService
   elicitation : ExperimentalV2ClientElicitationService?
+  auth_status_update_handler : ExperimentalV2ClientAuthStatusUpdateHandler?
   capabilities : ExperimentalV2ClientCapabilities
 }
 
@@ -259,6 +270,7 @@ pub fn experimental_v2_client_endpoint_from_spec(
     info: spec.info,
     session: spec.session,
     elicitation: spec.elicitation,
+    auth_status_update_handler: spec.auth_status_update,
     capabilities: experimental_v2_client_endpoint_capabilities(spec),
   }
 }
@@ -357,5 +369,20 @@ pub async fn ExperimentalV2ClientEndpoint::elicitation_complete(
         None => raise UnavailableOperation(method_name="elicitation/complete")
       }
     None => raise UnavailableOperation(method_name="elicitation/complete")
+  }
+}
+
+///|
+/// Observe one typed `auth/status_update` notification.
+pub async fn ExperimentalV2ClientEndpoint::auth_status_update(
+  self : ExperimentalV2ClientEndpoint,
+  notification : ExperimentalV2AuthStatusUpdateNotification,
+) -> Unit raise ExperimentalV2ClientHandlerError {
+  match self.auth_status_update_handler {
+    Some(handler) =>
+      experimental_v2_client_handler_call("auth/status_update", async fn() {
+        handler(notification)
+      })
+    None => ()
   }
 }

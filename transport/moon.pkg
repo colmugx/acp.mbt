@@ -2,7 +2,7 @@ import {
   "colmugx/acp/runtime",
   "moonbitlang/core/debug",
   "moonbitlang/core/encoding/utf8",
-  "moonbitlang/async/stdio",
+  "moonbitlang/core/async/stdio",
 }
 
 import {
@@ -12,3 +12,7 @@ import {
 } for "test"
 
 supported_targets = "native"
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/async/stdio" ],
+)

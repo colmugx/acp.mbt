@@ -26,7 +26,7 @@ pub fn agent_adapter_invocation_method_name(AgentAdapterInvocation) -> String
 
 pub fn agent_adapter_state_new(protocol~ : @colmugx/acp/agent/protocol.AgentProtocolState) -> AgentAdapterState
 
-pub fn agent_auth_service(methods~ : Array[@colmugx/acp/protocol.AuthMethod], authenticate~ : async (AgentContext, @colmugx/acp/protocol.AuthenticateParams) -> @colmugx/acp/protocol.AuthenticateResult, logout? : async (AgentContext, @colmugx/acp/protocol.LogoutParams) -> @colmugx/acp/protocol.LogoutResult) -> AgentAuthService raise @error.AgentCompositionError
+pub fn agent_auth_service(methods~ : Array[@colmugx/acp/protocol.AuthMethod], authenticate~ : async (AgentContext, @colmugx/acp/protocol.AuthenticateParams) -> @colmugx/acp/protocol.AuthenticateResult, logout? : async (AgentContext, @colmugx/acp/protocol.LogoutParams) -> @colmugx/acp/protocol.LogoutResult, status? : async (AgentContext, @colmugx/acp/protocol.AuthStatusParams) -> @colmugx/acp/protocol.AuthStatusResult) -> AgentAuthService raise @error.AgentCompositionError
 
 pub fn agent_context(request_broker~ : async (@message.ClientRequest) -> Result[AgentOutboundReply, AgentContextError], notification_broker~ : async (@message.ClientNotification) -> Result[Unit, AgentContextError], client_info? : () -> @colmugx/acp/protocol.ProtocolNullable[@colmugx/acp/protocol.Implementation]) -> AgentContext
 
@@ -42,29 +42,31 @@ pub async fn agent_serve_stdio(endpoint~ : AgentEndpoint, context~ : AgentContex
 
 pub async fn agent_serve_stdio_with_outbound(endpoint~ : AgentEndpoint, context_factory~ : (@connection.RuntimeOutboundChannel[AgentAdapterCompletion]) -> AgentContext, initial_state~ : AgentAdapterState, options? : @runtime.RuntimeOptions, trace? : (@runtime.RuntimeTraceEvent) -> Unit) -> Unit
 
-pub fn agent_session_service(new_session~ : async (AgentContext, @session.NewSessionParams) -> @session.NewSessionResult, prompt~ : async (AgentContext, @session.PromptParams) -> @session.PromptResult, cancel~ : async (AgentContext, @session.CancelParams) -> Unit, load? : async (AgentContext, @session.LoadSessionParams) -> @session.LoadSessionResult, resume_session? : async (AgentContext, @session.ResumeSessionParams) -> @session.ResumeSessionResult, fork_session? : async (AgentContext, @session.ForkSessionParams) -> @session.ForkSessionResult, list? : async (AgentContext, @session.ListSessionsParams) -> @session.ListSessionsResult, delete? : async (AgentContext, @session.DeleteSessionParams) -> @session.DeleteSessionResult, close? : async (AgentContext, @session.CloseSessionParams) -> @session.CloseSessionResult, set_mode? : async (AgentContext, @session.SetSessionModeParams) -> @session.SetSessionModeResult, set_config_option? : async (AgentContext, @session.SetSessionConfigOptionParams) -> @session.SetSessionConfigOptionResult) -> AgentSessionService
+pub fn agent_session_service(new_session~ : async (AgentContext, @session.NewSessionParams) -> @session.NewSessionResult, prompt~ : async (AgentContext, @session.PromptParams) -> @session.PromptResult, cancel~ : async (AgentContext, @session.CancelParams) -> Unit, load? : async (AgentContext, @session.LoadSessionParams) -> @session.LoadSessionResult, resume_session? : async (AgentContext, @session.ResumeSessionParams) -> @session.ResumeSessionResult, fork_session? : async (AgentContext, @session.ForkSessionParams) -> @session.ForkSessionResult, list? : async (AgentContext, @session.ListSessionsParams) -> @session.ListSessionsResult, delete? : async (AgentContext, @session.DeleteSessionParams) -> @session.DeleteSessionResult, set_title? : async (AgentContext, @session.SetSessionTitleParams) -> @session.SetSessionTitleResult, close? : async (AgentContext, @session.CloseSessionParams) -> @session.CloseSessionResult, set_mode? : async (AgentContext, @session.SetSessionModeParams) -> @session.SetSessionModeResult, set_config_option? : async (AgentContext, @session.SetSessionConfigOptionParams) -> @session.SetSessionConfigOptionResult) -> AgentSessionService
 
 pub fn agent_spec(info~ : @colmugx/acp/protocol.Implementation, sessions~ : AgentSessionService, support~ : AgentSupport, auth? : AgentAuthService) -> Result[AgentSpec, @error.AgentCompositionError]
 
 pub fn agent_support(prompt_image? : Bool, prompt_audio? : Bool, prompt_embedded_context? : Bool, mcp_http? : Bool, mcp_sse? : Bool, additional_directories? : Bool) -> AgentSupport
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror AgentAdapterError {
   EndpointMismatch(reason~ : String)
   UnexpectedMessage(kind~ : String)
   LateCompletion(request_id~ : @jsonrpc.RequestId)
   CompletionMismatch(method_name~ : String)
-} derive(Eq, @debug.Debug)
+}
 pub fn AgentAdapterError::equal(Self, Self) -> Bool
 pub fn AgentAdapterError::not_equal(Self, Self) -> Bool
 pub fn AgentAdapterError::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) suberror AgentContextError {
   AgentContextUnavailable(method_name~ : String)
   AgentContextCancelled(method_name~ : String)
   AgentContextBrokerFailure(method_name~ : String)
   AgentContextReplyMismatch(method_name~ : String)
-} derive(Eq, @debug.Debug)
+}
 pub fn AgentContextError::equal(Self, Self) -> Bool
 pub fn AgentContextError::not_equal(Self, Self) -> Bool
 pub fn AgentContextError::to_repr(Self) -> @debug.Repr
@@ -75,85 +77,96 @@ pub(all) enum AgentAdapterAdmission {
   Invoke(state~ : AgentAdapterState, invocation~ : AgentAdapterInvocation)
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AgentAdapterCommand {
   CancelRequest(request_id~ : @jsonrpc.RequestId)
   TraceError(method_name~ : String, error~ : @jsonrpc.JsonRpcError)
   CloseConnection(reason~ : String)
-} derive(Eq, @debug.Debug)
+}
 pub fn AgentAdapterCommand::equal(Self, Self) -> Bool
 pub fn AgentAdapterCommand::not_equal(Self, Self) -> Bool
 pub fn AgentAdapterCommand::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AgentAdapterCompletion {
   AuthenticateCompleted(id~ : @jsonrpc.RequestId, result~ : Result[@colmugx/acp/protocol.AuthenticateResult, @error.HandlerError])
   LogoutCompleted(id~ : @jsonrpc.RequestId, result~ : Result[@colmugx/acp/protocol.LogoutResult, @error.HandlerError])
+  AuthStatusCompleted(id~ : @jsonrpc.RequestId, result~ : Result[@colmugx/acp/protocol.AuthStatusResult, @error.HandlerError])
   SessionNewCompleted(id~ : @jsonrpc.RequestId, result~ : Result[@session.NewSessionResult, @error.HandlerError])
   SessionLoadCompleted(id~ : @jsonrpc.RequestId, result~ : Result[@session.LoadSessionResult, @error.HandlerError])
   SessionResumeCompleted(id~ : @jsonrpc.RequestId, result~ : Result[@session.ResumeSessionResult, @error.HandlerError])
   SessionForkCompleted(id~ : @jsonrpc.RequestId, result~ : Result[@session.ForkSessionResult, @error.HandlerError])
   SessionListCompleted(id~ : @jsonrpc.RequestId, result~ : Result[@session.ListSessionsResult, @error.HandlerError])
   SessionDeleteCompleted(id~ : @jsonrpc.RequestId, result~ : Result[@session.DeleteSessionResult, @error.HandlerError])
+  SessionSetTitleCompleted(id~ : @jsonrpc.RequestId, result~ : Result[@session.SetSessionTitleResult, @error.HandlerError])
   SessionCloseCompleted(id~ : @jsonrpc.RequestId, result~ : Result[@session.CloseSessionResult, @error.HandlerError])
   SessionSetModeCompleted(id~ : @jsonrpc.RequestId, result~ : Result[@session.SetSessionModeResult, @error.HandlerError])
   SessionSetConfigOptionCompleted(id~ : @jsonrpc.RequestId, result~ : Result[@session.SetSessionConfigOptionResult, @error.HandlerError])
   SessionPromptCompleted(id~ : @jsonrpc.RequestId, result~ : Result[@session.PromptResult, @error.HandlerError])
   SessionCancelCompleted(result~ : Result[Unit, @error.HandlerError])
-} derive(Eq, @debug.Debug)
+}
 pub fn AgentAdapterCompletion::equal(Self, Self) -> Bool
 pub fn AgentAdapterCompletion::not_equal(Self, Self) -> Bool
 pub fn AgentAdapterCompletion::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AgentAdapterInvocation {
   AuthenticateInvocation(id~ : @jsonrpc.RequestId, params~ : @colmugx/acp/protocol.AuthenticateParams)
   LogoutInvocation(id~ : @jsonrpc.RequestId, params~ : @colmugx/acp/protocol.LogoutParams)
+  AuthStatusInvocation(id~ : @jsonrpc.RequestId, params~ : @colmugx/acp/protocol.AuthStatusParams)
   SessionNewInvocation(id~ : @jsonrpc.RequestId, params~ : @session.NewSessionParams)
   SessionLoadInvocation(id~ : @jsonrpc.RequestId, params~ : @session.LoadSessionParams)
   SessionResumeInvocation(id~ : @jsonrpc.RequestId, params~ : @session.ResumeSessionParams)
   SessionForkInvocation(id~ : @jsonrpc.RequestId, params~ : @session.ForkSessionParams)
   SessionListInvocation(id~ : @jsonrpc.RequestId, params~ : @session.ListSessionsParams)
   SessionDeleteInvocation(id~ : @jsonrpc.RequestId, params~ : @session.DeleteSessionParams)
+  SessionSetTitleInvocation(id~ : @jsonrpc.RequestId, params~ : @session.SetSessionTitleParams)
   SessionCloseInvocation(id~ : @jsonrpc.RequestId, params~ : @session.CloseSessionParams)
   SessionSetModeInvocation(id~ : @jsonrpc.RequestId, params~ : @session.SetSessionModeParams)
   SessionSetConfigOptionInvocation(id~ : @jsonrpc.RequestId, params~ : @session.SetSessionConfigOptionParams)
   SessionPromptInvocation(id~ : @jsonrpc.RequestId, params~ : @session.PromptParams)
   SessionCancelInvocation(params~ : @session.CancelParams)
-} derive(Eq, @debug.Debug)
+}
 pub fn AgentAdapterInvocation::equal(Self, Self) -> Bool
 pub fn AgentAdapterInvocation::not_equal(Self, Self) -> Bool
 pub fn AgentAdapterInvocation::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AgentAdapterOutput {
   Response(@jsonrpc.JsonRpcResponse)
   Notification(@jsonrpc.JsonRpcNotification)
   Command(AgentAdapterCommand)
-} derive(Eq, @debug.Debug)
+}
 pub fn AgentAdapterOutput::equal(Self, Self) -> Bool
 pub fn AgentAdapterOutput::not_equal(Self, Self) -> Bool
 pub fn AgentAdapterOutput::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AgentAdapterReservation {
   Idle
   AuthenticatePending(@jsonrpc.RequestId)
   LogoutPending(@jsonrpc.RequestId)
-} derive(Eq, @debug.Debug)
+}
 pub fn AgentAdapterReservation::equal(Self, Self) -> Bool
 pub fn AgentAdapterReservation::not_equal(Self, Self) -> Bool
 pub fn AgentAdapterReservation::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AgentAdapterState {
   protocol : @colmugx/acp/agent/protocol.AgentProtocolState
   reservation : AgentAdapterReservation
-} derive(Eq, @debug.Debug)
+}
 pub fn AgentAdapterState::equal(Self, Self) -> Bool
 pub fn AgentAdapterState::not_equal(Self, Self) -> Bool
 pub fn AgentAdapterState::protocol(Self) -> @colmugx/acp/agent/protocol.AgentProtocolState
 pub fn AgentAdapterState::reservation(Self) -> AgentAdapterReservation
 pub fn AgentAdapterState::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AgentAdapterStep {
   state : AgentAdapterState
   outputs : Array[AgentAdapterOutput]
-} derive(Eq, @debug.Debug)
+}
 pub fn AgentAdapterStep::equal(Self, Self) -> Bool
 pub fn AgentAdapterStep::not_equal(Self, Self) -> Bool
 pub fn AgentAdapterStep::to_repr(Self) -> @debug.Repr
@@ -162,6 +175,7 @@ pub struct AgentAuthService {
   methods : Array[@colmugx/acp/protocol.AuthMethod]
   authenticate_handler : async (AgentContext, @colmugx/acp/protocol.AuthenticateParams) -> @colmugx/acp/protocol.AuthenticateResult
   logout_handler : (async (AgentContext, @colmugx/acp/protocol.LogoutParams) -> @colmugx/acp/protocol.LogoutResult)?
+  status_handler : (async (AgentContext, @colmugx/acp/protocol.AuthStatusParams) -> @colmugx/acp/protocol.AuthStatusResult)?
 }
 
 pub struct AgentContext {
@@ -169,6 +183,7 @@ pub struct AgentContext {
   notification_broker : async (@message.ClientNotification) -> Result[Unit, AgentContextError]
   client_info : () -> @colmugx/acp/protocol.ProtocolNullable[@colmugx/acp/protocol.Implementation]
 }
+pub async fn AgentContext::auth_status_update(Self, @colmugx/acp/protocol.AuthStatusUpdateParams) -> Unit raise AgentContextError
 pub async fn AgentContext::cancel_request(Self, @jsonrpc.RequestId) -> Unit raise AgentContextError
 pub async fn AgentContext::elicitation_complete(Self, @colmugx/acp/protocol.ElicitationCompleteParams) -> Unit raise AgentContextError
 pub async fn AgentContext::elicitation_create(Self, @colmugx/acp/protocol.ElicitationCreateParams) -> @colmugx/acp/protocol.ElicitationCreateResult raise AgentContextError
@@ -190,6 +205,7 @@ pub struct AgentEndpoint {
   auth_methods : @colmugx/acp/protocol.ProtocolNullable[Array[@colmugx/acp/protocol.AuthMethod]]
 }
 pub fn AgentEndpoint::auth_methods(Self) -> @colmugx/acp/protocol.ProtocolNullable[Array[@colmugx/acp/protocol.AuthMethod]]
+pub async fn AgentEndpoint::auth_status(Self, AgentContext, @colmugx/acp/protocol.AuthStatusParams) -> @colmugx/acp/protocol.AuthStatusResult raise @error.HandlerError
 pub async fn AgentEndpoint::authenticate(Self, AgentContext, @colmugx/acp/protocol.AuthenticateParams) -> @colmugx/acp/protocol.AuthenticateResult raise @error.HandlerError
 pub async fn AgentEndpoint::cancel(Self, AgentContext, @session.CancelParams) -> Unit raise @error.HandlerError
 pub fn AgentEndpoint::capabilities(Self) -> @colmugx/acp/protocol.AgentCapabilities
@@ -205,7 +221,9 @@ pub async fn AgentEndpoint::prompt(Self, AgentContext, @session.PromptParams) ->
 pub async fn AgentEndpoint::resume_session(Self, AgentContext, @session.ResumeSessionParams) -> @session.ResumeSessionResult raise @error.HandlerError
 pub async fn AgentEndpoint::set_config_option(Self, AgentContext, @session.SetSessionConfigOptionParams) -> @session.SetSessionConfigOptionResult raise @error.HandlerError
 pub async fn AgentEndpoint::set_mode(Self, AgentContext, @session.SetSessionModeParams) -> @session.SetSessionModeResult raise @error.HandlerError
+pub async fn AgentEndpoint::set_title(Self, AgentContext, @session.SetSessionTitleParams) -> @session.SetSessionTitleResult raise @error.HandlerError
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AgentOutboundReply {
   AgentReplyRequestPermission(@colmugx/acp/protocol.RequestPermissionResponse)
   AgentReplyFsReadTextFile(@colmugx/acp/protocol.ReadTextFileResult)
@@ -216,7 +234,7 @@ pub(all) enum AgentOutboundReply {
   AgentReplyTerminalKill(@colmugx/acp/protocol.TerminalKillResult)
   AgentReplyTerminalRelease(@colmugx/acp/protocol.TerminalReleaseResult)
   AgentReplyElicitationCreate(@colmugx/acp/protocol.ElicitationCreateResult)
-} derive(Eq, @debug.Debug)
+}
 pub fn AgentOutboundReply::equal(Self, Self) -> Bool
 pub fn AgentOutboundReply::not_equal(Self, Self) -> Bool
 pub fn AgentOutboundReply::to_repr(Self) -> @debug.Repr
@@ -230,6 +248,7 @@ pub struct AgentSessionService {
   fork_handler : (async (AgentContext, @session.ForkSessionParams) -> @session.ForkSessionResult)?
   list_handler : (async (AgentContext, @session.ListSessionsParams) -> @session.ListSessionsResult)?
   delete_handler : (async (AgentContext, @session.DeleteSessionParams) -> @session.DeleteSessionResult)?
+  set_title_handler : (async (AgentContext, @session.SetSessionTitleParams) -> @session.SetSessionTitleResult)?
   close_handler : (async (AgentContext, @session.CloseSessionParams) -> @session.CloseSessionResult)?
   set_mode_handler : (async (AgentContext, @session.SetSessionModeParams) -> @session.SetSessionModeResult)?
   set_config_option_handler : (async (AgentContext, @session.SetSessionConfigOptionParams) -> @session.SetSessionConfigOptionResult)?
@@ -252,6 +271,8 @@ pub struct AgentSupport {
 }
 
 // Type aliases
+pub type AgentAuthStatusHandler = async (AgentContext, @colmugx/acp/protocol.AuthStatusParams) -> @colmugx/acp/protocol.AuthStatusResult
+
 pub type AgentAuthenticateHandler = async (AgentContext, @colmugx/acp/protocol.AuthenticateParams) -> @colmugx/acp/protocol.AuthenticateResult
 
 pub type AgentCancelHandler = async (AgentContext, @session.CancelParams) -> Unit
@@ -281,5 +302,7 @@ pub type AgentResumeSessionHandler = async (AgentContext, @session.ResumeSession
 pub type AgentSetConfigOptionHandler = async (AgentContext, @session.SetSessionConfigOptionParams) -> @session.SetSessionConfigOptionResult
 
 pub type AgentSetModeHandler = async (AgentContext, @session.SetSessionModeParams) -> @session.SetSessionModeResult
+
+pub type AgentSetSessionTitleHandler = async (AgentContext, @session.SetSessionTitleParams) -> @session.SetSessionTitleResult
 
 // Traits

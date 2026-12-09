@@ -3,11 +3,12 @@
 /// `state_update` notifications.  `TurnIdle` is the initial phase: a fresh
 /// session has no foreground work, and the first `running` report starts a
 /// turn without the fold needing the prompt request that caused it.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2TurnPhase {
   TurnIdle
   TurnRunning
   TurnRequiresAction
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2TurnPhase with Eq::{not_equal, equal}
@@ -20,14 +21,15 @@ pub extend ExperimentalV2TurnPhase with @moonbitlang/core/debug.Debug::{to_repr}
 /// consumer state.  These are consumer-side aggregation failures, not wire
 /// decode failures: a typed update that reaches the fold already decoded
 /// cleanly.
+#derive(Eq, Debug)
 pub(all) suberror ExperimentalV2SessionFoldError {
   ChunkForUnknownToolCall(tool_call_id~ : String)
   IllegalStateTransition(
     from~ : ExperimentalV2TurnPhase,
-    to~ : ExperimentalV2TurnPhase
+    to~ : ExperimentalV2TurnPhase,
   )
   PlanVariantMissingPlanId
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2SessionFoldError with Eq::{not_equal, equal}
@@ -41,11 +43,12 @@ pub extend ExperimentalV2SessionFoldError with @moonbitlang/core/debug.Debug::{
 /// One message aggregated from content chunks and whole-message upserts.
 /// Chunk `_meta` is chunk-scoped and never folded; only upsert `_meta`
 /// patches the `meta` slot.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2FoldedMessage {
   message_id : String
   blocks : Array[ExperimentalV2ContentBlock]
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2FoldedMessage with Eq::{not_equal, equal}
@@ -61,6 +64,7 @@ pub extend ExperimentalV2FoldedMessage with @moonbitlang/core/debug.Debug::{
 /// of the tri-state patches: `PatchOmitted` is both the first-update client
 /// default and the state a `null` clear returns to, so an unset or cleared
 /// field is never fabricated into a placeholder value.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2FoldedToolCall {
   tool_call_id : String
   title : ExperimentalV2Patch[String]
@@ -71,7 +75,7 @@ pub(all) struct ExperimentalV2FoldedToolCall {
   raw_input : ExperimentalV2Patch[Json]
   raw_output : ExperimentalV2Patch[Json]
   meta : ExperimentalV2Patch[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2FoldedToolCall with Eq::{not_equal, equal}
@@ -90,6 +94,7 @@ pub extend ExperimentalV2FoldedToolCall with @moonbitlang/core/debug.Debug::{
 /// agent's authoritative byte replacement — and is kept separate from the
 /// chunk log; a consumer renders the latest snapshot when present and
 /// otherwise decodes each chunk separately.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2FoldedTerminal {
   terminal_id : String
   command : ExperimentalV2Patch[String]
@@ -98,7 +103,7 @@ pub(all) struct ExperimentalV2FoldedTerminal {
   exit_status : ExperimentalV2Patch[ExperimentalV2TerminalExitStatus]
   meta : ExperimentalV2Patch[Json]
   output_chunks : Array[String]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2FoldedTerminal with Eq::{not_equal, equal}
@@ -113,11 +118,12 @@ pub extend ExperimentalV2FoldedTerminal with @moonbitlang/core/debug.Debug::{
 /// folded plan for that id; the spec mandates every plan content variant,
 /// including custom or future ones, carries a `planId`, so even preserved
 /// raw variants are keyed and replace by id.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2FoldedPlan {
   plan_id : String
   content : ExperimentalV2PlanUpdateContent
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2FoldedPlan with Eq::{not_equal, equal}
@@ -151,6 +157,7 @@ pub extend ExperimentalV2FoldedPlan with @moonbitlang/core/debug.Debug::{
 /// the fold observes cancellation only when the `idle` state update with
 /// the `cancelled` stop reason arrives, and keeps accepting tool call and
 /// other updates until then, as the spec's cancel sequence requires.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2SessionFold {
   phase : ExperimentalV2TurnPhase
   stop_reason : ExperimentalV2StopReason?
@@ -167,7 +174,7 @@ pub(all) struct ExperimentalV2SessionFold {
   session_meta : Json?
   usage : ExperimentalV2UsageUpdate?
   preserved : Array[ExperimentalV2SessionUpdate]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2SessionFold with Eq::{not_equal, equal}

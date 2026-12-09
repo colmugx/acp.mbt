@@ -76,6 +76,7 @@ pub type RuntimeCancelOutboundHandler = async (@jsonrpc.RequestId) -> Unit
 ///|
 /// Closed, finite categories for a locally initiated request completion.
 /// Arbitrary close strings never cross this boundary.
+#derive(Eq, Debug)
 pub(all) enum RuntimeOutboundFailureKind {
   Protocol
   Framing
@@ -86,7 +87,7 @@ pub(all) enum RuntimeOutboundFailureKind {
   EndOfInput
   EventQueue
   Runtime
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend RuntimeOutboundFailureKind with Eq::{not_equal, equal}

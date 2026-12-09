@@ -1,10 +1,11 @@
 ///|
 /// Priority of a plan entry.
+#derive(Eq, Debug)
 pub(all) enum PlanEntryPriority {
   High
   Medium
   Low
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend PlanEntryPriority with Eq::{not_equal, equal}
@@ -14,11 +15,12 @@ pub extend PlanEntryPriority with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Lifecycle status of a plan entry.
+#derive(Eq, Debug)
 pub(all) enum PlanEntryStatus {
   Pending
   InProgress
   Completed
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend PlanEntryStatus with Eq::{not_equal, equal}
@@ -28,12 +30,13 @@ pub extend PlanEntryStatus with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// One item in an execution plan.
+#derive(Eq, Debug)
 pub(all) struct PlanEntry {
   content : String
   priority : PlanEntryPriority
   status : PlanEntryStatus
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend PlanEntry with Eq::{not_equal, equal}
@@ -43,10 +46,11 @@ pub extend PlanEntry with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// A complete replacement execution plan.
+#derive(Eq, Debug)
 pub(all) struct Plan {
   entries : Array[PlanEntry]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend Plan with Eq::{not_equal, equal}
@@ -56,11 +60,12 @@ pub extend Plan with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Cumulative cost information.
+#derive(Eq, Debug)
 pub(all) struct Cost {
   amount : Double
   currency : String
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend Cost with Eq::{not_equal, equal}
@@ -70,12 +75,13 @@ pub extend Cost with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Current context-window usage.
+#derive(Eq, Debug)
 pub(all) struct UsageUpdate {
   used : UInt64
   size : UInt64
   cost : ProtocolNullable[Cost]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend UsageUpdate with Eq::{not_equal, equal}
@@ -85,10 +91,11 @@ pub extend UsageUpdate with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// The unstructured command input form.
+#derive(Eq, Debug)
 pub(all) struct UnstructuredCommandInput {
   hint : String
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend UnstructuredCommandInput with Eq::{not_equal, equal}
@@ -100,9 +107,10 @@ pub extend UnstructuredCommandInput with @moonbitlang/core/debug.Debug::{
 
 ///|
 /// Available command input variants.
+#derive(Eq, Debug)
 pub(all) enum AvailableCommandInput {
   Unstructured(UnstructuredCommandInput)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AvailableCommandInput with Eq::{not_equal, equal}
@@ -112,12 +120,13 @@ pub extend AvailableCommandInput with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// One command exposed by an agent.
+#derive(Eq, Debug)
 pub(all) struct AvailableCommand {
   name : String
   description : String
   input : ProtocolNullable[AvailableCommandInput]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AvailableCommand with Eq::{not_equal, equal}
@@ -127,10 +136,11 @@ pub extend AvailableCommand with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Complete replacement list of available commands.
+#derive(Eq, Debug)
 pub(all) struct AvailableCommandsUpdate {
   available_commands : Array[AvailableCommand]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AvailableCommandsUpdate with Eq::{not_equal, equal}
@@ -140,10 +150,11 @@ pub extend AvailableCommandsUpdate with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Current mode selected for a session.
+#derive(Eq, Debug)
 pub(all) struct CurrentModeUpdate {
   current_mode_id : SessionModeId
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend CurrentModeUpdate with Eq::{not_equal, equal}
@@ -153,13 +164,14 @@ pub extend CurrentModeUpdate with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Semantic categories for configuration selectors.
+#derive(Eq, Debug)
 pub(all) enum SessionConfigOptionCategory {
   Mode
   Model
   ModelConfig
   ThoughtLevel
   Other(String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SessionConfigOptionCategory with Eq::{not_equal, equal}
@@ -171,12 +183,13 @@ pub extend SessionConfigOptionCategory with @moonbitlang/core/debug.Debug::{
 
 ///|
 /// One selectable configuration value.
+#derive(Eq, Debug)
 pub(all) struct SessionConfigSelectOption {
   value : SessionConfigValueId
   name : String
   description : ProtocolNullable[String]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SessionConfigSelectOption with Eq::{not_equal, equal}
@@ -188,12 +201,13 @@ pub extend SessionConfigSelectOption with @moonbitlang/core/debug.Debug::{
 
 ///|
 /// A grouped set of selectable configuration values.
+#derive(Eq, Debug)
 pub(all) struct SessionConfigSelectGroup {
   group : SessionConfigGroupId
   name : String
   options : Array[SessionConfigSelectOption]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SessionConfigSelectGroup with Eq::{not_equal, equal}
@@ -205,10 +219,11 @@ pub extend SessionConfigSelectGroup with @moonbitlang/core/debug.Debug::{
 
 ///|
 /// Flat or grouped selectable values.
+#derive(Eq, Debug)
 pub(all) enum SessionConfigSelectOptions {
   Ungrouped(Array[SessionConfigSelectOption])
   Grouped(Array[SessionConfigSelectGroup])
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SessionConfigSelectOptions with Eq::{not_equal, equal}
@@ -220,10 +235,11 @@ pub extend SessionConfigSelectOptions with @moonbitlang/core/debug.Debug::{
 
 ///|
 /// Selector-specific configuration payload.
+#derive(Eq, Debug)
 pub(all) struct SessionConfigSelect {
   current_value : SessionConfigValueId
   options : SessionConfigSelectOptions
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SessionConfigSelect with Eq::{not_equal, equal}
@@ -233,9 +249,10 @@ pub extend SessionConfigSelect with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Boolean-specific configuration payload.
+#derive(Eq, Debug)
 pub(all) struct SessionConfigBoolean {
   current_value : Bool
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SessionConfigBoolean with Eq::{not_equal, equal}
@@ -245,10 +262,11 @@ pub extend SessionConfigBoolean with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Configuration option payload variants.
+#derive(Eq, Debug)
 pub(all) enum SessionConfigOptionKind {
   Select(SessionConfigSelect)
   Boolean(SessionConfigBoolean)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SessionConfigOptionKind with Eq::{not_equal, equal}
@@ -258,6 +276,7 @@ pub extend SessionConfigOptionKind with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// One complete session configuration option.
+#derive(Eq, Debug)
 pub(all) struct SessionConfigOption {
   id : SessionConfigId
   name : String
@@ -265,7 +284,7 @@ pub(all) struct SessionConfigOption {
   category : ProtocolNullable[SessionConfigOptionCategory]
   kind : SessionConfigOptionKind
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SessionConfigOption with Eq::{not_equal, equal}
@@ -275,10 +294,11 @@ pub extend SessionConfigOption with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Complete replacement configuration option list.
+#derive(Eq, Debug)
 pub(all) struct ConfigOptionUpdate {
   config_options : Array[SessionConfigOption]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ConfigOptionUpdate with Eq::{not_equal, equal}
@@ -288,11 +308,12 @@ pub extend ConfigOptionUpdate with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Partial session metadata update.
+#derive(Eq, Debug)
 pub(all) struct SessionInfoUpdate {
   title : ProtocolNullable[String]
   updated_at : ProtocolNullable[String]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SessionInfoUpdate with Eq::{not_equal, equal}
@@ -302,6 +323,7 @@ pub extend SessionInfoUpdate with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Session metadata used by session listing.
+#derive(Eq, Debug)
 pub(all) struct SessionInfo {
   session_id : SessionId
   cwd : String
@@ -309,7 +331,7 @@ pub(all) struct SessionInfo {
   title : ProtocolNullable[String]
   updated_at : ProtocolNullable[String]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SessionInfo with Eq::{not_equal, equal}
@@ -319,6 +341,7 @@ pub extend SessionInfo with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// All stable v1 session update variants.
+#derive(Eq, Debug)
 pub(all) enum SessionUpdate {
   UserMessageChunk(ContentChunk)
   AgentMessageChunk(ContentChunk)
@@ -331,7 +354,7 @@ pub(all) enum SessionUpdate {
   ConfigOptionUpdate(ConfigOptionUpdate)
   SessionInfoUpdate(SessionInfoUpdate)
   UsageUpdate(UsageUpdate)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SessionUpdate with Eq::{not_equal, equal}
@@ -1444,12 +1467,13 @@ pub fn session_config_option_to_json(
 /// These are consumer-side aggregation failures, not wire decode failures:
 /// malformed payloads are rejected earlier by `session_update_from_json`, so a
 /// typed update that reaches the fold always decoded cleanly.
+#derive(Eq, Debug)
 pub(all) suberror SessionUpdateFoldError {
   DuplicateToolCall(tool_call_id~ : String)
   UnknownToolCall(tool_call_id~ : String)
   UnknownMode(mode_id~ : String)
   InvalidTimestamp(field~ : String, value~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SessionUpdateFoldError with Eq::{not_equal, equal}
@@ -1466,10 +1490,11 @@ pub extend SessionUpdateFoldError with @moonbitlang/core/debug.Debug::{to_repr}
 /// `messageId` starts a new message.  A chunk without a `messageId` value
 /// (omitted or JSON null) cannot be correlated, so the fold records it as its
 /// own standalone message instead of merging or overwriting anything.
+#derive(Eq, Debug)
 pub(all) struct SessionUpdateMessage {
   message_id : ProtocolNullable[MessageId]
   blocks : Array[ContentBlock]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SessionUpdateMessage with Eq::{not_equal, equal}
@@ -1513,6 +1538,7 @@ pub extend SessionUpdateMessage with @moonbitlang/core/debug.Debug::{to_repr}
 /// - `usage_update` (E11): replaces the previously recorded usage; the
 ///     non-negative `used`/`size` invariant is enforced at the codec by the
 ///     unsigned integer decode.
+#derive(Eq, Debug)
 pub(all) struct SessionUpdateFold {
   known_modes : Array[SessionModeId]
   user_messages : Array[SessionUpdateMessage]
@@ -1526,7 +1552,7 @@ pub(all) struct SessionUpdateFold {
   session_title : ProtocolNullable[String]
   session_updated_at : ProtocolNullable[String]
   usage : UsageUpdate?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SessionUpdateFold with Eq::{not_equal, equal}

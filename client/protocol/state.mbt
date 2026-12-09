@@ -9,10 +9,11 @@ using @protocol_data {type ProtocolNullable, type ClientCapabilities}
 
 ///|
 /// The phase of the Client-side protocol lifecycle.
+#derive(Eq, Debug)
 pub(all) enum ClientProtocolPhase {
   AwaitingReady
   Ready
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientProtocolPhase with Eq::{not_equal, equal}
@@ -25,10 +26,11 @@ pub extend ClientProtocolPhase with @moonbitlang/core/debug.Debug::{to_repr}
 ///
 /// The capability field remains nullable so an omitted or explicit null
 /// `clientCapabilities` value cannot be mistaken for an enabled capability.
+#derive(Eq, Debug)
 pub(all) struct ClientProtocolState {
   phase : ClientProtocolPhase
   capabilities : ProtocolNullable[ClientCapabilities]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientProtocolState with Eq::{not_equal, equal}
@@ -38,11 +40,12 @@ pub extend ClientProtocolState with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Events accepted by the pure Client-side reducer.
+#derive(Eq, Debug)
 pub(all) enum ClientProtocolEvent {
   Ready
   Request(ClientRequest)
   Notification(ClientNotification)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientProtocolEvent with Eq::{not_equal, equal}
@@ -53,11 +56,12 @@ pub extend ClientProtocolEvent with @moonbitlang/core/debug.Debug::{to_repr}
 ///|
 /// Commands emitted for the runtime or endpoint adapter.  They are data only;
 /// no async operation, task, or side effect is started by this reducer.
+#derive(Eq, Debug)
 pub(all) enum ClientProtocolCommand {
   DispatchRequest(ClientRequest)
   DispatchNotification(ClientNotification)
   CancelRequest(request_id~ : RequestId)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientProtocolCommand with Eq::{not_equal, equal}
@@ -67,10 +71,11 @@ pub extend ClientProtocolCommand with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// State and commands produced by one Client reducer step.
+#derive(Eq, Debug)
 pub(all) struct ClientProtocolStep {
   state : ClientProtocolState
   commands : Array[ClientProtocolCommand]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientProtocolStep with Eq::{not_equal, equal}
@@ -80,11 +85,12 @@ pub extend ClientProtocolStep with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Explicit failures from Client protocol readiness and capability gates.
+#derive(Eq, Debug)
 pub(all) suberror ClientProtocolError {
   NotReady(method_name~ : String)
   AlreadyReady
   CapabilityDenied(method_name~ : String, capability~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientProtocolError with Eq::{not_equal, equal}
@@ -287,7 +293,7 @@ fn client_reduce_notification(
   notification : ClientNotification,
 ) -> ClientProtocolStep raise ClientProtocolError {
   match notification {
-    SessionUpdate(_) => {
+    SessionUpdate(_) | AuthStatusUpdate(_) => {
       let method_name = notification.method_name()
       client_require_ready(state, method_name)
       { state, commands: [DispatchNotification(notification)], }

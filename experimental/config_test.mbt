@@ -105,7 +105,7 @@ test "v2 config select options split ungrouped grouped and empty" {
   try decode("[{}]") catch {
     InvalidField(
       path="options[0]",
-      reason="select options must be option values or groups"
+      reason="select options must be option values or groups",
     ) => ()
     _ => fail("expected InvalidField for an ambiguous options item")
   } noraise {
@@ -150,7 +150,7 @@ test "v2 config option boolean payload round-trips" {
         category: Some(CategoryMode),
         payload: PayloadBoolean({ current_value: true, }),
         ..
-      }
+      },
     ),
   )
 }
@@ -170,10 +170,10 @@ test "v2 config option select payload round-trips grouped options" {
           {
             current_value: "m1",
             options: OptionsGrouped([{ options: [_, _], .. }]),
-          }
+          },
         ),
         ..
-      }
+      },
     ),
   )
 }
@@ -261,7 +261,7 @@ test "v2 set config option id and boolean payloads round-trip" {
   assert_true(
     by_id
     is Known(
-      { session_id: "s1", config_id: "model", value: ConfigValueId("m1"), .. }
+      { session_id: "s1", config_id: "model", value: ConfigValueId("m1"), .. },
     ),
   )
   let by_bool = model_test_round_trip(

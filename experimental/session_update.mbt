@@ -2,6 +2,7 @@
 /// Why foreground work stopped.  `stopReason` values are an open set: `_`
 /// prefixes are implementation extensions and other unknown values are future
 /// ACP variants.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2StopReason {
   StopReasonEndTurn
   StopReasonMaxTokens
@@ -10,7 +11,7 @@ pub(all) enum ExperimentalV2StopReason {
   StopReasonCancelled
   StopReasonExtension(tag~ : String)
   StopReasonFuture(raw~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2StopReason with Eq::{not_equal, equal}
@@ -59,9 +60,10 @@ pub fn experimental_v2_encode_stop_reason(
 ///|
 /// `state_update` payload for `state: "running"`: foreground work is in
 /// progress and no other fields are defined.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2RunningState {
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2RunningState with Eq::{not_equal, equal}
@@ -93,10 +95,11 @@ pub fn experimental_v2_encode_running_state(
 ///|
 /// `state_update` payload for `state: "idle"`: `stop_reason` is omitted or
 /// null when the agent reports no stop reason.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2IdleState {
   stop_reason : ExperimentalV2StopReason?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2IdleState with Eq::{not_equal, equal}
@@ -136,9 +139,10 @@ pub fn experimental_v2_encode_idle_state(
 ///|
 /// `state_update` payload for `state: "requires_action"`: foreground work is
 /// blocked on user action and no other fields are defined.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2RequiresActionState {
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2RequiresActionState with Eq::{not_equal, equal}
@@ -170,11 +174,12 @@ pub fn experimental_v2_encode_requires_action_state(
 ///|
 /// Known payloads of a `state_update`; the `state` discriminator is an open
 /// union so unknown states stay as `Extension`/`Future` raw payloads.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2StateUpdateKnown {
   StateRunning(ExperimentalV2RunningState)
   StateIdle(ExperimentalV2IdleState)
   StateRequiresAction(ExperimentalV2RequiresActionState)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2StateUpdateKnown with Eq::{not_equal, equal}
@@ -254,11 +259,12 @@ pub fn experimental_v2_encode_state_update(
 /// `agent_thought`.  Only `message_id` (agent-owned) is required; `content`
 /// has patch semantics where omitted keeps the accumulated content, null and
 /// `[]` both clear it, and a concrete array replaces it wholesale.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2MessageUpsert {
   message_id : String
   content : ExperimentalV2Patch[Array[ExperimentalV2ContentBlock]]
   meta : ExperimentalV2Patch[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2MessageUpsert with Eq::{not_equal, equal}
@@ -316,13 +322,14 @@ pub fn experimental_v2_encode_message_upsert(
 ///|
 /// Priority of one plan entry; open set with `_` extensions and future
 /// values.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2PlanEntryPriority {
   PlanPriorityHigh
   PlanPriorityMedium
   PlanPriorityLow
   PlanPriorityExtension(tag~ : String)
   PlanPriorityFuture(raw~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2PlanEntryPriority with Eq::{not_equal, equal}
@@ -367,6 +374,7 @@ pub fn experimental_v2_encode_plan_entry_priority(
 ///|
 /// Status of one plan entry; v2 adds `cancelled` over the v1 set, and the
 /// set stays open for `_` extensions and future values.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2PlanEntryStatus {
   PlanStatusPending
   PlanStatusInProgress
@@ -374,7 +382,7 @@ pub(all) enum ExperimentalV2PlanEntryStatus {
   PlanStatusCancelled
   PlanStatusExtension(tag~ : String)
   PlanStatusFuture(raw~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2PlanEntryStatus with Eq::{not_equal, equal}
@@ -421,12 +429,13 @@ pub fn experimental_v2_encode_plan_entry_status(
 ///|
 /// One task entry of an items-based plan; `content`, `priority`, and `status`
 /// are all required on the wire.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2PlanEntry {
   content : String
   priority : ExperimentalV2PlanEntryPriority
   status : ExperimentalV2PlanEntryStatus
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2PlanEntry with Eq::{not_equal, equal}
@@ -479,11 +488,12 @@ pub fn experimental_v2_encode_plan_entry(
 /// An items-based plan: `entries` is the complete replacement list for the
 /// plan identified by `plan_id`; the client swaps the whole plan on each
 /// update.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2PlanItems {
   plan_id : String
   entries : Array[ExperimentalV2PlanEntry]
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2PlanItems with Eq::{not_equal, equal}
@@ -535,9 +545,10 @@ pub fn experimental_v2_encode_plan_items(
 ///|
 /// Known payloads of a plan update content; the `type` discriminator is an
 /// open union so unknown plan kinds stay as raw payloads.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2PlanUpdateContentKnown {
   PlanItemsContent(ExperimentalV2PlanItems)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2PlanUpdateContentKnown with Eq::{not_equal, equal}
@@ -597,10 +608,11 @@ pub fn experimental_v2_encode_plan_update_content(
 
 ///|
 /// A `plan_update`: the content for the plan identified inside `plan`.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2PlanUpdate {
   plan : ExperimentalV2PlanUpdateContent
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2PlanUpdate with Eq::{not_equal, equal}
@@ -638,9 +650,10 @@ pub fn experimental_v2_encode_plan_update(
 ///|
 /// Known payloads of a command input specification; the `type` discriminator
 /// is an open union so unknown input kinds stay as raw payloads.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2CommandInputKnown {
   CommandInputText(ExperimentalV2TextCommandInput)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2CommandInputKnown with Eq::{not_equal, equal}
@@ -652,10 +665,11 @@ pub extend ExperimentalV2CommandInputKnown with @moonbitlang/core/debug.Debug::{
 
 ///|
 /// Text input for a command: everything typed after the command name.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2TextCommandInput {
   hint : String
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2TextCommandInput with Eq::{not_equal, equal}
@@ -741,12 +755,13 @@ pub fn experimental_v2_encode_command_input(
 ///|
 /// One command the agent can execute; `input` is the input specification when
 /// the command requires one and omitted or null otherwise.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2AvailableCommand {
   name : String
   description : String
   input : ExperimentalV2CommandInput?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AvailableCommand with Eq::{not_equal, equal}
@@ -805,10 +820,11 @@ pub fn experimental_v2_encode_available_command(
 ///|
 /// The complete set of commands the agent can currently execute; each update
 /// replaces the whole list.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2AvailableCommandsUpdate {
   available_commands : Array[ExperimentalV2AvailableCommand]
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AvailableCommandsUpdate with Eq::{not_equal, equal}
@@ -860,10 +876,11 @@ pub fn experimental_v2_encode_available_commands_update(
 ///|
 /// The full current configuration option set; each update replaces the whole
 /// set.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ConfigOptionUpdate {
   config_options : Array[ExperimentalV2SessionConfigOption]
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ConfigOptionUpdate with Eq::{not_equal, equal}
@@ -915,11 +932,12 @@ pub fn experimental_v2_encode_config_option_update(
 ///|
 /// Partial session metadata update: every field is a patch tri-state where
 /// omitted keeps the stored value, null clears it, and a value replaces it.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2SessionInfoUpdate {
   title : ExperimentalV2Patch[String]
   updated_at : ExperimentalV2Patch[String]
   meta : ExperimentalV2Patch[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2SessionInfoUpdate with Eq::{not_equal, equal}
@@ -973,11 +991,12 @@ pub fn experimental_v2_encode_session_info_update(
 
 ///|
 /// Cumulative session cost; `currency` is a three-letter ISO 4217 code.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2Cost {
   amount : Double
   currency : String
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2Cost with Eq::{not_equal, equal}
@@ -1051,12 +1070,13 @@ fn experimental_v2_validate_currency(
 ///|
 /// Context window and cost snapshot for the session; `used` and `size` count
 /// tokens and `cost` is optional.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2UsageUpdate {
   used : UInt64
   size : UInt64
   cost : ExperimentalV2Cost?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2UsageUpdate with Eq::{not_equal, equal}
@@ -1113,6 +1133,7 @@ pub fn experimental_v2_encode_usage_update(
 /// Known payloads of a `session/update`; the `sessionUpdate` discriminator is
 /// an open union so custom or future updates stay as raw payloads a proxy can
 /// replay byte-faithfully.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2SessionUpdateKnown {
   UpdateUserMessageChunk(ExperimentalV2ContentChunk)
   UpdateUserMessage(ExperimentalV2MessageUpsert)
@@ -1130,7 +1151,7 @@ pub(all) enum ExperimentalV2SessionUpdateKnown {
   UpdateConfigOptions(ExperimentalV2ConfigOptionUpdate)
   UpdateSessionInfo(ExperimentalV2SessionInfoUpdate)
   UpdateUsage(ExperimentalV2UsageUpdate)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2SessionUpdateKnown with Eq::{not_equal, equal}
@@ -1343,11 +1364,12 @@ pub fn experimental_v2_encode_session_update(
 ///|
 /// Parameters of the `session/update` notification: one update for the
 /// session identified by `session_id`.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2UpdateSessionNotification {
   session_id : String
   update : ExperimentalV2SessionUpdate
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2UpdateSessionNotification with Eq::{not_equal, equal}

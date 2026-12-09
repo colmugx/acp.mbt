@@ -9,6 +9,7 @@
 /// request/notification batches only, this splitter accepts `Response`
 /// entries too: an agent-to-client batch reply is an array of response
 /// objects, and a frame-level adapter must expand both directions.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2WireFrameSplit {
   /// The frame parsed to a non-array value; hand the original frame to the
   /// per-object codec unchanged.
@@ -22,7 +23,7 @@ pub(all) enum ExperimentalV2WireFrameSplit {
   /// id-null error-response frame in place; `intact` is true only when every
   /// entry decoded.
   SplitBatchFrames(frames~ : Array[String], intact~ : Bool)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2WireFrameSplit with Eq::{not_equal, equal}

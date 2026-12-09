@@ -7,6 +7,28 @@ landed on `main`; it is not a release announcement.
 
 ## [Unreleased] — v1-pending
 
+### MoonBit 1.0 & `moonbitlang/core/async` migration + ACP v1 & v2 completion
+
+- **MoonBit 1.0 & `moonbitlang/core/async` migration**: Removed external
+  `moonbitlang/async` dependency from `moon.mod` and migrated all 14 packages
+  to `moonbitlang/core/async` with `allow-experimental-packages` (matching
+  `colmugx/mcp.mbt`). Updated syntax to MoonBit 1.0 (`#derive(...)`,
+  `StringBuilder(capacity=...)`), first-class cancellation signals
+  (`@async.handle_cancellation`, `@async.protect_from_cancel`,
+  `@async.WaitedTaskAlreadyCancelled`), `TaskGroup`, `ProcessInput::Shared` /
+  `ProcessOutput::Shared`, `read_into`, and `@fs.read_text`.
+- **Upstream ACP pin upgraded to `3d12a9d`** (2026-12-09) across both
+  `spec/schema/v1/` and `spec/schema/v2/`.
+- **ACP v1 complete (28 stable methods)**: Implemented `auth/status`,
+  `auth/status_update`, and `session/set_title` end-to-end across `protocol`,
+  `protocol/session`, `method`, `agent`, `client`, `connection/broker`, root
+  facade `colmugx/acp`, and live stdio interop (`tests/interop/`).
+- **ACP v2 complete (21 stable methods)**: Implemented `auth/status`,
+  `auth/status_update`, `session/set_title`, `tool_call/cancel`, and
+  `terminal/cancel` end-to-end across `colmugx/acp/experimental` and live stdio
+  interop (`tests/interop/v2/`).
+
+
 ### session/fork (upstream unstable)
 
 `session/fork` is an upstream **unstable overlay** method (RFD session-fork,

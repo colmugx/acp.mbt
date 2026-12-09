@@ -2,10 +2,17 @@ import {
   "colmugx/acp/jsonrpc",
   "colmugx/acp/runtime",
   "colmugx/acp/transport",
-  "moonbitlang/async",
-  "moonbitlang/async/aqueue",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/aqueue",
   "moonbitlang/core/debug",
   "moonbitlang/core/encoding/utf8",
 }
 
 supported_targets = "native"
+
+options(
+  "allow-experimental-packages": [
+    "moonbitlang/core/async",
+    "moonbitlang/core/async/aqueue",
+  ],
+)

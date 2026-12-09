@@ -171,6 +171,7 @@ async fn agent_context_test_notifications(
     SessionUpdate(params) => assert_eq(params.session_id, "session")
     ElicitationComplete(params) =>
       assert_eq(params.elicitation_id, "elicitation")
+    AuthStatusUpdate(params) => assert_eq(params.state, Authenticated)
     CancelRequest(String(request_id)) => assert_eq(request_id, "request")
     CancelRequest(Number(_)) => fail("expected string cancellation id")
     CancelRequest(Null) => fail("expected string cancellation id")

@@ -20,6 +20,7 @@ fn experimental_v2_agent_test_capabilities(
         MarkerUnsupported
       },
       additional_directories: MarkerUnsupported,
+      title: MarkerUnsupported,
       fork: if fork {
         MarkerSupported({ meta: None, })
       } else {

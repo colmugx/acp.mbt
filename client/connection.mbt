@@ -2,21 +2,24 @@
 /// The closed set of typed results returned by stable Client-to-Agent
 /// requests.  Constructor names are prefixed so this reply union cannot be
 /// confused with the corresponding request constructors.
+#derive(Eq, Debug)
 pub(all) enum ClientReply {
   ClientReplyInitialize(InitializeResult)
   ClientReplyAuthenticate(AuthenticateResult)
   ClientReplyLogout(LogoutResult)
+  ClientReplyAuthStatus(AuthStatusResult)
   ClientReplyNewSession(NewSessionResult)
   ClientReplyLoadSession(LoadSessionResult)
   ClientReplyResumeSession(ResumeSessionResult)
   ClientReplyForkSession(ForkSessionResult)
   ClientReplyListSessions(ListSessionsResult)
   ClientReplyDeleteSession(DeleteSessionResult)
+  ClientReplySetSessionTitle(SetSessionTitleResult)
   ClientReplyCloseSession(CloseSessionResult)
   ClientReplySetMode(SetSessionModeResult)
   ClientReplySetConfigOption(SetSessionConfigOptionResult)
   ClientReplyPrompt(PromptResult)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientReply with Eq::{not_equal, equal}
@@ -31,12 +34,14 @@ pub fn ClientReply::method_name(self : ClientReply) -> String {
     ClientReplyInitialize(_) => "initialize"
     ClientReplyAuthenticate(_) => "authenticate"
     ClientReplyLogout(_) => "logout"
+    ClientReplyAuthStatus(_) => "auth/status"
     ClientReplyNewSession(_) => "session/new"
     ClientReplyLoadSession(_) => "session/load"
     ClientReplyResumeSession(_) => "session/resume"
     ClientReplyForkSession(_) => "session/fork"
     ClientReplyListSessions(_) => "session/list"
     ClientReplyDeleteSession(_) => "session/delete"
+    ClientReplySetSessionTitle(_) => "session/set_title"
     ClientReplyCloseSession(_) => "session/close"
     ClientReplySetMode(_) => "session/set_mode"
     ClientReplySetConfigOption(_) => "session/set_config_option"
@@ -48,6 +53,7 @@ pub fn ClientReply::method_name(self : ClientReply) -> String {
 /// Explicit failures crossing the Client-to-Agent typed connection facade.
 /// Runtime adapters may return these values from negotiated capability gates
 /// or transport cancellation; the facade never converts them into success.
+#derive(Eq, Debug)
 pub(all) suberror ClientConnectionError {
   ClientConnectionUnsupportedVersion(method_name~ : String, version~ : Int32)
   ClientConnectionUnavailable(method_name~ : String)
@@ -56,9 +62,9 @@ pub(all) suberror ClientConnectionError {
   ClientConnectionReplyMismatch(
     method_name~ : String,
     expected~ : String,
-    actual~ : String
+    actual~ : String,
   )
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientConnectionError with Eq::{not_equal, equal}
@@ -125,7 +131,8 @@ async fn client_connection_request(
 ) -> ClientReply raise ClientConnectionError {
   let result = try (connection.request_broker)(request) catch {
     error =>
-      if @async.is_cancellation_error(error) {
+      if @async.is_being_cancelled() ||
+        error is @async.WaitedTaskAlreadyCancelled {
         Err(ClientConnectionCancelled(method_name~))
       } else {
         Err(ClientConnectionBrokerFailure(method_name~))
@@ -197,6 +204,22 @@ pub async fn ClientConnection::logout(
       raise ClientConnectionReplyMismatch(
         method_name="logout",
         expected="logout",
+        actual=reply.method_name(),
+      )
+  }
+}
+
+///|
+pub async fn ClientConnection::auth_status(
+  self : ClientConnection,
+  params : AuthStatusParams,
+) -> AuthStatusResult raise ClientConnectionError {
+  match client_connection_request(self, AuthStatus(params), "auth/status") {
+    ClientReplyAuthStatus(result) => result
+    reply =>
+      raise ClientConnectionReplyMismatch(
+        method_name="auth/status",
+        expected="auth/status",
         actual=reply.method_name(),
       )
   }
@@ -298,6 +321,27 @@ pub async fn ClientConnection::delete_session(
       raise ClientConnectionReplyMismatch(
         method_name="session/delete",
         expected="session/delete",
+        actual=reply.method_name(),
+      )
+  }
+}
+
+///|
+pub async fn ClientConnection::set_session_title(
+  self : ClientConnection,
+  params : SetSessionTitleParams,
+) -> SetSessionTitleResult raise ClientConnectionError {
+  match
+    client_connection_request(
+      self,
+      SessionSetTitle(params),
+      "session/set_title",
+    ) {
+    ClientReplySetSessionTitle(result) => result
+    reply =>
+      raise ClientConnectionReplyMismatch(
+        method_name="session/set_title",
+        expected="session/set_title",
         actual=reply.method_name(),
       )
   }

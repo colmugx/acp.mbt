@@ -2,6 +2,7 @@
 /// Typed handler failures crossing the v2 Agent service boundary.  Payloads
 /// are host-authored display strings, mirroring the v1 `HandlerError`
 /// contract: no secrets, raw payloads, or stack detail.
+#derive(Eq, Debug)
 pub(all) suberror ExperimentalV2AgentHandlerError {
   Application(message~ : String)
   /// Invalid request parameters (unknown id, wrong value shape); maps to
@@ -9,7 +10,7 @@ pub(all) suberror ExperimentalV2AgentHandlerError {
   InvalidParams(message~ : String)
   Cancelled
   UnavailableOperation(method_name~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentHandlerError with Eq::{not_equal, equal}
@@ -30,7 +31,7 @@ fn experimental_v2_agent_handler_error(
   method_name : String,
   error : Error,
 ) -> ExperimentalV2AgentHandlerError {
-  if @async.is_cancellation_error(error) {
+  if @async.is_being_cancelled() || error is @async.WaitedTaskAlreadyCancelled {
     Cancelled
   } else {
     match error {
@@ -128,6 +129,34 @@ pub type ExperimentalV2AgentLogoutHandler = async (
 ) -> ExperimentalV2LogoutResult
 
 ///|
+/// Typed async handler for `auth/status`.
+pub type ExperimentalV2AgentAuthStatusHandler = async (
+  ExperimentalV2AgentContext,
+  ExperimentalV2AuthStatusParams,
+) -> ExperimentalV2AuthStatusResult
+
+///|
+/// Typed async handler for `session/set_title`.
+pub type ExperimentalV2AgentSetSessionTitleHandler = async (
+  ExperimentalV2AgentContext,
+  ExperimentalV2SetSessionTitleParams,
+) -> ExperimentalV2SetSessionTitleResult
+
+///|
+/// Typed async handler for `tool_call/cancel`.
+pub type ExperimentalV2AgentCancelToolCallHandler = async (
+  ExperimentalV2AgentContext,
+  ExperimentalV2CancelToolCallParams,
+) -> ExperimentalV2CancelToolCallResult
+
+///|
+/// Typed async handler for `terminal/cancel`.
+pub type ExperimentalV2AgentCancelTerminalHandler = async (
+  ExperimentalV2AgentContext,
+  ExperimentalV2CancelTerminalParams,
+) -> ExperimentalV2CancelTerminalResult
+
+///|
 /// Immutable required/optional session service.  Fields stay private so a
 /// half-populated service record cannot exist; optional callbacks are `None`,
 /// never a mutable registration phase.
@@ -139,7 +168,10 @@ pub struct ExperimentalV2AgentSessionService {
   prompt_handler : ExperimentalV2AgentPromptHandler
   set_config_option_handler : ExperimentalV2AgentSetConfigOptionHandler
   delete_handler : ExperimentalV2AgentDeleteSessionHandler?
+  set_title_handler : ExperimentalV2AgentSetSessionTitleHandler?
   fork_handler : ExperimentalV2AgentForkSessionHandler?
+  cancel_tool_call_handler : ExperimentalV2AgentCancelToolCallHandler?
+  cancel_terminal_handler : ExperimentalV2AgentCancelTerminalHandler?
 }
 
 ///|
@@ -156,7 +188,10 @@ pub fn experimental_v2_agent_session_service(
   prompt~ : ExperimentalV2AgentPromptHandler,
   set_config_option~ : ExperimentalV2AgentSetConfigOptionHandler,
   delete~ : ExperimentalV2AgentDeleteSessionHandler? = None,
+  set_title~ : ExperimentalV2AgentSetSessionTitleHandler? = None,
   fork_session~ : ExperimentalV2AgentForkSessionHandler? = None,
+  cancel_tool_call~ : ExperimentalV2AgentCancelToolCallHandler? = None,
+  cancel_terminal~ : ExperimentalV2AgentCancelTerminalHandler? = None,
 ) -> ExperimentalV2AgentSessionService {
   {
     new_handler: new_session,
@@ -166,7 +201,10 @@ pub fn experimental_v2_agent_session_service(
     prompt_handler: prompt,
     set_config_option_handler: set_config_option,
     delete_handler: delete,
+    set_title_handler: set_title,
     fork_handler: fork_session,
+    cancel_tool_call_handler: cancel_tool_call,
+    cancel_terminal_handler: cancel_terminal,
   }
 }
 
@@ -189,6 +227,7 @@ pub fn experimental_v2_agent_auth_service(
 
 ///|
 /// Failures found while composing one immutable v2 Agent endpoint.
+#derive(Eq, Debug)
 pub(all) suberror ExperimentalV2AgentCompositionError {
   InvalidImplementation(reason~ : String)
   EmptyAuthMethods
@@ -198,13 +237,17 @@ pub(all) suberror ExperimentalV2AgentCompositionError {
   AuthServiceMismatch(reason~ : String)
   /// The `session.delete` marker and the delete service disagree.
   DeleteServiceMismatch(reason~ : String)
+  /// The `session.title` marker and the title service disagree.
+  TitleServiceMismatch(reason~ : String)
+  /// The `auth.status` marker and the auth status service disagree.
+  AuthStatusServiceMismatch(reason~ : String)
   /// The `session.fork` marker and the fork service disagree.  Upstream
   /// unstable (RFD session-fork, Draft).
   ForkServiceMismatch(reason~ : String)
   /// The required baseline session methods imply a supported `session`
   /// capability marker.
   SessionMarkerMissing
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentCompositionError with Eq::{not_equal, equal}
@@ -223,6 +266,7 @@ pub struct ExperimentalV2AgentSpec {
   sessions : ExperimentalV2AgentSessionService
   auth_methods : Array[ExperimentalV2AuthMethod]?
   auth : ExperimentalV2AgentAuthService?
+  auth_status : ExperimentalV2AgentAuthStatusHandler?
 }
 
 ///|
@@ -262,6 +306,7 @@ pub fn experimental_v2_agent_spec(
   sessions~ : ExperimentalV2AgentSessionService,
   auth_methods~ : Array[ExperimentalV2AuthMethod]? = None,
   auth~ : ExperimentalV2AgentAuthService? = None,
+  auth_status~ : ExperimentalV2AgentAuthStatusHandler? = None,
 ) -> ExperimentalV2AgentSpec raise ExperimentalV2AgentCompositionError {
   if info.name == "" {
     raise InvalidImplementation(reason="agent name must not be empty")
@@ -322,7 +367,35 @@ pub fn experimental_v2_agent_spec(
       reason="the fork service requires the session.fork marker",
     )
   }
-  { info, capabilities, sessions, auth_methods, auth, }
+  let title_supported : Bool = match capabilities.session {
+    MarkerSupported(session) => session.title is MarkerSupported(_)
+    MarkerUnsupported => false
+  }
+  if title_supported && sessions.set_title_handler is None {
+    raise TitleServiceMismatch(
+      reason="the session.title marker requires the set_title service",
+    )
+  }
+  if !title_supported && sessions.set_title_handler is Some(_) {
+    raise TitleServiceMismatch(
+      reason="the set_title service requires the session.title marker",
+    )
+  }
+  let auth_status_supported : Bool = match capabilities.auth {
+    MarkerSupported(auth_caps) => auth_caps.status is MarkerSupported(_)
+    MarkerUnsupported => false
+  }
+  if auth_status_supported && auth_status is None {
+    raise AuthStatusServiceMismatch(
+      reason="the auth.status marker requires the auth_status service",
+    )
+  }
+  if !auth_status_supported && auth_status is Some(_) {
+    raise AuthStatusServiceMismatch(
+      reason="the auth_status service requires the auth.status marker",
+    )
+  }
+  { info, capabilities, sessions, auth_methods, auth, auth_status, }
 }
 
 ///|
@@ -335,6 +408,7 @@ pub struct ExperimentalV2AgentEndpoint {
   auth_methods : Array[ExperimentalV2AuthMethod]?
   sessions : ExperimentalV2AgentSessionService
   auth : ExperimentalV2AgentAuthService?
+  auth_status_handler : ExperimentalV2AgentAuthStatusHandler?
 }
 
 ///|
@@ -381,6 +455,7 @@ pub fn experimental_v2_agent_endpoint_from_spec(
     },
     sessions: spec.sessions,
     auth: spec.auth,
+    auth_status_handler: spec.auth_status,
   }
 }
 
@@ -561,5 +636,69 @@ pub async fn ExperimentalV2AgentEndpoint::auth_logout(
         (auth.logout_handler)(context, params)
       })
     None => raise UnavailableOperation(method_name="auth/logout")
+  }
+}
+
+///|
+/// Invoke the optional typed `auth/status` handler.
+pub async fn ExperimentalV2AgentEndpoint::auth_status(
+  self : ExperimentalV2AgentEndpoint,
+  context : ExperimentalV2AgentContext,
+  params : ExperimentalV2AuthStatusParams,
+) -> ExperimentalV2AuthStatusResult raise ExperimentalV2AgentHandlerError {
+  match self.auth_status_handler {
+    Some(handler) =>
+      experimental_v2_agent_handler_call("auth/status", async fn() {
+        handler(context, params)
+      })
+    None => raise UnavailableOperation(method_name="auth/status")
+  }
+}
+
+///|
+/// Invoke the optional typed `session/set_title` handler.
+pub async fn ExperimentalV2AgentEndpoint::set_session_title(
+  self : ExperimentalV2AgentEndpoint,
+  context : ExperimentalV2AgentContext,
+  params : ExperimentalV2SetSessionTitleParams,
+) -> ExperimentalV2SetSessionTitleResult raise ExperimentalV2AgentHandlerError {
+  match self.sessions.set_title_handler {
+    Some(handler) =>
+      experimental_v2_agent_handler_call("session/set_title", async fn() {
+        handler(context, params)
+      })
+    None => raise UnavailableOperation(method_name="session/set_title")
+  }
+}
+
+///|
+/// Invoke the optional typed `tool_call/cancel` handler.
+pub async fn ExperimentalV2AgentEndpoint::cancel_tool_call(
+  self : ExperimentalV2AgentEndpoint,
+  context : ExperimentalV2AgentContext,
+  params : ExperimentalV2CancelToolCallParams,
+) -> ExperimentalV2CancelToolCallResult raise ExperimentalV2AgentHandlerError {
+  match self.sessions.cancel_tool_call_handler {
+    Some(handler) =>
+      experimental_v2_agent_handler_call("tool_call/cancel", async fn() {
+        handler(context, params)
+      })
+    None => raise InvalidParams(message="tool call is not cancellable")
+  }
+}
+
+///|
+/// Invoke the optional typed `terminal/cancel` handler.
+pub async fn ExperimentalV2AgentEndpoint::cancel_terminal(
+  self : ExperimentalV2AgentEndpoint,
+  context : ExperimentalV2AgentContext,
+  params : ExperimentalV2CancelTerminalParams,
+) -> ExperimentalV2CancelTerminalResult raise ExperimentalV2AgentHandlerError {
+  match self.sessions.cancel_terminal_handler {
+    Some(handler) =>
+      experimental_v2_agent_handler_call("terminal/cancel", async fn() {
+        handler(context, params)
+      })
+    None => raise InvalidParams(message="terminal is not cancellable")
   }
 }

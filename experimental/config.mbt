@@ -2,6 +2,7 @@
 /// Semantic category of a session configuration option.  The schema has an
 /// open fallback: `_`-prefixed categories are implementation extensions and
 /// unknown others are future ACP values.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ConfigCategory {
   CategoryMode
   CategoryModel
@@ -9,7 +10,7 @@ pub(all) enum ExperimentalV2ConfigCategory {
   CategoryThoughtLevel
   CategoryExtension(tag~ : String)
   CategoryFuture(raw~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ConfigCategory with Eq::{not_equal, equal}
@@ -55,12 +56,13 @@ pub fn experimental_v2_encode_config_category(
 
 ///|
 /// One selectable value of a session configuration option.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ConfigSelectOption {
   value : String
   name : String
   description : String?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ConfigSelectOption with Eq::{not_equal, equal}
@@ -118,12 +120,13 @@ pub fn experimental_v2_encode_config_select_option(
 
 ///|
 /// One group of selectable values under a shared header.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ConfigSelectGroup {
   group_id : String
   name : String
   options : Array[ExperimentalV2ConfigSelectOption]
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ConfigSelectGroup with Eq::{not_equal, equal}
@@ -185,10 +188,11 @@ pub fn experimental_v2_encode_config_select_group(
 /// Selectable values of a session configuration option: a flat list or a list
 /// of groups.  An empty list is ungrouped, matching the schema's first
 /// `anyOf` branch.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ConfigSelectOptions {
   OptionsUngrouped(Array[ExperimentalV2ConfigSelectOption])
   OptionsGrouped(Array[ExperimentalV2ConfigSelectGroup])
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ConfigSelectOptions with Eq::{not_equal, equal}
@@ -255,10 +259,11 @@ pub fn experimental_v2_encode_config_select_options(
 ///|
 /// Select payload of a session configuration option; its fields live flat on
 /// the option object next to the shared selector fields.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ConfigSelect {
   current_value : String
   options : ExperimentalV2ConfigSelectOptions
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ConfigSelect with Eq::{not_equal, equal}
@@ -271,9 +276,10 @@ pub extend ExperimentalV2ConfigSelect with @moonbitlang/core/debug.Debug::{
 ///|
 /// Boolean payload of a session configuration option; its field lives flat on
 /// the option object.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ConfigBoolean {
   current_value : Bool
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ConfigBoolean with Eq::{not_equal, equal}
@@ -286,10 +292,11 @@ pub extend ExperimentalV2ConfigBoolean with @moonbitlang/core/debug.Debug::{
 ///|
 /// Payload of a known session configuration option: `type: "select"` or
 /// `type: "boolean"`.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ConfigPayload {
   PayloadSelect(ExperimentalV2ConfigSelect)
   PayloadBoolean(ExperimentalV2ConfigBoolean)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ConfigPayload with Eq::{not_equal, equal}
@@ -302,6 +309,7 @@ pub extend ExperimentalV2ConfigPayload with @moonbitlang/core/debug.Debug::{
 ///|
 /// Known shape of a session configuration option, shared by the `select` and
 /// `boolean` variants.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2SessionConfigOptionKnown {
   config_id : String
   name : String
@@ -309,7 +317,7 @@ pub(all) struct ExperimentalV2SessionConfigOptionKnown {
   category : ExperimentalV2ConfigCategory?
   payload : ExperimentalV2ConfigPayload
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2SessionConfigOptionKnown with Eq::{not_equal, equal}
@@ -467,10 +475,11 @@ fn experimental_v2_encode_config_options(
 ///|
 /// Value of a known `session/set_config_option` payload:
 /// `type: "id"` or `type: "boolean"`.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ConfigValue {
   ConfigValueId(String)
   ConfigValueBoolean(Bool)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ConfigValue with Eq::{not_equal, equal}
@@ -482,12 +491,13 @@ pub extend ExperimentalV2ConfigValue with @moonbitlang/core/debug.Debug::{
 
 ///|
 /// Known shape of `session/set_config_option` params.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2SetConfigOptionKnown {
   session_id : String
   config_id : String
   value : ExperimentalV2ConfigValue
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2SetConfigOptionKnown with Eq::{not_equal, equal}
@@ -590,10 +600,11 @@ pub fn experimental_v2_encode_set_config_option(
 
 ///|
 /// Result of `session/set_config_option`: the complete option set.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2SetConfigOptionResult {
   config_options : Array[ExperimentalV2SessionConfigOption]
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2SetConfigOptionResult with Eq::{not_equal, equal}

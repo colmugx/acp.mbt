@@ -186,7 +186,7 @@ test "filesystem read and write capabilities are independent" {
   try @protocol.client_protocol_reduce(read_only, Request(write)) catch {
     CapabilityDenied(
       method_name="fs/write_text_file",
-      capability="fs.writeTextFile"
+      capability="fs.writeTextFile",
     ) => ()
     _ => fail("expected independent write gate")
   } noraise {
@@ -212,7 +212,7 @@ test "filesystem read and write capabilities are independent" {
   try @protocol.client_protocol_reduce(write_only, Request(read)) catch {
     CapabilityDenied(
       method_name="fs/read_text_file",
-      capability="fs.readTextFile"
+      capability="fs.readTextFile",
     ) => ()
     _ => fail("expected independent read gate")
   } noraise {
@@ -301,7 +301,7 @@ test "elicitation form and URL gates are payload-specific and empty outer object
   try @protocol.client_protocol_reduce(form_only, Request(url)) catch {
     CapabilityDenied(
       method_name="elicitation/create",
-      capability="elicitation.url"
+      capability="elicitation.url",
     ) => ()
     _ => fail("expected URL-specific gate")
   } noraise {
@@ -312,7 +312,7 @@ test "elicitation form and URL gates are payload-specific and empty outer object
   catch {
     CapabilityDenied(
       method_name="elicitation/complete",
-      capability="elicitation.url"
+      capability="elicitation.url",
     ) => ()
     _ => fail("expected URL-specific completion gate")
   } noraise {
@@ -340,7 +340,7 @@ test "elicitation form and URL gates are payload-specific and empty outer object
   try @protocol.client_protocol_reduce(url_only, Request(form)) catch {
     CapabilityDenied(
       method_name="elicitation/create",
-      capability="elicitation.form"
+      capability="elicitation.form",
     ) => ()
     _ => fail("expected form-specific gate")
   } noraise {
@@ -360,7 +360,7 @@ test "elicitation form and URL gates are payload-specific and empty outer object
   try @protocol.client_protocol_reduce(empty_outer, Request(form)) catch {
     CapabilityDenied(
       method_name="elicitation/create",
-      capability="elicitation.form"
+      capability="elicitation.form",
     ) => ()
     _ => fail("expected empty elicitation object to deny form")
   } noraise {
@@ -369,7 +369,7 @@ test "elicitation form and URL gates are payload-specific and empty outer object
   try @protocol.client_protocol_reduce(empty_outer, Request(url)) catch {
     CapabilityDenied(
       method_name="elicitation/create",
-      capability="elicitation.url"
+      capability="elicitation.url",
     ) => ()
     _ => fail("expected empty elicitation object to deny URL")
   } noraise {
@@ -384,7 +384,7 @@ test "elicitation form and URL gates are payload-specific and empty outer object
   catch {
     CapabilityDenied(
       method_name="elicitation/complete",
-      capability="elicitation.url"
+      capability="elicitation.url",
     ) => ()
     _ => fail("expected omitted capabilities to deny completion")
   } noraise {
@@ -395,7 +395,7 @@ test "elicitation form and URL gates are payload-specific and empty outer object
   try @protocol.client_protocol_reduce(null_state, Request(form)) catch {
     CapabilityDenied(
       method_name="elicitation/create",
-      capability="elicitation.form"
+      capability="elicitation.form",
     ) => ()
     _ => fail("expected null capabilities to deny form")
   } noraise {
@@ -406,7 +406,7 @@ test "elicitation form and URL gates are payload-specific and empty outer object
   catch {
     CapabilityDenied(
       method_name="elicitation/complete",
-      capability="elicitation.url"
+      capability="elicitation.url",
     ) => ()
     _ => fail("expected null capabilities to deny completion")
   } noraise {

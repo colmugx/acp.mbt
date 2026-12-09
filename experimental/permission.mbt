@@ -1,6 +1,7 @@
 ///|
 /// The type of permission option being presented to the user, with the
 /// schema's open fallback.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2PermissionOptionKind {
   OptionKindAllowOnce
   OptionKindAllowAlways
@@ -8,7 +9,7 @@ pub(all) enum ExperimentalV2PermissionOptionKind {
   OptionKindRejectAlways
   OptionKindExtension(tag~ : String)
   OptionKindFuture(raw~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2PermissionOptionKind with Eq::{not_equal, equal}
@@ -54,12 +55,13 @@ pub fn experimental_v2_encode_permission_option_kind(
 
 ///|
 /// An option presented to the user when requesting permission.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2PermissionOption {
   option_id : String
   name : String
   kind : ExperimentalV2PermissionOptionKind
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2PermissionOption with Eq::{not_equal, equal}
@@ -113,10 +115,11 @@ pub fn experimental_v2_encode_permission_option(
 
 ///|
 /// The user selected one of the provided options.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2SelectedPermissionOutcome {
   option_id : String
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2SelectedPermissionOutcome with Eq::{not_equal, equal}
@@ -160,10 +163,11 @@ pub fn experimental_v2_encode_selected_permission_outcome(
 
 ///|
 /// The two known v2 permission outcome payloads.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2PermissionOutcomeKnown {
   OutcomeCancelled
   OutcomeSelected(ExperimentalV2SelectedPermissionOutcome)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2PermissionOutcomeKnown with Eq::{not_equal, equal}
@@ -231,9 +235,10 @@ pub fn experimental_v2_encode_permission_outcome(
 ///|
 /// Permission request details for a tool call; `tool_call` carries the same
 /// upsert shape as a `tool_call` session update.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ToolCallPermissionSubject {
   tool_call : ExperimentalV2ToolCallUpdate
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ToolCallPermissionSubject with Eq::{not_equal, equal}
@@ -268,13 +273,14 @@ pub fn experimental_v2_encode_tool_call_permission_subject(
 
 ///|
 /// Permission request details for a command.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2CommandPermissionSubject {
   command : String
   cwd : String
   tool_call_id : String?
   terminal_id : String?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2CommandPermissionSubject with Eq::{not_equal, equal}
@@ -353,10 +359,11 @@ pub fn experimental_v2_encode_command_permission_subject(
 
 ///|
 /// The two known v2 permission subject payloads.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2PermissionSubjectKnown {
   SubjectToolCall(ExperimentalV2ToolCallPermissionSubject)
   SubjectCommand(ExperimentalV2CommandPermissionSubject)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2PermissionSubjectKnown with Eq::{not_equal, equal}
@@ -426,6 +433,7 @@ pub fn experimental_v2_encode_permission_subject(
 
 ///|
 /// Request for user permission to proceed with an operation.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2RequestPermissionRequest {
   session_id : String
   title : String
@@ -433,7 +441,7 @@ pub(all) struct ExperimentalV2RequestPermissionRequest {
   subject : ExperimentalV2PermissionSubject?
   options : Array[ExperimentalV2PermissionOption]
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2RequestPermissionRequest with Eq::{not_equal, equal}
@@ -520,10 +528,11 @@ pub fn experimental_v2_encode_request_permission_request(
 
 ///|
 /// Response to a permission request.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2RequestPermissionResponse {
   outcome : ExperimentalV2PermissionOutcome
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2RequestPermissionResponse with Eq::{not_equal, equal}

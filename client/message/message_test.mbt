@@ -159,7 +159,7 @@ test "client dispatch errors are structured and direction-aware" {
   catch {
     InvalidParams(
       method_name="fs/read_text_file",
-      cause=InvalidPath(path=_, value=_)
+      cause=InvalidPath(path=_, value=_),
     ) => ()
     _ => fail("expected nested params failure")
   } noraise {

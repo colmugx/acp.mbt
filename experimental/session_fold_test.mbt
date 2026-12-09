@@ -464,8 +464,8 @@ test "v2 fold plan updates replace entries per plan id" {
         {
           entries: [{ status: PlanStatusCompleted, .. }, { content: "b", .. }],
           ..
-        }
-      )
+        },
+      ),
     ),
   )
   // A different planId tracks an independent plan; an empty entries list

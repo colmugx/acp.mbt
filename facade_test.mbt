@@ -22,7 +22,7 @@ test "root facade exposes stable wire, message, runtime, and manifest APIs" {
   )
 
   let methods = @acp.acp_v1_method_manifest()
-  assert_true(methods.length() == 25)
+  assert_true(methods.length() == 28)
   assert_eq(methods[0].method_name, "initialize")
 
   let agent_request = @acp.decode_agent_request(

@@ -20,5 +20,9 @@ import {
 supported_targets = "native"
 
 import {
-  "moonbitlang/async",
+  "moonbitlang/core/async",
 } for "test"
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/async" ],
+)

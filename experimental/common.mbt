@@ -3,6 +3,7 @@
 /// model.  Paths are wire-property paths (with array indexes where
 /// applicable).  No helper in this package turns an invalid value into a
 /// default value.
+#derive(Eq, Debug)
 pub(all) suberror ExperimentalV2DecodeError {
   JsonParse(message~ : String)
   ExpectedObject(path~ : String)
@@ -16,7 +17,7 @@ pub(all) suberror ExperimentalV2DecodeError {
   InvalidDiscriminator(path~ : String, value~ : String)
   InvalidPath(path~ : String, value~ : String)
   InvalidBase64(path~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2DecodeError with Eq::{not_equal, equal}
@@ -47,11 +48,12 @@ pub fn experimental_v2_stringify_json(value : Json) -> String {
 /// `PatchNull` = explicit JSON null = clear, `PatchValue` = replace.
 /// Never collapse it into a plain optional/nullable: omitted and null carry
 /// different patch semantics in v2.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2Patch[T] {
   PatchOmitted
   PatchNull
   PatchValue(T)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2Patch with Eq::{not_equal, equal}

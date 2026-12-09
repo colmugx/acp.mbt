@@ -1,10 +1,11 @@
 ///|
 /// One environment variable for `terminal/create`.
+#derive(Eq, Debug)
 pub(all) struct TerminalEnvVariable {
   name : String
   value : String
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend TerminalEnvVariable with Eq::{not_equal, equal}
@@ -14,6 +15,7 @@ pub extend TerminalEnvVariable with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Parameters for `terminal/create`.
+#derive(Eq, Debug)
 pub(all) struct TerminalCreateParams {
   session_id : SessionId
   command : String
@@ -22,7 +24,7 @@ pub(all) struct TerminalCreateParams {
   cwd : ProtocolNullable[String]
   output_byte_limit : ProtocolNullable[UInt64]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend TerminalCreateParams with Eq::{not_equal, equal}
@@ -32,10 +34,11 @@ pub extend TerminalCreateParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Result of `terminal/create`.
+#derive(Eq, Debug)
 pub(all) struct TerminalCreateResult {
   terminal_id : TerminalId
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend TerminalCreateResult with Eq::{not_equal, equal}
@@ -45,11 +48,12 @@ pub extend TerminalCreateResult with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Parameters for `terminal/output`.
+#derive(Eq, Debug)
 pub(all) struct TerminalOutputParams {
   session_id : SessionId
   terminal_id : TerminalId
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend TerminalOutputParams with Eq::{not_equal, equal}
@@ -62,11 +66,12 @@ pub extend TerminalOutputParams with @moonbitlang/core/debug.Debug::{to_repr}
 /// results.  A normal exit supplies `exit_code`; signal termination supplies
 /// `signal`.  The wire schema keeps both fields optional to preserve null and
 /// omission exactly.
+#derive(Eq, Debug)
 pub(all) struct TerminalExitStatus {
   exit_code : ProtocolNullable[UInt64]
   signal : ProtocolNullable[String]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend TerminalExitStatus with Eq::{not_equal, equal}
@@ -76,12 +81,13 @@ pub extend TerminalExitStatus with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Result of `terminal/output`.
+#derive(Eq, Debug)
 pub(all) struct TerminalOutputResult {
   output : String
   truncated : Bool
   exit_status : ProtocolNullable[TerminalExitStatus]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend TerminalOutputResult with Eq::{not_equal, equal}
@@ -91,11 +97,12 @@ pub extend TerminalOutputResult with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Parameters for `terminal/wait_for_exit`.
+#derive(Eq, Debug)
 pub(all) struct TerminalWaitForExitParams {
   session_id : SessionId
   terminal_id : TerminalId
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend TerminalWaitForExitParams with Eq::{not_equal, equal}
@@ -107,11 +114,12 @@ pub extend TerminalWaitForExitParams with @moonbitlang/core/debug.Debug::{
 
 ///|
 /// Result of `terminal/wait_for_exit`.
+#derive(Eq, Debug)
 pub(all) struct TerminalWaitForExitResult {
   exit_code : ProtocolNullable[UInt64]
   signal : ProtocolNullable[String]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend TerminalWaitForExitResult with Eq::{not_equal, equal}
@@ -123,11 +131,12 @@ pub extend TerminalWaitForExitResult with @moonbitlang/core/debug.Debug::{
 
 ///|
 /// Parameters for `terminal/kill`.
+#derive(Eq, Debug)
 pub(all) struct TerminalKillParams {
   session_id : SessionId
   terminal_id : TerminalId
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend TerminalKillParams with Eq::{not_equal, equal}
@@ -137,9 +146,10 @@ pub extend TerminalKillParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Result of `terminal/kill`.
+#derive(Eq, Debug)
 pub(all) struct TerminalKillResult {
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend TerminalKillResult with Eq::{not_equal, equal}
@@ -149,11 +159,12 @@ pub extend TerminalKillResult with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Parameters for `terminal/release`.
+#derive(Eq, Debug)
 pub(all) struct TerminalReleaseParams {
   session_id : SessionId
   terminal_id : TerminalId
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend TerminalReleaseParams with Eq::{not_equal, equal}
@@ -163,9 +174,10 @@ pub extend TerminalReleaseParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Result of `terminal/release`.
+#derive(Eq, Debug)
 pub(all) struct TerminalReleaseResult {
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend TerminalReleaseResult with Eq::{not_equal, equal}

@@ -4,10 +4,11 @@
 /// `CloseConnection` is deliberately absent: the v2 Agent state machine never
 /// closes on a protocol failure — a rejected `initialize` version is answered
 /// with this endpoint's own version and the endpoint stays pre-initialized.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2AgentAdapterCommand {
   CancelRequest(request_id~ : ExperimentalV2RequestId)
   TraceError(method_name~ : String, error~ : @jsonrpc.JsonRpcError)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentAdapterCommand with Eq::{not_equal, equal}
@@ -20,11 +21,12 @@ pub extend ExperimentalV2AgentAdapterCommand with @moonbitlang/core/debug.Debug:
 ///|
 /// Typed adapter output.  Responses are wire values the owner loop
 /// serializes; commands are interpreted by the runtime.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2AgentAdapterOutput {
   Response(@jsonrpc.JsonRpcResponse)
   Notification(@jsonrpc.JsonRpcNotification)
   Command(ExperimentalV2AgentAdapterCommand)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentAdapterOutput with Eq::{not_equal, equal}
@@ -38,11 +40,12 @@ pub extend ExperimentalV2AgentAdapterOutput with @moonbitlang/core/debug.Debug::
 /// Single-flight reservation for the two v2 state-changing auth requests.  A
 /// pending reservation prevents a second auth request from racing the first
 /// handler against a stale authentication snapshot.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2AgentReservation {
   Idle
   LoginPending(@jsonrpc.RequestId)
   LogoutPending(@jsonrpc.RequestId)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentReservation with Eq::{not_equal, equal}
@@ -55,10 +58,11 @@ pub extend ExperimentalV2AgentReservation with @moonbitlang/core/debug.Debug::{
 ///|
 /// State owned by the connection owner loop.  Handler tasks receive this
 /// value only through an admission result; they never mutate it.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2AgentAdapterState {
   protocol : ExperimentalV2AgentState
   reservation : ExperimentalV2AgentReservation
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentAdapterState with Eq::{not_equal, equal}
@@ -91,10 +95,11 @@ pub fn ExperimentalV2AgentAdapterState::reservation(
 
 ///|
 /// One explicit state transition produced by admission or completion.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2AgentAdapterStep {
   state : ExperimentalV2AgentAdapterState
   outputs : Array[ExperimentalV2AgentAdapterOutput]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentAdapterStep with Eq::{not_equal, equal}
@@ -112,19 +117,20 @@ pub(all) enum ExperimentalV2AgentAdmission {
   Immediate(ExperimentalV2AgentAdapterStep)
   Invoke(
     state~ : ExperimentalV2AgentAdapterState,
-    invocation~ : ExperimentalV2AgentInvocation
+    invocation~ : ExperimentalV2AgentInvocation,
   )
 }
 
 ///|
 /// Fail-fast adapter failures: an invalid composition boundary or a
 /// completion that no longer belongs to the owner-held reservation.
+#derive(Eq, Debug)
 pub(all) suberror ExperimentalV2AgentAdapterError {
   EndpointMismatch(reason~ : String)
   UnexpectedMessage(kind~ : String)
   LateCompletion(request_id~ : @jsonrpc.RequestId)
   CompletionMismatch(method_name~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentAdapterError with Eq::{not_equal, equal}
@@ -137,10 +143,11 @@ pub extend ExperimentalV2AgentAdapterError with @moonbitlang/core/debug.Debug::{
 ///|
 /// Failures raised while decoding one inbound v2 Agent message into the
 /// typed request/notification set.
+#derive(Eq, Debug)
 pub(all) suberror ExperimentalV2AgentMessageError {
   UnknownMethod(method_name~ : String)
   InvalidParams(method_name~ : String, cause~ : ExperimentalV2DecodeError)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentMessageError with Eq::{not_equal, equal}
@@ -410,6 +417,12 @@ fn experimental_v2_agent_decode_request(
           experimental_v2_decode_logout_params(value)
         }),
       )
+    "auth/status" =>
+      AuthStatus(
+        experimental_v2_agent_decode_with(method_name, value, value => {
+          experimental_v2_decode_auth_status_params(value)
+        }),
+      )
     "session/new" =>
       SessionNew(
         experimental_v2_agent_decode_with(method_name, value, value => {
@@ -434,6 +447,12 @@ fn experimental_v2_agent_decode_request(
           experimental_v2_decode_delete_session_params(value)
         }),
       )
+    "session/set_title" =>
+      SessionSetTitle(
+        experimental_v2_agent_decode_with(method_name, value, value => {
+          experimental_v2_decode_set_session_title_params(value)
+        }),
+      )
     "session/resume" =>
       SessionResume(
         experimental_v2_agent_decode_with(method_name, value, value => {
@@ -456,6 +475,18 @@ fn experimental_v2_agent_decode_request(
       SessionSetConfigOption(
         experimental_v2_agent_decode_with(method_name, value, value => {
           experimental_v2_decode_set_config_option(value)
+        }),
+      )
+    "tool_call/cancel" =>
+      ToolCallCancel(
+        experimental_v2_agent_decode_with(method_name, value, value => {
+          experimental_v2_decode_cancel_tool_call_params(value)
+        }),
+      )
+    "terminal/cancel" =>
+      TerminalCancel(
+        experimental_v2_agent_decode_with(method_name, value, value => {
+          experimental_v2_decode_cancel_terminal_params(value)
         }),
       )
     _ => raise UnknownMethod(method_name~)
@@ -685,6 +716,13 @@ fn experimental_v2_agent_admit_request(
       experimental_v2_agent_admit_initialize(state, id, params)
     AuthLogin(params) => experimental_v2_agent_admit_login(state, id, params)
     AuthLogout(params) => experimental_v2_agent_admit_logout(state, id, params)
+    AuthStatus(params) =>
+      experimental_v2_agent_admit_session_request(
+        state,
+        id,
+        request,
+        AuthStatusInvocation(id~, params~),
+      )
     SessionNew(params) =>
       experimental_v2_agent_admit_session_request(
         state,
@@ -734,12 +772,33 @@ fn experimental_v2_agent_admit_request(
         request,
         SessionDeleteInvocation(id~, params~),
       )
+    SessionSetTitle(params) =>
+      experimental_v2_agent_admit_session_request(
+        state,
+        id,
+        request,
+        SessionSetTitleInvocation(id~, params~),
+      )
     SessionFork(params) =>
       experimental_v2_agent_admit_session_request(
         state,
         id,
         request,
         SessionForkInvocation(id~, params~),
+      )
+    ToolCallCancel(params) =>
+      experimental_v2_agent_admit_session_request(
+        state,
+        id,
+        request,
+        ToolCallCancelInvocation(id~, params~),
+      )
+    TerminalCancel(params) =>
+      experimental_v2_agent_admit_session_request(
+        state,
+        id,
+        request,
+        TerminalCancelInvocation(id~, params~),
       )
   }
 }
@@ -973,6 +1032,16 @@ pub fn experimental_v2_agent_adapter_complete(
           raise LateCompletion(request_id=completion_id)
         _ => raise CompletionMismatch(method_name="auth/logout")
       }
+    AuthStatusInvocation(id~, params=_) =>
+      match completion {
+        AuthStatusCompleted(id=completion_id, result~) if completion_id == id =>
+          experimental_v2_agent_complete_result(
+            state, id, result, experimental_v2_encode_auth_status_result,
+          )
+        AuthStatusCompleted(id=completion_id, result=_) =>
+          raise LateCompletion(request_id=completion_id)
+        _ => raise CompletionMismatch(method_name="auth/status")
+      }
     SessionNewInvocation(id~, params=_) =>
       match completion {
         SessionNewCompleted(id=completion_id, result~) if completion_id == id =>
@@ -1044,6 +1113,17 @@ pub fn experimental_v2_agent_adapter_complete(
           raise LateCompletion(request_id=completion_id)
         _ => raise CompletionMismatch(method_name="session/delete")
       }
+    SessionSetTitleInvocation(id~, params=_) =>
+      match completion {
+        SessionSetTitleCompleted(id=completion_id, result~) if completion_id ==
+          id =>
+          experimental_v2_agent_complete_result(
+            state, id, result, experimental_v2_encode_set_session_title_result,
+          )
+        SessionSetTitleCompleted(id=completion_id, result=_) =>
+          raise LateCompletion(request_id=completion_id)
+        _ => raise CompletionMismatch(method_name="session/set_title")
+      }
     SessionForkInvocation(id~, params=_) =>
       match completion {
         SessionForkCompleted(id=completion_id, result~) if completion_id == id =>
@@ -1053,6 +1133,28 @@ pub fn experimental_v2_agent_adapter_complete(
         SessionForkCompleted(id=completion_id, result=_) =>
           raise LateCompletion(request_id=completion_id)
         _ => raise CompletionMismatch(method_name="session/fork")
+      }
+    ToolCallCancelInvocation(id~, params=_) =>
+      match completion {
+        ToolCallCancelCompleted(id=completion_id, result~) if completion_id ==
+          id =>
+          experimental_v2_agent_complete_result(
+            state, id, result, experimental_v2_encode_cancel_tool_call_result,
+          )
+        ToolCallCancelCompleted(id=completion_id, result=_) =>
+          raise LateCompletion(request_id=completion_id)
+        _ => raise CompletionMismatch(method_name="tool_call/cancel")
+      }
+    TerminalCancelInvocation(id~, params=_) =>
+      match completion {
+        TerminalCancelCompleted(id=completion_id, result~) if completion_id ==
+          id =>
+          experimental_v2_agent_complete_result(
+            state, id, result, experimental_v2_encode_cancel_terminal_result,
+          )
+        TerminalCancelCompleted(id=completion_id, result=_) =>
+          raise LateCompletion(request_id=completion_id)
+        _ => raise CompletionMismatch(method_name="terminal/cancel")
       }
   }
 }

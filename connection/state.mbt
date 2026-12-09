@@ -11,10 +11,11 @@ using @jsonrpc {
 
 ///|
 /// The lifecycle of a pure connection reducer.
+#derive(Eq, Debug)
 enum ConnectionPhase {
   ConnectionOpen
   ConnectionClosed(reason~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ConnectionPhase with Eq::{not_equal, equal}
@@ -24,11 +25,12 @@ pub extend ConnectionPhase with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// A request initiated by the local endpoint and awaiting its peer.
+#derive(Eq, Debug)
 struct PendingOutbound {
   id : RequestId
   method_name : String
   cancel_requested : Bool
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend PendingOutbound with Eq::{not_equal, equal}
@@ -38,11 +40,12 @@ pub extend PendingOutbound with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// A request initiated by the peer and awaiting local handler completion.
+#derive(Eq, Debug)
 struct PendingInbound {
   id : RequestId
   method_name : String
   cancel_requested : Bool
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend PendingInbound with Eq::{not_equal, equal}
@@ -54,13 +57,14 @@ pub extend PendingInbound with @moonbitlang/core/debug.Debug::{to_repr}
 /// All mutable-looking connection data is carried explicitly in this value.
 /// The reducer never mutates an input state's arrays; each transition copies
 /// and updates its own arrays before returning a new state.
+#derive(Eq, Debug)
 struct ConnectionState {
   phase : ConnectionPhase
   outbound : Array[PendingOutbound]
   inbound : Array[PendingInbound]
   settled_outbound : Array[RequestId]
   settled_inbound : Array[RequestId]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ConnectionState with Eq::{not_equal, equal}
@@ -84,6 +88,7 @@ fn connection_state() -> ConnectionState {
 ///|
 /// Events are data only.  Effects are represented by `ConnectionCommand` in
 /// the reducer output and are interpreted by a runtime outside this package.
+#derive(Eq, Debug)
 #warnings("-unused_constructor")
 enum ConnectionEvent {
   OutgoingRequest(JsonRpcRequest)
@@ -97,7 +102,7 @@ enum ConnectionEvent {
   CancelInbound(id~ : RequestId)
   Close(reason~ : String)
   Eof
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ConnectionEvent with Eq::{not_equal, equal}
@@ -114,11 +119,12 @@ pub extend ConnectionEvent with @moonbitlang/core/debug.Debug::{to_repr}
 /// clients routinely send cancels that lose the race with an
 /// already-delivered response, so every well-formed cancel of a non-live id
 /// is a traced no-op instead of a connection failure.
+#derive(Eq, Debug)
 enum ConnectionCancelIgnoreReason {
   CancelUnknownRequest
   CancelAlreadySettled
   CancelAlreadyCancelled
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ConnectionCancelIgnoreReason with Eq::{not_equal, equal}
@@ -131,6 +137,7 @@ pub extend ConnectionCancelIgnoreReason with @moonbitlang/core/debug.Debug::{
 ///|
 /// Intent-only commands.  No command owns an async task, queue, callback, or
 /// dependency environment.
+#derive(Eq, Debug)
 enum ConnectionCommand {
   WriteMessage(JsonRpcMessage)
   DispatchRequest(JsonRpcRequest)
@@ -144,7 +151,7 @@ enum ConnectionCommand {
   /// A tolerated inbound wire cancellation of a non-live id. This is a
   /// trace-only intent: no response, no state change, no native cancel.
   TraceCancelIgnored(id~ : RequestId, reason~ : ConnectionCancelIgnoreReason)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ConnectionCommand with Eq::{not_equal, equal}
@@ -154,10 +161,11 @@ pub extend ConnectionCommand with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// A pure transition result.
+#derive(Eq, Debug)
 struct ConnectionStep {
   state : ConnectionState
   commands : Array[ConnectionCommand]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ConnectionStep with Eq::{not_equal, equal}
@@ -167,6 +175,7 @@ pub extend ConnectionStep with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Reducer failures are structured and never converted into silent defaults.
+#derive(Eq, Debug)
 suberror ConnectionError {
   Closed(reason~ : String)
   AlreadyClosed(reason~ : String)
@@ -180,7 +189,7 @@ suberror ConnectionError {
   DuplicateCancellation(id~ : RequestId)
   UnknownInboundCompletion(id~ : RequestId)
   LateInboundCompletion(id~ : RequestId)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ConnectionError with Eq::{not_equal, equal}

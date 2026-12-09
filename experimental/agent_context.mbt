@@ -1,9 +1,10 @@
 ///|
 /// The typed Agent-to-Client requests a v2 Agent context can issue.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2AgentOutboundRequest {
   RequestPermission(ExperimentalV2RequestPermissionRequest)
   ElicitationCreate(ExperimentalV2ElicitationCreateRequest)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentOutboundRequest with Eq::{not_equal, equal}
@@ -25,10 +26,11 @@ pub fn ExperimentalV2AgentOutboundRequest::method_name(
 
 ///|
 /// The closed set of typed results a v2 Client can return to an Agent.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2AgentOutboundReply {
   ReplyRequestPermission(ExperimentalV2RequestPermissionResponse)
   ReplyElicitationCreate(ExperimentalV2ElicitationCreateResponse)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentOutboundReply with Eq::{not_equal, equal}
@@ -40,10 +42,12 @@ pub extend ExperimentalV2AgentOutboundReply with @moonbitlang/core/debug.Debug::
 
 ///|
 /// The typed Agent-to-Client notifications a v2 Agent context can issue.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2AgentOutboundNotification {
   SessionUpdate(ExperimentalV2UpdateSessionNotification)
   ElicitationComplete(ExperimentalV2CompleteElicitationNotification)
-} derive(Eq, Debug)
+  AuthStatusUpdate(ExperimentalV2AuthStatusUpdateNotification)
+}
 
 ///|
 pub extend ExperimentalV2AgentOutboundNotification with Eq::{not_equal, equal}
@@ -60,6 +64,7 @@ pub fn ExperimentalV2AgentOutboundNotification::method_name(
   match self {
     SessionUpdate(_) => "session/update"
     ElicitationComplete(_) => "elicitation/complete"
+    AuthStatusUpdate(_) => "auth/status_update"
   }
 }
 
@@ -67,12 +72,13 @@ pub fn ExperimentalV2AgentOutboundNotification::method_name(
 /// Failures crossing a v2 Agent-to-Client context port.  Brokers or runtime
 /// adapters construct these from negotiated capability gates and transport
 /// cancellation; application code never handles untyped JSON here.
+#derive(Eq, Debug)
 pub(all) suberror ExperimentalV2AgentContextError {
   ContextUnavailable(method_name~ : String)
   ContextCancelled(method_name~ : String)
   ContextBrokerFailure(method_name~ : String)
   ContextReplyMismatch(method_name~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentContextError with Eq::{not_equal, equal}
@@ -119,7 +125,7 @@ fn experimental_v2_agent_context_exception(
   method_name~ : String,
   error : Error,
 ) -> ExperimentalV2AgentContextError {
-  if @async.is_cancellation_error(error) {
+  if @async.is_being_cancelled() || error is @async.WaitedTaskAlreadyCancelled {
     ContextCancelled(method_name~)
   } else {
     ContextBrokerFailure(method_name~)
@@ -206,6 +212,18 @@ pub async fn ExperimentalV2AgentContext::elicitation_complete(
   experimental_v2_agent_context_notification(
     self,
     ElicitationComplete(notification),
+  )
+}
+
+///|
+/// Deliver one typed `auth/status_update` notification.
+pub async fn ExperimentalV2AgentContext::auth_status_update(
+  self : ExperimentalV2AgentContext,
+  notification : ExperimentalV2AuthStatusUpdateNotification,
+) -> Unit raise ExperimentalV2AgentContextError {
+  experimental_v2_agent_context_notification(
+    self,
+    AuthStatusUpdate(notification),
   )
 }
 

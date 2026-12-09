@@ -1,11 +1,12 @@
 ///|
 /// Runtime-facing commands emitted by the Agent adapter.  These values are
 /// intents only; the adapter never owns tasks, queues, or connection state.
+#derive(Eq, Debug)
 pub(all) enum AgentAdapterCommand {
   CancelRequest(request_id~ : RequestId)
   TraceError(method_name~ : String, error~ : JsonRpcError)
   CloseConnection(reason~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentAdapterCommand with Eq::{not_equal, equal}
@@ -16,11 +17,12 @@ pub extend AgentAdapterCommand with @moonbitlang/core/debug.Debug::{to_repr}
 ///|
 /// Typed adapter output.  Responses and notifications are wire values that
 /// the owner loop serializes; commands are interpreted by the native runtime.
+#derive(Eq, Debug)
 pub(all) enum AgentAdapterOutput {
   Response(JsonRpcResponse)
   Notification(JsonRpcNotification)
   Command(AgentAdapterCommand)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentAdapterOutput with Eq::{not_equal, equal}
@@ -32,11 +34,12 @@ pub extend AgentAdapterOutput with @moonbitlang/core/debug.Debug::{to_repr}
 /// Authentication/lifecycle reservations are immutable protocol state.  A
 /// pending reservation prevents a second state-changing request from using a
 /// stale snapshot while its first handler is still running.
+#derive(Eq, Debug)
 pub(all) enum AgentAdapterReservation {
   Idle
   AuthenticatePending(RequestId)
   LogoutPending(RequestId)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentAdapterReservation with Eq::{not_equal, equal}
@@ -47,10 +50,11 @@ pub extend AgentAdapterReservation with @moonbitlang/core/debug.Debug::{to_repr}
 ///|
 /// State owned by the connection/reducer loop.  Handler tasks receive a copy
 /// of this value only through an admission result; they never mutate it.
+#derive(Eq, Debug)
 pub(all) struct AgentAdapterState {
   protocol : AgentProtocolState
   reservation : AgentAdapterReservation
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentAdapterState with Eq::{not_equal, equal}
@@ -81,10 +85,11 @@ pub fn AgentAdapterState::reservation(
 
 ///|
 /// One explicit state transition produced by admission or completion.
+#derive(Eq, Debug)
 pub(all) struct AgentAdapterStep {
   state : AgentAdapterState
   outputs : Array[AgentAdapterOutput]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentAdapterStep with Eq::{not_equal, equal}
@@ -104,12 +109,13 @@ pub(all) enum AgentAdapterAdmission {
 ///|
 /// Fail-fast adapter failures indicate an invalid composition boundary or a
 /// completion that no longer belongs to the owner-held reservation.
+#derive(Eq, Debug)
 pub(all) suberror AgentAdapterError {
   EndpointMismatch(reason~ : String)
   UnexpectedMessage(kind~ : String)
   LateCompletion(request_id~ : RequestId)
   CompletionMismatch(method_name~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentAdapterError with Eq::{not_equal, equal}
@@ -385,7 +391,8 @@ async fn[T] agent_adapter_call(
 ) -> Result[T, HandlerError] noraise {
   try handler() catch {
     error =>
-      if @async.is_cancellation_error(error) {
+      if @async.is_being_cancelled() ||
+        error is @async.WaitedTaskAlreadyCancelled {
         Err(Cancelled)
       } else {
         match error {
@@ -547,6 +554,13 @@ fn agent_adapter_admit_request(
     Initialize(params) => agent_adapter_initialize(state, endpoint, id, params)
     Authenticate(params) => agent_adapter_authenticate(state, id, params)
     Logout(params) => agent_adapter_logout(state, id, params)
+    AuthStatus(params) =>
+      agent_adapter_session_request(
+        state,
+        id,
+        request,
+        AuthStatusInvocation(id~, params~),
+      )
     SessionNew(params) =>
       agent_adapter_session_request(
         state,
@@ -588,6 +602,13 @@ fn agent_adapter_admit_request(
         id,
         request,
         SessionDeleteInvocation(id~, params~),
+      )
+    SessionSetTitle(params) =>
+      agent_adapter_session_request(
+        state,
+        id,
+        request,
+        SessionSetTitleInvocation(id~, params~),
       )
     SessionClose(params) =>
       agent_adapter_session_request(
@@ -800,6 +821,16 @@ pub fn agent_adapter_complete(
           raise LateCompletion(request_id=completion_id)
         _ => raise CompletionMismatch(method_name="logout")
       }
+    AuthStatusInvocation(id~, params=_) =>
+      match completion {
+        AuthStatusCompleted(id=completion_id, result~) if completion_id == id =>
+          agent_adapter_complete_result(
+            state, id, result, auth_status_result_to_json,
+          )
+        AuthStatusCompleted(id=completion_id, result=_) =>
+          raise LateCompletion(request_id=completion_id)
+        _ => raise CompletionMismatch(method_name="auth/status")
+      }
     SessionNewInvocation(id~, params=_) =>
       match completion {
         SessionNewCompleted(id=completion_id, result~) if completion_id == id =>
@@ -859,6 +890,17 @@ pub fn agent_adapter_complete(
         SessionDeleteCompleted(id=completion_id, result=_) =>
           raise LateCompletion(request_id=completion_id)
         _ => raise CompletionMismatch(method_name="session/delete")
+      }
+    SessionSetTitleInvocation(id~, params=_) =>
+      match completion {
+        SessionSetTitleCompleted(id=completion_id, result~) if completion_id ==
+          id =>
+          agent_adapter_complete_result(
+            state, id, result, set_session_title_result_to_json,
+          )
+        SessionSetTitleCompleted(id=completion_id, result=_) =>
+          raise LateCompletion(request_id=completion_id)
+        _ => raise CompletionMismatch(method_name="session/set_title")
       }
     SessionCloseInvocation(id~, params=_) =>
       match completion {

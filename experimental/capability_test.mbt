@@ -78,7 +78,7 @@ test "v2 client capabilities marker tri-case for elicitation" {
     decode("{\"elicitation\":{}}")
     is {
       elicitation: MarkerSupported(
-        { form: MarkerUnsupported, url: MarkerUnsupported, meta: None, }
+        { form: MarkerUnsupported, url: MarkerUnsupported, meta: None, },
       ),
       ..
     },
@@ -93,7 +93,7 @@ test "v2 client capabilities marker tri-case for elicitation" {
         form: MarkerSupported({ meta: None, }),
         url: MarkerSupported({ meta: Some(Object(_)), }),
         ..
-      }
+      },
     ),
   )
   assert_eq(
@@ -130,19 +130,21 @@ test "v2 agent capabilities decode the full session tree" {
             audio: MarkerUnsupported,
             embedded_context: MarkerSupported(_),
             ..
-          }
+          },
         ),
         mcp: MarkerSupported(
-          { stdio: MarkerSupported(_), http: MarkerSupported(_), .. }
+          { stdio: MarkerSupported(_), http: MarkerSupported(_), .. },
         ),
         delete: MarkerSupported(_),
         additional_directories: MarkerSupported(_),
         fork: MarkerSupported(_),
         ..
-      }
+      },
     ),
   )
-  assert_true(decoded.auth is MarkerSupported({ meta: None, }))
+  assert_true(
+    decoded.auth is MarkerSupported({ status: MarkerUnsupported, meta: None, }),
+  )
 }
 
 ///|

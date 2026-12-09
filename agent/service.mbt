@@ -4,7 +4,7 @@
 /// an unexpected exception names itself so the client receives something a
 /// user can paste to a developer.
 fn agent_handler_error(method_name : String, error : Error) -> HandlerError {
-  if @async.is_cancellation_error(error) {
+  if @async.is_being_cancelled() || error is @async.WaitedTaskAlreadyCancelled {
     Cancelled
   } else {
     match error {
@@ -60,6 +60,12 @@ pub type AgentListSessionsHandler = async (AgentContext, ListSessionsParams) -> 
 pub type AgentDeleteSessionHandler = async (AgentContext, DeleteSessionParams) -> DeleteSessionResult
 
 ///|
+pub type AgentSetSessionTitleHandler = async (
+  AgentContext,
+  SetSessionTitleParams,
+) -> SetSessionTitleResult
+
+///|
 pub type AgentCloseSessionHandler = async (AgentContext, CloseSessionParams) -> CloseSessionResult
 
 ///|
@@ -79,6 +85,9 @@ pub type AgentAuthenticateHandler = async (AgentContext, AuthenticateParams) -> 
 pub type AgentLogoutHandler = async (AgentContext, LogoutParams) -> LogoutResult
 
 ///|
+pub type AgentAuthStatusHandler = async (AgentContext, AuthStatusParams) -> AuthStatusResult
+
+///|
 /// Immutable required/optional session service.  The fields remain private so
 /// callers cannot construct a half-populated service record.
 pub struct AgentSessionService {
@@ -90,6 +99,7 @@ pub struct AgentSessionService {
   fork_handler : AgentForkSessionHandler?
   list_handler : AgentListSessionsHandler?
   delete_handler : AgentDeleteSessionHandler?
+  set_title_handler : AgentSetSessionTitleHandler?
   close_handler : AgentCloseSessionHandler?
   set_mode_handler : AgentSetModeHandler?
   set_config_option_handler : AgentSetConfigOptionHandler?
@@ -107,6 +117,7 @@ pub fn agent_session_service(
   fork_session? : AgentForkSessionHandler,
   list? : AgentListSessionsHandler,
   delete? : AgentDeleteSessionHandler,
+  set_title? : AgentSetSessionTitleHandler,
   close? : AgentCloseSessionHandler,
   set_mode? : AgentSetModeHandler,
   set_config_option? : AgentSetConfigOptionHandler,
@@ -120,6 +131,7 @@ pub fn agent_session_service(
     fork_handler: fork_session,
     list_handler: list,
     delete_handler: delete,
+    set_title_handler: set_title,
     close_handler: close,
     set_mode_handler: set_mode,
     set_config_option_handler: set_config_option,
@@ -133,6 +145,7 @@ pub struct AgentAuthService {
   methods : Array[AuthMethod]
   authenticate_handler : AgentAuthenticateHandler
   logout_handler : AgentLogoutHandler?
+  status_handler : AgentAuthStatusHandler?
 }
 
 ///|
@@ -140,6 +153,7 @@ pub fn agent_auth_service(
   methods~ : Array[AuthMethod],
   authenticate~ : AgentAuthenticateHandler,
   logout? : AgentLogoutHandler,
+  status? : AgentAuthStatusHandler,
 ) -> AgentAuthService raise AgentCompositionError {
   if methods.length() == 0 {
     raise InvalidAuthMethods(reason="at least one method is required")
@@ -158,6 +172,7 @@ pub fn agent_auth_service(
     methods: methods.copy(),
     authenticate_handler: authenticate,
     logout_handler: logout,
+    status_handler: status,
   }
 }
 

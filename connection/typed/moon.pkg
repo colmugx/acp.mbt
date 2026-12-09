@@ -9,7 +9,14 @@ import {
   "colmugx/acp/connection",
   "colmugx/acp/jsonrpc",
   "colmugx/acp/runtime",
-  "moonbitlang/async",
-  "moonbitlang/async/aqueue",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/aqueue",
   "moonbitlang/core/encoding/utf8",
 } for "wbtest"
+
+options(
+  "allow-experimental-packages": [
+    "moonbitlang/core/async",
+    "moonbitlang/core/async/aqueue",
+  ],
+)

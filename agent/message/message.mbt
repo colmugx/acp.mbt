@@ -1,20 +1,23 @@
 ///|
 /// The complete stable v1 request surface accepted by an Agent.
+#derive(Eq, Debug)
 pub(all) enum AgentRequest {
   Initialize(@protocol.InitializeParams)
   Authenticate(@protocol.AuthenticateParams)
   Logout(@protocol.LogoutParams)
+  AuthStatus(@protocol.AuthStatusParams)
   SessionNew(@session_protocol.NewSessionParams)
   SessionLoad(@session_protocol.LoadSessionParams)
   SessionResume(@session_protocol.ResumeSessionParams)
   SessionFork(@session_protocol.ForkSessionParams)
   SessionList(@session_protocol.ListSessionsParams)
   SessionDelete(@session_protocol.DeleteSessionParams)
+  SessionSetTitle(@session_protocol.SetSessionTitleParams)
   SessionClose(@session_protocol.CloseSessionParams)
   SessionSetMode(@session_protocol.SetSessionModeParams)
   SessionSetConfigOption(@session_protocol.SetSessionConfigOptionParams)
   SessionPrompt(@session_protocol.PromptParams)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentRequest with Eq::{not_equal, equal}
@@ -24,10 +27,11 @@ pub extend AgentRequest with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Stable v1 notifications accepted by an Agent.
+#derive(Eq, Debug)
 pub(all) enum AgentNotification {
   SessionCancel(@session_protocol.CancelParams)
   CancelRequest(@jsonrpc.RequestId)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentNotification with Eq::{not_equal, equal}
@@ -38,12 +42,13 @@ pub extend AgentNotification with @moonbitlang/core/debug.Debug::{to_repr}
 ///|
 /// Errors raised while mapping a JSON-RPC method and params value to the
 /// Agent-side closed unions above.
+#derive(Eq, Debug)
 pub(all) suberror AgentMessageError {
   InvalidParams(method_name~ : String, cause~ : @protocol.ProtocolDecodeError)
   UnknownMethod(method_name~ : String)
   WrongDirection(method_name~ : String)
   WrongKind(method_name~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentMessageError with Eq::{not_equal, equal}
@@ -57,12 +62,14 @@ pub fn AgentRequest::method_name(self : AgentRequest) -> String {
     Initialize(_) => "initialize"
     Authenticate(_) => "authenticate"
     Logout(_) => "logout"
+    AuthStatus(_) => "auth/status"
     SessionNew(_) => "session/new"
     SessionLoad(_) => "session/load"
     SessionResume(_) => "session/resume"
     SessionFork(_) => "session/fork"
     SessionList(_) => "session/list"
     SessionDelete(_) => "session/delete"
+    SessionSetTitle(_) => "session/set_title"
     SessionClose(_) => "session/close"
     SessionSetMode(_) => "session/set_mode"
     SessionSetConfigOption(_) => "session/set_config_option"
@@ -121,6 +128,12 @@ pub fn decode_agent_request(
           @protocol.logout_params_from_json(value)
         }),
       )
+    "auth/status" =>
+      AuthStatus(
+        agent_decode_params(method_name, params, value => {
+          @protocol.auth_status_params_from_json(value)
+        }),
+      )
     "session/new" =>
       SessionNew(
         agent_decode_params(method_name, params, value => {
@@ -155,6 +168,12 @@ pub fn decode_agent_request(
       SessionDelete(
         agent_decode_params(method_name, params, value => {
           @session_protocol.delete_session_params_from_json(value)
+        }),
+      )
+    "session/set_title" =>
+      SessionSetTitle(
+        agent_decode_params(method_name, params, value => {
+          @session_protocol.set_session_title_params_from_json(value)
         }),
       )
     "session/close" =>

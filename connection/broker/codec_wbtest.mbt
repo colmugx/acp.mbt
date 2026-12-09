@@ -528,7 +528,7 @@ test "broker result failures preserve phase method and protocol cause" {
     InvalidPayload(
       phase=Result,
       method_name="fs/read_text_file",
-      cause=ExpectedString(path="fs/read_text_file.content")
+      cause=ExpectedString(path="fs/read_text_file.content"),
     ) => ()
     _ => fail("expected typed result error with original cause")
   } noraise {
@@ -547,7 +547,7 @@ test "broker result failures preserve phase method and protocol cause" {
     InvalidPayload(
       phase=Result,
       method_name="initialize",
-      cause=UnknownField(path="initialize.stopReason")
+      cause=UnknownField(path="initialize.stopReason"),
     ) => ()
     _ => fail("result decoder must be selected by request variant")
   } noraise {
@@ -568,7 +568,7 @@ test "broker parameter failures preserve phase method and protocol cause" {
     InvalidPayload(
       phase=Params,
       method_name="fs/read_text_file",
-      cause=InvalidPath(path="path", value="relative.txt")
+      cause=InvalidPath(path="path", value="relative.txt"),
     ) => ()
     _ => fail("expected typed parameter error with original cause")
   } noraise {

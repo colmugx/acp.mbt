@@ -1,10 +1,11 @@
 ///|
 /// One environment variable passed to a stdio MCP server.
+#derive(Eq, Debug)
 pub(all) struct McpEnvVariable {
   name : String
   value : String
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend McpEnvVariable with Eq::{not_equal, equal}
@@ -14,11 +15,12 @@ pub extend McpEnvVariable with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// One HTTP header passed to an HTTP or SSE MCP server.
+#derive(Eq, Debug)
 pub(all) struct McpHttpHeader {
   name : String
   value : String
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend McpHttpHeader with Eq::{not_equal, equal}
@@ -28,13 +30,14 @@ pub extend McpHttpHeader with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Stdio MCP transport configuration.
+#derive(Eq, Debug)
 pub(all) struct McpServerStdio {
   name : String
   command : String
   args : Array[String]
   env : Array[McpEnvVariable]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend McpServerStdio with Eq::{not_equal, equal}
@@ -44,12 +47,13 @@ pub extend McpServerStdio with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// HTTP MCP transport configuration.
+#derive(Eq, Debug)
 pub(all) struct McpServerHttp {
   name : String
   url : String
   headers : Array[McpHttpHeader]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend McpServerHttp with Eq::{not_equal, equal}
@@ -59,12 +63,13 @@ pub extend McpServerHttp with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Server-sent-events MCP transport configuration.
+#derive(Eq, Debug)
 pub(all) struct McpServerSse {
   name : String
   url : String
   headers : Array[McpHttpHeader]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend McpServerSse with Eq::{not_equal, equal}
@@ -74,11 +79,12 @@ pub extend McpServerSse with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// MCP server transport union.  The wire discriminator is `type`.
+#derive(Eq, Debug)
 pub(all) enum McpServer {
   Stdio(McpServerStdio)
   Http(McpServerHttp)
   Sse(McpServerSse)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend McpServer with Eq::{not_equal, equal}

@@ -14,13 +14,13 @@ test "v2 elicitation create form round-trips the property DSL" {
         mode: ElicitationForm(
           {
             scope: ScopeSession(
-              { session_id: "s1", tool_call_id: Some("tc1"), }
+              { session_id: "s1", tool_call_id: Some("tc1"), },
             ),
             ..
-          }
+          },
         ),
         meta: Some(Object(_)),
-      }
+      },
     ) else {
     fail("expected a decoded form elicitation with a session scope")
   }
@@ -32,7 +32,7 @@ test "v2 elicitation create form round-trips the property DSL" {
   assert_eq(requested_schema.required, Some(["name", "framework"]))
   guard requested_schema.properties.get("count")
     is Some(
-      Known(PropertyInteger({ minimum: Some(minimum), default: Some(42), .. }))
+      Known(PropertyInteger({ minimum: Some(minimum), default: Some(42), .. })),
     ) else {
     fail("expected an integer property with int64 bounds")
   }
@@ -45,9 +45,9 @@ test "v2 elicitation create form round-trips the property DSL" {
             items: MultiSelectItemsString({ enum_values: ["fast", "slow"], .. }),
             default: Some(["fast"]),
             ..
-          }
-        )
-      )
+          },
+        ),
+      ),
     ) else {
     fail("expected a multi-select property with string items")
   }
@@ -57,12 +57,12 @@ test "v2 elicitation create form round-trips the property DSL" {
         PropertyMultiSelect(
           {
             items: MultiSelectItemsTitled(
-              { any_of: [{ value: "node", title: "Node", .. }], .. }
+              { any_of: [{ value: "node", title: "Node", .. }], .. },
             ),
             ..
-          }
-        )
-      )
+          },
+        ),
+      ),
     ) else {
     fail("expected a multi-select property with titled items")
   }
@@ -80,12 +80,12 @@ test "v2 elicitation create form round-trips the property DSL" {
                   description: Some("Classic"),
                   ..
                 },
-              ]
+              ],
             ),
             ..
-          }
-        )
-      )
+          },
+        ),
+      ),
     ) else {
     fail("expected a single-select string property with titled options")
   }
@@ -102,10 +102,10 @@ test "v2 elicitation create form round-trips the property DSL" {
     is Known(
       {
         mode: ElicitationForm(
-          { scope: ScopeRequest({ request_id: RequestIdNumber(7L), }), .. }
+          { scope: ScopeRequest({ request_id: RequestIdNumber(7L), }), .. },
         ),
         ..
-      }
+      },
     ),
   )
 }
@@ -129,10 +129,10 @@ test "v2 elicitation create url round-trips" {
             elicitation_id: "e1",
             url: "https://example.test/login",
             scope: ScopeSession({ session_id: "s1", tool_call_id: None, }),
-          }
+          },
         ),
         meta: None,
-      }
+      },
     ),
   )
   let cases : Array[(String, @experimental.ExperimentalV2DecodeError)] = [
@@ -192,7 +192,7 @@ test "v2 elicitation create scope disambiguation and request ids" {
     catch {
       InvalidField(
         path="elicitation/create",
-        reason="elicitation scope must carry either sessionId or requestId, not both"
+        reason="elicitation scope must carry either sessionId or requestId, not both",
       ) => ()
       _ => fail("expected InvalidField for an ambiguous elicitation scope")
     } noraise {
@@ -208,7 +208,7 @@ test "v2 elicitation create scope disambiguation and request ids" {
   catch {
     InvalidField(
       path="elicitation/create",
-      reason="elicitation scope must carry sessionId or requestId"
+      reason="elicitation scope must carry sessionId or requestId",
     ) => ()
     _ => fail("expected InvalidField for a missing elicitation scope")
   } noraise {
@@ -236,7 +236,7 @@ test "v2 elicitation create scope disambiguation and request ids" {
   catch {
     InvalidField(
       path="elicitation/create.requestId",
-      reason="expected a signed 64-bit integer"
+      reason="expected a signed 64-bit integer",
     ) => ()
     _ => fail("expected InvalidField for a fractional request id")
   } noraise {
@@ -332,7 +332,7 @@ test "v2 elicitation property DSL rejects illegal field definitions" {
   catch {
     InvalidField(
       path="enum",
-      reason="option lists must contain at least one entry"
+      reason="option lists must contain at least one entry",
     ) => ()
     _ => fail("expected InvalidField for an empty enum on encode")
   } noraise {
@@ -345,7 +345,7 @@ test "v2 elicitation property DSL rejects illegal field definitions" {
   catch {
     InvalidField(
       path="requestedSchema.type",
-      reason="elicitation schema type must be \"object\""
+      reason="elicitation schema type must be \"object\"",
     ) => ()
     _ => fail("expected InvalidField for a non-object schema type")
   } noraise {
@@ -426,7 +426,7 @@ test "v2 elicitation create response action shapes" {
       {
         action: ActionAccept({ content: Some(content), }),
         meta: Some(Object(_)),
-      }
+      },
     ) else {
     fail("expected an accept action with content")
   }

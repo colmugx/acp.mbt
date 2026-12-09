@@ -255,7 +255,7 @@ test "embedded blob resources validate payload shape and base64" {
   catch {
     InvalidField(
       path="resource",
-      reason="resource payload must contain text or blob"
+      reason="resource payload must contain text or blob",
     ) => ()
     _ => fail("expected embedded resource payload requirement")
   } noraise {

@@ -21,7 +21,7 @@ test "v2 batch decodes mixed request and notification entries" {
   assert_true(
     batch[1]
     is Notification(
-      { method_name: "$/cancel_request", params: Some(Object(_)), }
+      { method_name: "$/cancel_request", params: Some(Object(_)), },
     ),
   )
   assert_false(@experimental.experimental_v2_batch_is_notification_only(batch))
