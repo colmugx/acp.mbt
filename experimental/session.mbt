@@ -24,9 +24,10 @@ fn experimental_v2_encode_absolute_paths(
 ///|
 /// Known payload of a `ReplayFrom` cursor with the `type: "start"`
 /// discriminator: replay the whole conversation.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ReplayFromStart {
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ReplayFromStart with Eq::{not_equal, equal}
@@ -77,12 +78,13 @@ pub fn experimental_v2_encode_replay_from(
 ///|
 /// Parameters of `session/new`.  `additional_directories` is the complete
 /// additional-root list; omitted or empty activates none.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2NewSessionParams {
   cwd : String
   additional_directories : Array[String]?
   mcp_servers : Array[ExperimentalV2McpServer]?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2NewSessionParams with Eq::{not_equal, equal}
@@ -154,11 +156,12 @@ pub fn experimental_v2_encode_new_session_params(
 
 ///|
 /// Result of `session/new`.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2NewSessionResult {
   session_id : String
   config_options : Array[ExperimentalV2SessionConfigOption]?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2NewSessionResult with Eq::{not_equal, equal}
@@ -216,6 +219,7 @@ pub fn experimental_v2_encode_new_session_result(
 /// Parameters of `session/resume`.  `additional_directories` is the complete
 /// resulting additional-root list and may differ from any previously reported
 /// list as long as `cwd` matches the session's.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ResumeSessionParams {
   session_id : String
   cwd : String
@@ -223,7 +227,7 @@ pub(all) struct ExperimentalV2ResumeSessionParams {
   mcp_servers : Array[ExperimentalV2McpServer]?
   replay_from : ExperimentalV2ReplayFrom?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ResumeSessionParams with Eq::{not_equal, equal}
@@ -318,10 +322,11 @@ pub fn experimental_v2_encode_resume_session_params(
 ///|
 /// Result of `session/resume`.  Accepting it must not replay history; replay
 /// is requested by `replayFrom` in the params.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ResumeSessionResult {
   config_options : Array[ExperimentalV2SessionConfigOption]?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ResumeSessionResult with Eq::{not_equal, equal}
@@ -373,13 +378,14 @@ pub fn experimental_v2_encode_resume_session_result(
 /// stable baseline.  `additional_directories` is the complete resulting
 /// additional-root list for the forked session; omitted or empty activates
 /// none.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ForkSessionParams {
   session_id : String
   cwd : String
   additional_directories : Array[String]?
   mcp_servers : Array[ExperimentalV2McpServer]?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ForkSessionParams with Eq::{not_equal, equal}
@@ -464,11 +470,12 @@ pub fn experimental_v2_encode_fork_session_params(
 /// session plus its initial config options.  Upstream unstable (RFD
 /// session-fork, Draft); like the v2 `session/new` result it carries no
 /// `modes` field.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ForkSessionResult {
   session_id : String
   config_options : Array[ExperimentalV2SessionConfigOption]?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ForkSessionResult with Eq::{not_equal, equal}
@@ -526,6 +533,7 @@ pub fn experimental_v2_encode_fork_session_result(
 
 ///|
 /// One session entry returned by `session/list`.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2SessionInfo {
   session_id : String
   cwd : String
@@ -533,7 +541,7 @@ pub(all) struct ExperimentalV2SessionInfo {
   title : String?
   updated_at : String?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2SessionInfo with Eq::{not_equal, equal}
@@ -619,11 +627,12 @@ pub fn experimental_v2_encode_session_info(
 
 ///|
 /// Parameters of `session/list`.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ListSessionsParams {
   cwd : String?
   cursor : String?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ListSessionsParams with Eq::{not_equal, equal}
@@ -680,11 +689,12 @@ pub fn experimental_v2_encode_list_sessions_params(
 
 ///|
 /// Result of `session/list`.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ListSessionsResult {
   sessions : Array[ExperimentalV2SessionInfo]
   next_cursor : String?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ListSessionsResult with Eq::{not_equal, equal}
@@ -740,10 +750,11 @@ pub fn experimental_v2_encode_list_sessions_result(
 
 ///|
 /// Parameters of `session/delete`; gated by the `session.delete` capability.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2DeleteSessionParams {
   session_id : String
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2DeleteSessionParams with Eq::{not_equal, equal}
@@ -783,9 +794,10 @@ pub fn experimental_v2_encode_delete_session_params(
 
 ///|
 /// Result of `session/delete`; it carries only protocol metadata.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2DeleteSessionResult {
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2DeleteSessionResult with Eq::{not_equal, equal}
@@ -817,10 +829,11 @@ pub fn experimental_v2_encode_delete_session_result(
 ///|
 /// Parameters of `session/close`; the Agent must cancel ongoing work for the
 /// session before freeing its resources.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2CloseSessionParams {
   session_id : String
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2CloseSessionParams with Eq::{not_equal, equal}
@@ -862,11 +875,12 @@ pub fn experimental_v2_encode_close_session_params(
 /// Parameters of `session/prompt`.  The baseline blocks `text` and
 /// `resource_link` are always acceptable; the other block kinds are gated by
 /// the agent's prompt capability markers at the endpoint layer.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2PromptParams {
   session_id : String
   prompt : Array[ExperimentalV2ContentBlock]
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2PromptParams with Eq::{not_equal, equal}
@@ -921,10 +935,11 @@ pub fn experimental_v2_encode_prompt_params(
 
 ///|
 /// Parameters of the `session/cancel` notification.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2CancelSessionParams {
   session_id : String
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2CancelSessionParams with Eq::{not_equal, equal}
@@ -966,9 +981,10 @@ pub fn experimental_v2_encode_cancel_session_params(
 /// Result of `session/prompt`: an acknowledgement that the agent accepted the
 /// prompt.  It does not report completion; processing arrives as
 /// `session/update` notifications.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2PromptResult {
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2PromptResult with Eq::{not_equal, equal}
@@ -999,9 +1015,10 @@ pub fn experimental_v2_encode_prompt_result(
 
 ///|
 /// Result of `session/close`; it carries only protocol metadata.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2CloseSessionResult {
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2CloseSessionResult with Eq::{not_equal, equal}
@@ -1026,6 +1043,101 @@ pub fn experimental_v2_encode_close_session_result(
   value : ExperimentalV2CloseSessionResult,
 ) -> Json raise ExperimentalV2DecodeError {
   let fields : Map[String, Json] = Map([])
+  experimental_v2_put_meta(fields, value.meta)
+  Json::object(fields)
+}
+
+///|
+/// Parameters of `session/set_title`.
+#derive(Eq, Debug)
+pub(all) struct ExperimentalV2SetSessionTitleParams {
+  session_id : String
+  title : String
+  meta : Json?
+}
+
+///|
+pub extend ExperimentalV2SetSessionTitleParams with Eq::{not_equal, equal}
+
+///|
+pub extend ExperimentalV2SetSessionTitleParams with @moonbitlang/core/debug.Debug::{
+  to_repr,
+}
+
+///|
+pub fn experimental_v2_decode_set_session_title_params(
+  value : Json,
+  path~ : String = "session/set_title",
+) -> ExperimentalV2SetSessionTitleParams raise ExperimentalV2DecodeError {
+  let fields = experimental_v2_require_object(value, path~)
+  experimental_v2_reject_unknown(
+    fields,
+    ["sessionId", "title", "_meta"],
+    prefix=path,
+  )
+  let session_id = experimental_v2_validate_id(
+    experimental_v2_decode_string(
+      experimental_v2_required(fields, "sessionId", path=path + ".sessionId"),
+      path=path + ".sessionId",
+    ),
+    field_path=path + ".sessionId",
+  )
+  let title = experimental_v2_decode_string(
+    experimental_v2_required(fields, "title", path=path + ".title"),
+    path=path + ".title",
+  )
+  let meta = experimental_v2_nested_meta(fields, path=path + "._meta")
+  { session_id, title, meta, }
+}
+
+///|
+pub fn experimental_v2_encode_set_session_title_params(
+  value : ExperimentalV2SetSessionTitleParams,
+) -> Json raise ExperimentalV2DecodeError {
+  let fields : Map[String, Json] = Map([])
+  fields["sessionId"] = Json::string(value.session_id)
+  fields["title"] = Json::string(value.title)
+  experimental_v2_put_meta(fields, value.meta)
+  Json::object(fields)
+}
+
+///|
+/// Result of `session/set_title`.
+#derive(Eq, Debug)
+pub(all) struct ExperimentalV2SetSessionTitleResult {
+  title : String
+  meta : Json?
+}
+
+///|
+pub extend ExperimentalV2SetSessionTitleResult with Eq::{not_equal, equal}
+
+///|
+pub extend ExperimentalV2SetSessionTitleResult with @moonbitlang/core/debug.Debug::{
+  to_repr,
+}
+
+///|
+pub fn experimental_v2_decode_set_session_title_result(
+  value : Json,
+  path~ : String = "session/set_title",
+) -> ExperimentalV2SetSessionTitleResult raise ExperimentalV2DecodeError {
+  let fields = experimental_v2_require_object(value, path~)
+  experimental_v2_reject_unknown(fields, ["title", "_meta"], prefix=path)
+  let title = experimental_v2_decode_string(
+    experimental_v2_required(fields, "title", path=path + ".title"),
+    path=path + ".title",
+  )
+  let meta = experimental_v2_nested_meta(fields, path=path + "._meta")
+  { title, meta, }
+}
+
+///|
+pub fn experimental_v2_encode_set_session_title_result(
+  value : ExperimentalV2SetSessionTitleResult,
+) -> Json raise ExperimentalV2DecodeError {
+  let fields : Map[String, Json] = Map([])
+  fields["title"] = Json::string(value.title)
   experimental_v2_put_meta(fields, value.meta)
   Json::object(fields)
 }

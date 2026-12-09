@@ -1,6 +1,7 @@
 ///|
 /// Kind of file content represented by a diff change, with the schema's open
 /// fallback.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2DiffFileType {
   DiffFileTypeText
   DiffFileTypeBinary
@@ -8,7 +9,7 @@ pub(all) enum ExperimentalV2DiffFileType {
   DiffFileTypeSymlink
   DiffFileTypeExtension(tag~ : String)
   DiffFileTypeFuture(raw~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2DiffFileType with Eq::{not_equal, equal}
@@ -55,11 +56,12 @@ pub fn experimental_v2_encode_diff_file_type(
 ///|
 /// Text patch format used by a diff patch, with the schema's open fallback.
 /// `git_patch` is the only ACP-defined value.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2DiffPatchFormat {
   DiffPatchFormatGitPatch
   DiffPatchFormatExtension(tag~ : String)
   DiffPatchFormatFuture(raw~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2DiffPatchFormat with Eq::{not_equal, equal}
@@ -99,10 +101,11 @@ pub fn experimental_v2_encode_diff_patch_format(
 
 ///|
 /// Renderable patch text and its format.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2DiffPatch {
   format : ExperimentalV2DiffPatchFormat
   text : String
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2DiffPatch with Eq::{not_equal, equal}
@@ -161,12 +164,13 @@ fn experimental_v2_decode_diff_change_common(
 
 ///|
 /// Operation metadata for add, delete, and modify changes.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2DiffPathChange {
   path : String
   file_type : ExperimentalV2DiffFileType?
   mime_type : String?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2DiffPathChange with Eq::{not_equal, equal}
@@ -221,13 +225,14 @@ pub fn experimental_v2_encode_diff_path_change(
 
 ///|
 /// Operation metadata for move and copy changes.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2DiffPathPairChange {
   old_path : String
   path : String
   file_type : ExperimentalV2DiffFileType?
   mime_type : String?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2DiffPathPairChange with Eq::{not_equal, equal}
@@ -292,13 +297,14 @@ pub fn experimental_v2_encode_diff_path_pair_change(
 
 ///|
 /// The five known v2 diff change operations.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2DiffChangeKnown {
   ChangeAdd(ExperimentalV2DiffPathChange)
   ChangeDelete(ExperimentalV2DiffPathChange)
   ChangeModify(ExperimentalV2DiffPathChange)
   ChangeMove(ExperimentalV2DiffPathPairChange)
   ChangeCopy(ExperimentalV2DiffPathPairChange)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2DiffChangeKnown with Eq::{not_equal, equal}
@@ -395,11 +401,12 @@ pub fn experimental_v2_encode_diff_change(
 /// affected absolute paths and operations; `patch` optionally carries
 /// renderable text for some or all of those changes.  Patch/changes
 /// consistency is the caller's contract; it is not machine-checkable here.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2Diff {
   changes : Array[ExperimentalV2DiffChange]
   patch : ExperimentalV2DiffPatch?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2Diff with Eq::{not_equal, equal}

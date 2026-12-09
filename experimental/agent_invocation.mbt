@@ -3,48 +3,65 @@
 /// immutable protocol values; connection state stays with the owner that
 /// admitted it.  Envelope correlation reuses `@jsonrpc.RequestId` because the
 /// invocation crosses the shared JSON-RPC engine boundary.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2AgentInvocation {
   AuthLoginInvocation(
     id~ : @jsonrpc.RequestId,
-    params~ : ExperimentalV2LoginParams
+    params~ : ExperimentalV2LoginParams,
   )
   AuthLogoutInvocation(
     id~ : @jsonrpc.RequestId,
-    params~ : ExperimentalV2LogoutParams
+    params~ : ExperimentalV2LogoutParams,
+  )
+  AuthStatusInvocation(
+    id~ : @jsonrpc.RequestId,
+    params~ : ExperimentalV2AuthStatusParams,
   )
   SessionNewInvocation(
     id~ : @jsonrpc.RequestId,
-    params~ : ExperimentalV2NewSessionParams
+    params~ : ExperimentalV2NewSessionParams,
   )
   SessionListInvocation(
     id~ : @jsonrpc.RequestId,
-    params~ : ExperimentalV2ListSessionsParams
+    params~ : ExperimentalV2ListSessionsParams,
   )
   SessionResumeInvocation(
     id~ : @jsonrpc.RequestId,
-    params~ : ExperimentalV2ResumeSessionParams
+    params~ : ExperimentalV2ResumeSessionParams,
   )
   SessionCloseInvocation(
     id~ : @jsonrpc.RequestId,
-    params~ : ExperimentalV2CloseSessionParams
+    params~ : ExperimentalV2CloseSessionParams,
   )
   SessionPromptInvocation(
     id~ : @jsonrpc.RequestId,
-    params~ : ExperimentalV2PromptParams
+    params~ : ExperimentalV2PromptParams,
   )
   SessionSetConfigOptionInvocation(
     id~ : @jsonrpc.RequestId,
-    params~ : ExperimentalV2SetConfigOptionParams
+    params~ : ExperimentalV2SetConfigOptionParams,
   )
   SessionDeleteInvocation(
     id~ : @jsonrpc.RequestId,
-    params~ : ExperimentalV2DeleteSessionParams
+    params~ : ExperimentalV2DeleteSessionParams,
+  )
+  SessionSetTitleInvocation(
+    id~ : @jsonrpc.RequestId,
+    params~ : ExperimentalV2SetSessionTitleParams,
   )
   SessionForkInvocation(
     id~ : @jsonrpc.RequestId,
-    params~ : ExperimentalV2ForkSessionParams
+    params~ : ExperimentalV2ForkSessionParams,
   )
-} derive(Eq, Debug)
+  ToolCallCancelInvocation(
+    id~ : @jsonrpc.RequestId,
+    params~ : ExperimentalV2CancelToolCallParams,
+  )
+  TerminalCancelInvocation(
+    id~ : @jsonrpc.RequestId,
+    params~ : ExperimentalV2CancelTerminalParams,
+  )
+}
 
 ///|
 pub extend ExperimentalV2AgentInvocation with Eq::{not_equal, equal}
@@ -58,75 +75,104 @@ pub extend ExperimentalV2AgentInvocation with @moonbitlang/core/debug.Debug::{
 /// The typed result of one executed invocation.  No wire response is produced
 /// here; the owner loop serializes this completion through
 /// `experimental_v2_agent_adapter_complete`.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2AgentCompletion {
   AuthLoginCompleted(
     id~ : @jsonrpc.RequestId,
-    result~ : Result[ExperimentalV2LoginResult, ExperimentalV2AgentHandlerError]
+    result~ : Result[ExperimentalV2LoginResult, ExperimentalV2AgentHandlerError],
   )
   AuthLogoutCompleted(
     id~ : @jsonrpc.RequestId,
     result~ : Result[
       ExperimentalV2LogoutResult,
       ExperimentalV2AgentHandlerError,
-    ]
+    ],
+  )
+  AuthStatusCompleted(
+    id~ : @jsonrpc.RequestId,
+    result~ : Result[
+      ExperimentalV2AuthStatusResult,
+      ExperimentalV2AgentHandlerError,
+    ],
   )
   SessionNewCompleted(
     id~ : @jsonrpc.RequestId,
     result~ : Result[
       ExperimentalV2NewSessionResult,
       ExperimentalV2AgentHandlerError,
-    ]
+    ],
   )
   SessionListCompleted(
     id~ : @jsonrpc.RequestId,
     result~ : Result[
       ExperimentalV2ListSessionsResult,
       ExperimentalV2AgentHandlerError,
-    ]
+    ],
   )
   SessionResumeCompleted(
     id~ : @jsonrpc.RequestId,
     result~ : Result[
       ExperimentalV2ResumeSessionResult,
       ExperimentalV2AgentHandlerError,
-    ]
+    ],
   )
   SessionCloseCompleted(
     id~ : @jsonrpc.RequestId,
     result~ : Result[
       ExperimentalV2CloseSessionResult,
       ExperimentalV2AgentHandlerError,
-    ]
+    ],
   )
   SessionPromptCompleted(
     id~ : @jsonrpc.RequestId,
     result~ : Result[
       ExperimentalV2PromptResult,
       ExperimentalV2AgentHandlerError,
-    ]
+    ],
   )
   SessionSetConfigOptionCompleted(
     id~ : @jsonrpc.RequestId,
     result~ : Result[
       ExperimentalV2SetConfigOptionResult,
       ExperimentalV2AgentHandlerError,
-    ]
+    ],
   )
   SessionDeleteCompleted(
     id~ : @jsonrpc.RequestId,
     result~ : Result[
       ExperimentalV2DeleteSessionResult,
       ExperimentalV2AgentHandlerError,
-    ]
+    ],
+  )
+  SessionSetTitleCompleted(
+    id~ : @jsonrpc.RequestId,
+    result~ : Result[
+      ExperimentalV2SetSessionTitleResult,
+      ExperimentalV2AgentHandlerError,
+    ],
   )
   SessionForkCompleted(
     id~ : @jsonrpc.RequestId,
     result~ : Result[
       ExperimentalV2ForkSessionResult,
       ExperimentalV2AgentHandlerError,
-    ]
+    ],
   )
-} derive(Eq, Debug)
+  ToolCallCancelCompleted(
+    id~ : @jsonrpc.RequestId,
+    result~ : Result[
+      ExperimentalV2CancelToolCallResult,
+      ExperimentalV2AgentHandlerError,
+    ],
+  )
+  TerminalCancelCompleted(
+    id~ : @jsonrpc.RequestId,
+    result~ : Result[
+      ExperimentalV2CancelTerminalResult,
+      ExperimentalV2AgentHandlerError,
+    ],
+  )
+}
 
 ///|
 pub extend ExperimentalV2AgentCompletion with Eq::{not_equal, equal}
@@ -146,7 +192,8 @@ async fn[T] experimental_v2_agent_execute_call(
 ) -> Result[T, ExperimentalV2AgentHandlerError] noraise {
   try handler() catch {
     error =>
-      if @async.is_cancellation_error(error) {
+      if @async.is_being_cancelled() ||
+        error is @async.WaitedTaskAlreadyCancelled {
         Err(Cancelled)
       } else {
         match error {
@@ -191,6 +238,13 @@ pub async fn experimental_v2_agent_execute(
         id~,
         result=experimental_v2_agent_execute_call(async fn() {
           endpoint.auth_logout(context, params)
+        }),
+      )
+    AuthStatusInvocation(id~, params~) =>
+      AuthStatusCompleted(
+        id~,
+        result=experimental_v2_agent_execute_call(async fn() {
+          endpoint.auth_status(context, params)
         }),
       )
     SessionNewInvocation(id~, params~) =>
@@ -242,11 +296,32 @@ pub async fn experimental_v2_agent_execute(
           endpoint.delete_session(context, params)
         }),
       )
+    SessionSetTitleInvocation(id~, params~) =>
+      SessionSetTitleCompleted(
+        id~,
+        result=experimental_v2_agent_execute_call(async fn() {
+          endpoint.set_session_title(context, params)
+        }),
+      )
     SessionForkInvocation(id~, params~) =>
       SessionForkCompleted(
         id~,
         result=experimental_v2_agent_execute_call(async fn() {
           endpoint.fork_session(context, params)
+        }),
+      )
+    ToolCallCancelInvocation(id~, params~) =>
+      ToolCallCancelCompleted(
+        id~,
+        result=experimental_v2_agent_execute_call(async fn() {
+          endpoint.cancel_tool_call(context, params)
+        }),
+      )
+    TerminalCancelInvocation(id~, params~) =>
+      TerminalCancelCompleted(
+        id~,
+        result=experimental_v2_agent_execute_call(async fn() {
+          endpoint.cancel_terminal(context, params)
         }),
       )
   }
@@ -261,6 +336,7 @@ pub fn experimental_v2_agent_invocation_method_name(
   match invocation {
     AuthLoginInvocation(id=_, params=_) => "auth/login"
     AuthLogoutInvocation(id=_, params=_) => "auth/logout"
+    AuthStatusInvocation(id=_, params=_) => "auth/status"
     SessionNewInvocation(id=_, params=_) => "session/new"
     SessionListInvocation(id=_, params=_) => "session/list"
     SessionResumeInvocation(id=_, params=_) => "session/resume"
@@ -269,7 +345,10 @@ pub fn experimental_v2_agent_invocation_method_name(
     SessionSetConfigOptionInvocation(id=_, params=_) =>
       "session/set_config_option"
     SessionDeleteInvocation(id=_, params=_) => "session/delete"
+    SessionSetTitleInvocation(id=_, params=_) => "session/set_title"
     SessionForkInvocation(id=_, params=_) => "session/fork"
+    ToolCallCancelInvocation(id=_, params=_) => "tool_call/cancel"
+    TerminalCancelInvocation(id=_, params=_) => "terminal/cancel"
   }
 }
 
@@ -283,6 +362,8 @@ fn experimental_v2_agent_failed_completion(
       AuthLoginCompleted(id~, result=Err(error))
     AuthLogoutInvocation(id~, params=_) =>
       AuthLogoutCompleted(id~, result=Err(error))
+    AuthStatusInvocation(id~, params=_) =>
+      AuthStatusCompleted(id~, result=Err(error))
     SessionNewInvocation(id~, params=_) =>
       SessionNewCompleted(id~, result=Err(error))
     SessionListInvocation(id~, params=_) =>
@@ -297,8 +378,14 @@ fn experimental_v2_agent_failed_completion(
       SessionSetConfigOptionCompleted(id~, result=Err(error))
     SessionDeleteInvocation(id~, params=_) =>
       SessionDeleteCompleted(id~, result=Err(error))
+    SessionSetTitleInvocation(id~, params=_) =>
+      SessionSetTitleCompleted(id~, result=Err(error))
     SessionForkInvocation(id~, params=_) =>
       SessionForkCompleted(id~, result=Err(error))
+    ToolCallCancelInvocation(id~, params=_) =>
+      ToolCallCancelCompleted(id~, result=Err(error))
+    TerminalCancelInvocation(id~, params=_) =>
+      TerminalCancelCompleted(id~, result=Err(error))
   }
 }
 

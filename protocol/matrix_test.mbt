@@ -202,7 +202,7 @@ test "matrix A08 plan entries reject unknown priority and status values" {
   catch {
     InvalidDiscriminator(
       path="sessionUpdate.entries[0].priority",
-      value="urgent"
+      value="urgent",
     ) => ()
     _ => fail("expected unknown plan priority rejection")
   } noraise {
@@ -217,7 +217,7 @@ test "matrix A08 plan entries reject unknown priority and status values" {
   catch {
     InvalidDiscriminator(
       path="sessionUpdate.entries[0].status",
-      value="cancelled"
+      value="cancelled",
     ) => ()
     _ => fail("expected unknown plan status rejection")
   } noraise {

@@ -211,7 +211,7 @@ async test "client connection over channel maps an undecodable reply to a typed 
         @client.ClientConnectionError::ClientConnectionReplyMismatch(
           method_name~,
           expected~,
-          actual~
+          actual~,
         ) => {
           assert_eq(method_name, "session/new")
           assert_eq(expected, "session/new")

@@ -78,12 +78,14 @@ fn agent_endpoint_session_capabilities(
   let sessions = spec.sessions
   let list = sessions.list_handler is Some(_)
   let delete = sessions.delete_handler is Some(_)
+  let title = sessions.set_title_handler is Some(_)
   let resume_capable = sessions.resume_handler is Some(_)
   let fork_capable = sessions.fork_handler is Some(_)
   let close = sessions.close_handler is Some(_)
   let additional_directories = spec.support.additional_directories
   if list ||
     delete ||
+    title ||
     resume_capable ||
     fork_capable ||
     close ||
@@ -91,6 +93,7 @@ fn agent_endpoint_session_capabilities(
     Value({
       list: agent_endpoint_marker(list),
       delete: agent_endpoint_marker(delete),
+      title: agent_endpoint_marker(title),
       resume_capability: agent_endpoint_marker(resume_capable),
       close: agent_endpoint_marker(close),
       additional_directories: agent_endpoint_marker(additional_directories),
@@ -109,6 +112,7 @@ fn agent_endpoint_auth_capabilities(
   match auth {
     Some(auth) =>
       Value({
+        status: agent_endpoint_marker(auth.status_handler is Some(_)),
         logout: agent_endpoint_marker(auth.logout_handler is Some(_)),
         meta: Omitted,
       })
@@ -277,6 +281,21 @@ pub async fn AgentEndpoint::delete_session(
 }
 
 ///|
+pub async fn AgentEndpoint::set_title(
+  self : AgentEndpoint,
+  context : AgentContext,
+  params : SetSessionTitleParams,
+) -> SetSessionTitleResult raise HandlerError {
+  match self.sessions.set_title_handler {
+    Some(handler) =>
+      agent_handler_call("session/set_title", async fn() {
+        handler(context, params)
+      })
+    None => raise UnavailableOperation(method_name="session/set_title")
+  }
+}
+
+///|
 pub async fn AgentEndpoint::close_session(
   self : AgentEndpoint,
   context : AgentContext,
@@ -350,5 +369,24 @@ pub async fn AgentEndpoint::logout(
         None => raise UnavailableOperation(method_name="logout")
       }
     None => raise UnavailableOperation(method_name="logout")
+  }
+}
+
+///|
+pub async fn AgentEndpoint::auth_status(
+  self : AgentEndpoint,
+  context : AgentContext,
+  params : AuthStatusParams,
+) -> AuthStatusResult raise HandlerError {
+  match self.auth {
+    Some(auth) =>
+      match auth.status_handler {
+        Some(handler) =>
+          agent_handler_call("auth/status", async fn() {
+            handler(context, params)
+          })
+        None => raise UnavailableOperation(method_name="auth/status")
+      }
+    None => raise UnavailableOperation(method_name="auth/status")
   }
 }

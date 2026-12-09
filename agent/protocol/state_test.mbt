@@ -116,7 +116,11 @@ fn agent_state_test_all_capabilities() -> AgentCapabilities {
       sse: Value(true),
       meta: Omitted,
     }),
-    auth: Value({ logout: Value(agent_state_test_marker()), meta: Omitted, }),
+    auth: Value({
+      logout: Value(agent_state_test_marker()),
+      status: Value(agent_state_test_marker()),
+      meta: Omitted,
+    }),
     session_capabilities: Value({
       list: Value(agent_state_test_marker()),
       delete: Value(agent_state_test_marker()),
@@ -124,6 +128,7 @@ fn agent_state_test_all_capabilities() -> AgentCapabilities {
       close: Value(agent_state_test_marker()),
       additional_directories: Value(agent_state_test_marker()),
       fork: Value(agent_state_test_marker()),
+      title: Value(agent_state_test_marker()),
       meta: Omitted,
     }),
     meta: Omitted,
@@ -504,7 +509,7 @@ test "boolean config values require the negotiated client capability" {
     try @protocol.agent_protocol_reduce(state, Request(request)) catch {
       CapabilityDenied(
         method_name="session/set_config_option",
-        capability="session.configOptions.boolean"
+        capability="session.configOptions.boolean",
       ) => ()
       _ => fail("expected boolean config capability denial")
     } noraise {
@@ -591,7 +596,7 @@ test "omitted and null capabilities deny every optional gate" {
     try @protocol.agent_protocol_reduce(state, Request(delete)) catch {
       CapabilityDenied(
         method_name="session/delete",
-        capability="session.delete"
+        capability="session.delete",
       ) => ()
       _ => fail("expected delete gate")
     } noraise {
@@ -615,7 +620,7 @@ test "omitted and null capabilities deny every optional gate" {
     try @protocol.agent_protocol_reduce(state, Request(resumed_request)) catch {
       CapabilityDenied(
         method_name="session/resume",
-        capability="session.resume"
+        capability="session.resume",
       ) => ()
       _ => fail("expected resume gate")
     } noraise {
@@ -639,7 +644,7 @@ test "omitted and null capabilities deny every optional gate" {
     try @protocol.agent_protocol_reduce(state, Request(new_with_roots)) catch {
       CapabilityDenied(
         method_name="session/new",
-        capability="session.additionalDirectories"
+        capability="session.additionalDirectories",
       ) => ()
       _ => fail("expected additional directories gate")
     } noraise {
@@ -838,7 +843,7 @@ test "omitted and null prompt and MCP capabilities reject each optional payload"
     try @protocol.agent_protocol_reduce(state, Request(embedded)) catch {
       CapabilityDenied(
         method_name="session/prompt",
-        capability="prompt.embeddedContext"
+        capability="prompt.embeddedContext",
       ) => ()
       _ => fail("expected omitted/null embedded context capability denial")
     } noraise {

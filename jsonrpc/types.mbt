@@ -8,11 +8,12 @@ pub const JSON_RPC_VERSION : String = "2.0"
 /// Response errors may carry null when a request identifier cannot be
 /// determined.  Correlatable request and success identifiers use `RequestId`,
 /// which also permits null in the pinned ACP v1 schema.
+#derive(Eq, Debug)
 pub(all) enum JsonRpcId {
   String(String)
   Number(Int64)
   Null
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend JsonRpcId with Eq::{not_equal, equal}
@@ -26,11 +27,12 @@ pub extend JsonRpcId with @moonbitlang/core/debug.Debug::{to_repr}
 /// ACP's pinned v1 schema permits JSON null as a request identifier.  It is a
 /// real identifier value, distinct from an omitted `id` field (which denotes a
 /// notification), and therefore remains in the typed correlation domain.
+#derive(Eq, Debug)
 pub(all) enum RequestId {
   String(String)
   Number(Int64)
   Null
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend RequestId with Eq::{not_equal, equal}
@@ -44,11 +46,12 @@ pub type ResponseId = JsonRpcId
 
 ///|
 /// A JSON-RPC request envelope.
+#derive(Eq, Debug)
 pub struct JsonRpcRequest {
   id : RequestId
   method_name : String
   params : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend JsonRpcRequest with Eq::{not_equal, equal}
@@ -58,10 +61,11 @@ pub extend JsonRpcRequest with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// A JSON-RPC notification envelope.
+#derive(Eq, Debug)
 pub struct JsonRpcNotification {
   method_name : String
   params : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend JsonRpcNotification with Eq::{not_equal, equal}
@@ -71,10 +75,11 @@ pub extend JsonRpcNotification with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// A successful JSON-RPC response envelope.
+#derive(Eq, Debug)
 pub struct JsonRpcSuccess {
   id : RequestId
   result : Json
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend JsonRpcSuccess with Eq::{not_equal, equal}
@@ -84,10 +89,11 @@ pub extend JsonRpcSuccess with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// An error JSON-RPC response envelope.
+#derive(Eq, Debug)
 pub struct JsonRpcFailure {
   id : JsonRpcId
   error : JsonRpcError
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend JsonRpcFailure with Eq::{not_equal, equal}
@@ -97,10 +103,11 @@ pub extend JsonRpcFailure with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// The two mutually exclusive JSON-RPC response forms.
+#derive(Eq, Debug)
 pub(all) enum JsonRpcResponse {
   Success(JsonRpcSuccess)
   Error(JsonRpcFailure)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend JsonRpcResponse with Eq::{not_equal, equal}
@@ -110,11 +117,12 @@ pub extend JsonRpcResponse with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// A decoded JSON-RPC message.
+#derive(Eq, Debug)
 pub(all) enum JsonRpcMessage {
   Request(JsonRpcRequest)
   Notification(JsonRpcNotification)
   Response(JsonRpcResponse)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend JsonRpcMessage with Eq::{not_equal, equal}
@@ -127,6 +135,7 @@ pub extend JsonRpcMessage with @moonbitlang/core/debug.Debug::{to_repr}
 ///
 /// `Custom` preserves an otherwise unknown signed 32-bit wire code instead of
 /// mapping it to a success or a known error.
+#derive(Eq, Debug)
 pub(all) enum JsonRpcErrorCode {
   ParseError
   InvalidRequest
@@ -137,7 +146,7 @@ pub(all) enum JsonRpcErrorCode {
   AuthRequired
   ResourceNotFound
   Custom(Int32)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend JsonRpcErrorCode with Eq::{not_equal, equal}
@@ -147,11 +156,12 @@ pub extend JsonRpcErrorCode with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// The structured error object carried by an error response.
+#derive(Eq, Debug)
 pub struct JsonRpcError {
   code : JsonRpcErrorCode
   message : String
   data : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend JsonRpcError with Eq::{not_equal, equal}
@@ -165,6 +175,7 @@ pub extend JsonRpcError with @moonbitlang/core/debug.Debug::{to_repr}
 /// These are local codec errors.  They are intentionally separate from
 /// `JsonRpcError`, which is a valid wire error object that can be sent to a
 /// peer.
+#derive(Eq, Debug)
 pub(all) suberror JsonRpcCodecError {
   ParseError(message~ : String)
   InvalidRequest(reason~ : String)
@@ -176,7 +187,7 @@ pub(all) suberror JsonRpcCodecError {
   ConflictingFields(path~ : String)
   InvalidField(path~ : String, reason~ : String)
   InvalidInteger(path~ : String, reason~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend JsonRpcCodecError with Eq::{not_equal, equal}

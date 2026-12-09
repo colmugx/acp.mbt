@@ -1,9 +1,10 @@
 ///|
 /// Agent→Client requests accepted by a v2 Client endpoint.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ClientRequest {
   SessionRequestPermission(ExperimentalV2RequestPermissionRequest)
   ElicitationCreate(ExperimentalV2ElicitationCreateRequest)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientRequest with Eq::{not_equal, equal}
@@ -25,11 +26,13 @@ pub fn ExperimentalV2ClientRequest::method_name(
 
 ///|
 /// Agent→Client notifications accepted by a v2 Client endpoint.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ClientNotification {
   SessionUpdate(ExperimentalV2UpdateSessionNotification)
   ElicitationComplete(ExperimentalV2CompleteElicitationNotification)
+  AuthStatusUpdate(ExperimentalV2AuthStatusUpdateNotification)
   CancelRequest(ExperimentalV2RequestId)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientNotification with Eq::{not_equal, equal}
@@ -46,6 +49,7 @@ pub fn ExperimentalV2ClientNotification::method_name(
   match self {
     SessionUpdate(_) => "session/update"
     ElicitationComplete(_) => "elicitation/complete"
+    AuthStatusUpdate(_) => "auth/status_update"
     CancelRequest(_) => "$/cancel_request"
   }
 }
@@ -55,11 +59,12 @@ pub fn ExperimentalV2ClientNotification::method_name(
 /// mismatched negotiate result fails the whole connection (SHOULD-close, no
 /// partial ready, no downgrade path); every later event re-raises the stored
 /// typed failure.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ClientPhase {
   ClientAwaitingInitialize
   ClientReady
   ClientFailed(ExperimentalV2ClientProtocolError)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientPhase with Eq::{not_equal, equal}
@@ -73,11 +78,12 @@ pub extend ExperimentalV2ClientPhase with @moonbitlang/core/debug.Debug::{
 /// Immutable Client-side v2 state.  `capabilities` is this client's own
 /// advertised surface, fixed at construction; `agent` is the negotiated
 /// agent advertisement once ready.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ClientState {
   phase : ExperimentalV2ClientPhase
   capabilities : ExperimentalV2ClientCapabilities
   agent : ExperimentalV2InitializeResult?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientState with Eq::{not_equal, equal}
@@ -92,12 +98,13 @@ pub extend ExperimentalV2ClientState with @moonbitlang/core/debug.Debug::{
 /// exchange is modeled by sending the pinned-version params (see
 /// `experimental_v2_client_initialize_params`) and feeding the received
 /// result back as an `InitializeResult` event.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ClientEvent {
   InitializeResult(ExperimentalV2InitializeResult)
   AgentRequest(ExperimentalV2ClientRequest)
   AgentNotification(ExperimentalV2ClientNotification)
   UnknownAgentMethod(method_name~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientEvent with Eq::{not_equal, equal}
@@ -111,12 +118,13 @@ pub extend ExperimentalV2ClientEvent with @moonbitlang/core/debug.Debug::{
 /// Commands emitted for the runtime or endpoint adapter.  They are data
 /// only; no async operation, task, or side effect is started by this
 /// reducer.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ClientCommand {
   DispatchRequest(ExperimentalV2ClientRequest)
   DispatchNotification(ExperimentalV2ClientNotification)
   CancelRequest(request_id~ : ExperimentalV2RequestId)
   CloseConnection
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientCommand with Eq::{not_equal, equal}
@@ -128,10 +136,11 @@ pub extend ExperimentalV2ClientCommand with @moonbitlang/core/debug.Debug::{
 
 ///|
 /// State and commands produced by one v2 Client reducer step.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ClientStep {
   state : ExperimentalV2ClientState
   commands : Array[ExperimentalV2ClientCommand]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientStep with Eq::{not_equal, equal}
@@ -144,13 +153,14 @@ pub extend ExperimentalV2ClientStep with @moonbitlang/core/debug.Debug::{
 ///|
 /// Explicit failures from Client-side v2 readiness, negotiation, and
 /// capability gates.
+#derive(Eq, Debug)
 pub(all) suberror ExperimentalV2ClientProtocolError {
   NotReady(method_name~ : String)
   AlreadyReady
   UnsupportedVersion(offered~ : Int32)
   CapabilityDenied(method_name~ : String, capability~ : String)
   UnknownMethod(method_name~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientProtocolError with Eq::{not_equal, equal}
@@ -319,7 +329,7 @@ fn experimental_v2_client_reduce_notification(
   notification : ExperimentalV2ClientNotification,
 ) -> ExperimentalV2ClientStep raise ExperimentalV2ClientProtocolError {
   match notification {
-    SessionUpdate(_) | ElicitationComplete(_) => {
+    SessionUpdate(_) | ElicitationComplete(_) | AuthStatusUpdate(_) => {
       let method_name = ExperimentalV2ClientNotification::method_name(
         notification,
       )

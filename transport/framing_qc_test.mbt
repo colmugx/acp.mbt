@@ -4,10 +4,11 @@
 /// shorter than the payload).  The same flags also pick each line's
 /// terminator (`\r\n` or `\n`), so CRLF splitting across chunk boundaries is
 /// exercised on the same cases.
+#derive(Debug)
 struct FramingFeedCase {
   lines : Array[String]
   cuts : Array[Bool]
-} derive(Debug)
+}
 
 ///|
 /// Strip CR/LF so the case's line structure is fully explicit, drop empty

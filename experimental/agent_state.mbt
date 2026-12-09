@@ -7,19 +7,24 @@ pub let experimental_v2_protocol_version : Int32 = 2
 ///|
 /// Client→Agent requests accepted by a v2 Agent endpoint, carrying the
 /// decoded params of each stable-baseline method.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2AgentRequest {
   Initialize(ExperimentalV2InitializeParams)
   AuthLogin(ExperimentalV2LoginParams)
   AuthLogout(ExperimentalV2LogoutParams)
+  AuthStatus(ExperimentalV2AuthStatusParams)
   SessionNew(ExperimentalV2NewSessionParams)
   SessionPrompt(ExperimentalV2PromptParams)
   SessionList(ExperimentalV2ListSessionsParams)
   SessionDelete(ExperimentalV2DeleteSessionParams)
+  SessionSetTitle(ExperimentalV2SetSessionTitleParams)
   SessionResume(ExperimentalV2ResumeSessionParams)
   SessionFork(ExperimentalV2ForkSessionParams)
   SessionClose(ExperimentalV2CloseSessionParams)
   SessionSetConfigOption(ExperimentalV2SetConfigOptionParams)
-} derive(Eq, Debug)
+  ToolCallCancel(ExperimentalV2CancelToolCallParams)
+  TerminalCancel(ExperimentalV2CancelTerminalParams)
+}
 
 ///|
 pub extend ExperimentalV2AgentRequest with Eq::{not_equal, equal}
@@ -37,23 +42,28 @@ pub fn ExperimentalV2AgentRequest::method_name(
     Initialize(_) => "initialize"
     AuthLogin(_) => "auth/login"
     AuthLogout(_) => "auth/logout"
+    AuthStatus(_) => "auth/status"
     SessionNew(_) => "session/new"
     SessionPrompt(_) => "session/prompt"
     SessionList(_) => "session/list"
     SessionDelete(_) => "session/delete"
+    SessionSetTitle(_) => "session/set_title"
     SessionResume(_) => "session/resume"
     SessionFork(_) => "session/fork"
     SessionClose(_) => "session/close"
     SessionSetConfigOption(_) => "session/set_config_option"
+    ToolCallCancel(_) => "tool_call/cancel"
+    TerminalCancel(_) => "terminal/cancel"
   }
 }
 
 ///|
 /// Client→Agent notifications accepted by a v2 Agent endpoint.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2AgentNotification {
   SessionCancel(ExperimentalV2CancelSessionParams)
   CancelRequest(ExperimentalV2RequestId)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentNotification with Eq::{not_equal, equal}
@@ -75,10 +85,11 @@ pub fn ExperimentalV2AgentNotification::method_name(
 
 ///|
 /// The phase of the Agent-side v2 endpoint lifecycle.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2AgentPhase {
   AgentAwaitingInitialize
   AgentInitialized
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentPhase with Eq::{not_equal, equal}
@@ -92,11 +103,12 @@ pub extend ExperimentalV2AgentPhase with @moonbitlang/core/debug.Debug::{
 /// Agent-side authentication state.  A non-empty advertised `authMethods`
 /// activates the surface as `AuthPending` after `initialize`; v2 does not
 /// gate session methods on authentication.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2AgentAuthentication {
   AuthNotAdvertised
   AuthPending
   AuthLoggedIn
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentAuthentication with Eq::{not_equal, equal}
@@ -111,11 +123,12 @@ pub extend ExperimentalV2AgentAuthentication with @moonbitlang/core/debug.Debug:
 /// result echoes.  A non-empty `auth_methods` advertises BOTH `auth/login`
 /// and `auth/logout`; `None` advertises neither and clients MUST NOT call
 /// them.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2AgentEndpointConfig {
   info : ExperimentalV2Implementation
   capabilities : ExperimentalV2AgentCapabilities
   auth_methods : Array[ExperimentalV2AuthMethod]?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentEndpointConfig with Eq::{not_equal, equal}
@@ -127,13 +140,14 @@ pub extend ExperimentalV2AgentEndpointConfig with @moonbitlang/core/debug.Debug:
 
 ///|
 /// Immutable Agent-side v2 endpoint state.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2AgentState {
   phase : ExperimentalV2AgentPhase
   authentication : ExperimentalV2AgentAuthentication
   client_capabilities : ExperimentalV2ClientCapabilities
   client_info : ExperimentalV2Implementation?
   config : ExperimentalV2AgentEndpointConfig
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentState with Eq::{not_equal, equal}
@@ -146,13 +160,14 @@ pub extend ExperimentalV2AgentState with @moonbitlang/core/debug.Debug::{
 ///|
 /// Inputs accepted by the pure Agent-side v2 reducer.  Runtime effects are
 /// represented by commands and completion events; this type performs no I/O.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2AgentEvent {
   ClientRequest(ExperimentalV2AgentRequest)
   ClientNotification(ExperimentalV2AgentNotification)
   UnknownClientMethod(method_name~ : String)
   LoginSucceeded(method_id~ : String)
   LoggedOut
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentEvent with Eq::{not_equal, equal}
@@ -165,6 +180,7 @@ pub extend ExperimentalV2AgentEvent with @moonbitlang/core/debug.Debug::{
 ///|
 /// Commands emitted by the pure v2 Agent reducer for a runtime or endpoint
 /// adapter.  The reducer never executes these commands.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2AgentCommand {
   SendInitialize(result~ : ExperimentalV2InitializeResult, accepted~ : Bool)
   DispatchRequest(ExperimentalV2AgentRequest)
@@ -172,7 +188,7 @@ pub(all) enum ExperimentalV2AgentCommand {
   Logout
   CancelSession(session_id~ : String)
   CancelRequest(request_id~ : ExperimentalV2RequestId)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentCommand with Eq::{not_equal, equal}
@@ -184,10 +200,11 @@ pub extend ExperimentalV2AgentCommand with @moonbitlang/core/debug.Debug::{
 
 ///|
 /// State and commands produced by one v2 Agent reducer step.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2AgentStep {
   state : ExperimentalV2AgentState
   commands : Array[ExperimentalV2AgentCommand]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentStep with Eq::{not_equal, equal}
@@ -197,6 +214,7 @@ pub extend ExperimentalV2AgentStep with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Explicit failures from v2 Agent phase, negotiation, and capability gates.
+#derive(Eq, Debug)
 pub(all) suberror ExperimentalV2AgentProtocolError {
   NotInitialized(method_name~ : String)
   AlreadyInitialized
@@ -206,7 +224,7 @@ pub(all) suberror ExperimentalV2AgentProtocolError {
   NotLoggedIn
   CapabilityDenied(method_name~ : String, capability~ : String)
   UnknownMethod(method_name~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentProtocolError with Eq::{not_equal, equal}
@@ -218,10 +236,11 @@ pub extend ExperimentalV2AgentProtocolError with @moonbitlang/core/debug.Debug::
 
 ///|
 /// Fail-fast construction failures of the advertised v2 Agent method set.
+#derive(Eq, Debug)
 pub(all) suberror ExperimentalV2AgentStateError {
   EmptyAuthMethods
   DuplicateAuthMethodId(method_id~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentStateError with Eq::{not_equal, equal}
@@ -345,6 +364,27 @@ fn experimental_v2_agent_fork_supported(
     session => MarkerSupported(session),
     session => session.fork,
   )
+}
+
+///|
+fn experimental_v2_agent_title_supported(
+  state : ExperimentalV2AgentState,
+) -> Bool {
+  experimental_v2_agent_session_nested(
+    state,
+    session => MarkerSupported(session),
+    session => session.title,
+  )
+}
+
+///|
+fn experimental_v2_agent_auth_status_supported(
+  state : ExperimentalV2AgentState,
+) -> Bool {
+  match state.config.capabilities.auth {
+    MarkerSupported(auth) => auth.status is MarkerSupported(_)
+    MarkerUnsupported => false
+  }
 }
 
 ///|
@@ -592,6 +632,14 @@ fn experimental_v2_agent_reduce_request_initialized(
     Initialize(_) => raise AlreadyInitialized
     AuthLogin(params) => experimental_v2_agent_reduce_login(state, params)
     AuthLogout(_) => experimental_v2_agent_reduce_logout(state)
+    AuthStatus(_) => {
+      experimental_v2_agent_require_capability(
+        experimental_v2_agent_auth_status_supported(state),
+        "auth/status",
+        "auth.status",
+      )
+      { state, commands: [DispatchRequest(request)], }
+    }
     SessionNew(params) => {
       experimental_v2_agent_check_additional_directories(
         state,
@@ -613,8 +661,19 @@ fn experimental_v2_agent_reduce_request_initialized(
       )
       { state, commands: [DispatchRequest(request)], }
     }
-    SessionList(_) | SessionClose(_) | SessionSetConfigOption(_) =>
+    SessionList(_)
+    | SessionClose(_)
+    | SessionSetConfigOption(_)
+    | ToolCallCancel(_)
+    | TerminalCancel(_) => { state, commands: [DispatchRequest(request)], }
+    SessionSetTitle(_) => {
+      experimental_v2_agent_require_capability(
+        experimental_v2_agent_title_supported(state),
+        "session/set_title",
+        "session.title",
+      )
       { state, commands: [DispatchRequest(request)], }
+    }
     SessionDelete(_) => {
       experimental_v2_agent_require_capability(
         experimental_v2_agent_delete_supported(state),

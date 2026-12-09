@@ -1,11 +1,12 @@
 ///|
 /// A three-state field used when the wire protocol distinguishes an omitted
 /// property from an explicit JSON null.
+#derive(Eq, Debug)
 pub(all) enum ProtocolNullable[T] {
   Omitted
   Null
   Value(T)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ProtocolNullable with Eq::{not_equal, equal}
@@ -15,10 +16,11 @@ pub extend ProtocolNullable with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Roles used by ACP annotations.
+#derive(Eq, Debug)
 pub(all) enum Role {
   User
   Assistant
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend Role with Eq::{not_equal, equal}
@@ -60,6 +62,7 @@ pub type SessionModeId = String
 /// The path is always a wire-property path (with array indexes where
 /// applicable).  No decoder in this package turns an invalid value into a
 /// default value.
+#derive(Eq, Debug)
 pub(all) suberror ProtocolDecodeError {
   JsonParse(message~ : String)
   ExpectedObject(path~ : String)
@@ -73,7 +76,7 @@ pub(all) suberror ProtocolDecodeError {
   InvalidDiscriminator(path~ : String, value~ : String)
   InvalidPath(path~ : String, value~ : String)
   InvalidBase64(path~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ProtocolDecodeError with Eq::{not_equal, equal}
@@ -468,7 +471,7 @@ fn protocol_parse_uint64_decimal(
     Some(index) => mantissa_end - index - 1
     None => 0
   }
-  let digits_builder = StringBuilder(size_hint=mantissa_end - start)
+  let digits_builder = StringBuilder(capacity=mantissa_end - start)
   let mut nonzero = false
   for index in start..<mantissa_end {
     let digit = chars[index]
@@ -676,7 +679,7 @@ fn protocol_parse_int64_decimal(
     Some(index) => mantissa_end - index - 1
     None => 0
   }
-  let digits_builder = StringBuilder(size_hint=mantissa_end - start)
+  let digits_builder = StringBuilder(capacity=mantissa_end - start)
   let mut nonzero = false
   for index in start..<mantissa_end {
     let digit = chars[index]

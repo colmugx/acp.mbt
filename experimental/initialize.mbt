@@ -1,11 +1,12 @@
 ///|
 /// Role-agnostic implementation info exchanged in `initialize` both ways.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2Implementation {
   name : String
   title : String?
   version : String
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2Implementation with Eq::{not_equal, equal}
@@ -77,12 +78,13 @@ fn experimental_v2_decode_protocol_version(
 /// Parameters of `initialize`, sent by the Client.  `capabilities` is decoded
 /// with the schema default: an omitted field is the empty object, while any
 /// present value must be a valid object.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2InitializeParams {
   protocol_version : Int32
   info : ExperimentalV2Implementation
   capabilities : ExperimentalV2ClientCapabilities
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2InitializeParams with Eq::{not_equal, equal}
@@ -145,13 +147,14 @@ pub fn experimental_v2_encode_initialize_params(
 ///|
 /// Result of `initialize`, returned by the Agent.  A non-empty `auth_methods`
 /// advertises that the Agent supports both `auth/login` and `auth/logout`.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2InitializeResult {
   protocol_version : Int32
   info : ExperimentalV2Implementation
   capabilities : ExperimentalV2AgentCapabilities
   auth_methods : Array[ExperimentalV2AuthMethod]?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2InitializeResult with Eq::{not_equal, equal}

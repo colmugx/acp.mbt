@@ -2,10 +2,11 @@
 /// A display-only reference to an agent-owned terminal.  Terminal state and
 /// output are delivered separately through the terminal update and output
 /// chunk payloads.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2Terminal {
   terminal_id : String
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2Terminal with Eq::{not_equal, equal}
@@ -47,10 +48,11 @@ pub fn experimental_v2_encode_terminal(
 
 ///|
 /// An authoritative replacement snapshot of terminal output bytes.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2TerminalOutput {
   data : String
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2TerminalOutput with Eq::{not_equal, equal}
@@ -94,11 +96,12 @@ pub fn experimental_v2_encode_terminal_output(
 /// Exit information for an agent-owned terminal.  Presence of the object
 /// marks the terminal as exited even when neither an exit code nor a signal
 /// is known; omitted and null are equivalent for both fields.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2TerminalExitStatus {
   exit_code : UInt32?
   signal : String?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2TerminalExitStatus with Eq::{not_equal, equal}
@@ -154,6 +157,7 @@ pub fn experimental_v2_encode_terminal_exit_status(
 /// An upsert for the stored state of an agent-owned terminal.  Only
 /// `terminal_id` is required; every other field is a patch tri-state where
 /// omitted keeps the stored value, null clears it, and a value replaces it.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2TerminalUpdate {
   terminal_id : String
   command : ExperimentalV2Patch[String]
@@ -161,7 +165,7 @@ pub(all) struct ExperimentalV2TerminalUpdate {
   output : ExperimentalV2Patch[ExperimentalV2TerminalOutput]
   exit_status : ExperimentalV2Patch[ExperimentalV2TerminalExitStatus]
   meta : ExperimentalV2Patch[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2TerminalUpdate with Eq::{not_equal, equal}
@@ -246,11 +250,12 @@ pub fn experimental_v2_encode_terminal_update(
 /// A chunk of bytes appended to an agent-owned terminal's output.  Each chunk
 /// is independently base64-encoded and may split UTF-8 code points or ANSI
 /// escape sequences.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2TerminalOutputChunk {
   terminal_id : String
   data : String
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2TerminalOutputChunk with Eq::{not_equal, equal}
@@ -298,6 +303,97 @@ pub fn experimental_v2_encode_terminal_output_chunk(
   fields["data"] = Json::string(
     experimental_v2_validate_base64(value.data, field_path="data"),
   )
+  experimental_v2_put_meta(fields, value.meta)
+  Json::object(fields)
+}
+
+///|
+/// Parameters of `terminal/cancel`.
+#derive(Eq, Debug)
+pub(all) struct ExperimentalV2CancelTerminalParams {
+  session_id : String
+  terminal_id : String
+  meta : Json?
+}
+
+///|
+pub extend ExperimentalV2CancelTerminalParams with Eq::{not_equal, equal}
+
+///|
+pub extend ExperimentalV2CancelTerminalParams with @moonbitlang/core/debug.Debug::{
+  to_repr,
+}
+
+///|
+pub fn experimental_v2_decode_cancel_terminal_params(
+  value : Json,
+  path~ : String = "terminal/cancel",
+) -> ExperimentalV2CancelTerminalParams raise ExperimentalV2DecodeError {
+  let fields = experimental_v2_require_object(value, path~)
+  experimental_v2_reject_unknown(
+    fields,
+    ["sessionId", "terminalId", "_meta"],
+    prefix=path,
+  )
+  let session_id = experimental_v2_validate_id(
+    experimental_v2_decode_string(
+      experimental_v2_required(fields, "sessionId", path=path + ".sessionId"),
+      path=path + ".sessionId",
+    ),
+    field_path=path + ".sessionId",
+  )
+  let terminal_id = experimental_v2_validate_id(
+    experimental_v2_decode_string(
+      experimental_v2_required(fields, "terminalId", path=path + ".terminalId"),
+      path=path + ".terminalId",
+    ),
+    field_path=path + ".terminalId",
+  )
+  let meta = experimental_v2_nested_meta(fields, path=path + "._meta")
+  { session_id, terminal_id, meta, }
+}
+
+///|
+pub fn experimental_v2_encode_cancel_terminal_params(
+  value : ExperimentalV2CancelTerminalParams,
+) -> Json raise ExperimentalV2DecodeError {
+  let fields : Map[String, Json] = Map([])
+  fields["sessionId"] = Json::string(value.session_id)
+  fields["terminalId"] = Json::string(value.terminal_id)
+  experimental_v2_put_meta(fields, value.meta)
+  Json::object(fields)
+}
+
+///|
+/// Result of `terminal/cancel`.
+#derive(Eq, Debug)
+pub(all) struct ExperimentalV2CancelTerminalResult {
+  meta : Json?
+}
+
+///|
+pub extend ExperimentalV2CancelTerminalResult with Eq::{not_equal, equal}
+
+///|
+pub extend ExperimentalV2CancelTerminalResult with @moonbitlang/core/debug.Debug::{
+  to_repr,
+}
+
+///|
+pub fn experimental_v2_decode_cancel_terminal_result(
+  value : Json,
+  path~ : String = "terminal/cancel",
+) -> ExperimentalV2CancelTerminalResult raise ExperimentalV2DecodeError {
+  let fields = experimental_v2_require_object(value, path~)
+  experimental_v2_reject_unknown(fields, ["_meta"], prefix=path)
+  { meta: experimental_v2_nested_meta(fields, path=path + "._meta"), }
+}
+
+///|
+pub fn experimental_v2_encode_cancel_terminal_result(
+  value : ExperimentalV2CancelTerminalResult,
+) -> Json raise ExperimentalV2DecodeError {
+  let fields : Map[String, Json] = Map([])
   experimental_v2_put_meta(fields, value.meta)
   Json::object(fields)
 }

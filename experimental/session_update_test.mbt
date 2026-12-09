@@ -11,7 +11,7 @@ test "v2 message upsert arms round-trip tri-state content" {
       is Known(
         UpdateUserMessage({ content: PatchOmitted, .. })
         | UpdateAgentMessage({ content: PatchOmitted, .. })
-        | UpdateAgentThought({ content: PatchOmitted, .. })
+        | UpdateAgentThought({ content: PatchOmitted, .. }),
       ),
     )
     let nulled = model_test_round_trip(
@@ -24,7 +24,7 @@ test "v2 message upsert arms round-trip tri-state content" {
       is Known(
         UpdateUserMessage({ content: PatchNull, .. })
         | UpdateAgentMessage({ content: PatchNull, .. })
-        | UpdateAgentThought({ content: PatchNull, .. })
+        | UpdateAgentThought({ content: PatchNull, .. }),
       ),
     )
     let emptied = model_test_round_trip(
@@ -37,7 +37,7 @@ test "v2 message upsert arms round-trip tri-state content" {
       is Known(
         UpdateUserMessage({ content: PatchValue([]), .. })
         | UpdateAgentMessage({ content: PatchValue([]), .. })
-        | UpdateAgentThought({ content: PatchValue([]), .. })
+        | UpdateAgentThought({ content: PatchValue([]), .. }),
       ),
     )
     let replaced = model_test_round_trip(
@@ -53,22 +53,22 @@ test "v2 message upsert arms round-trip tri-state content" {
             content: PatchValue([Known(BlockText({ text: "hi", .. }))]),
             meta: PatchValue(Object(_)),
             ..
-          }
+          },
         )
         | UpdateAgentMessage(
           {
             content: PatchValue([Known(BlockText({ text: "hi", .. }))]),
             meta: PatchValue(Object(_)),
             ..
-          }
+          },
         )
         | UpdateAgentThought(
           {
             content: PatchValue([Known(BlockText({ text: "hi", .. }))]),
             meta: PatchValue(Object(_)),
             ..
-          }
-        )
+          },
+        ),
       ),
     )
     // The spec clears content for both null and []; the wire keeps the exact
@@ -139,22 +139,22 @@ test "v2 content chunks require messageId and content" {
             message_id: "m1",
             content: Known(BlockText({ text: "par", .. })),
             ..
-          }
+          },
         )
         | UpdateAgentMessageChunk(
           {
             message_id: "m1",
             content: Known(BlockText({ text: "par", .. })),
             ..
-          }
+          },
         )
         | UpdateAgentThoughtChunk(
           {
             message_id: "m1",
             content: Known(BlockText({ text: "par", .. })),
             ..
-          }
-        )
+          },
+        ),
       ),
     )
   }
@@ -327,12 +327,12 @@ test "v2 plan update replaces entries wholesale incl cancelled" {
                   },
                 ],
                 ..
-              }
-            )
+              },
+            ),
           ),
           ..
-        }
-      )
+        },
+      ),
     ) else {
     fail("expected a decoded items plan with cancelled and open statuses")
   }
@@ -345,7 +345,7 @@ test "v2 plan update replaces entries wholesale incl cancelled" {
   assert_true(
     emptied
     is Known(
-      UpdatePlan({ plan: Known(PlanItemsContent({ entries: [], .. })), .. })
+      UpdatePlan({ plan: Known(PlanItemsContent({ entries: [], .. })), .. }),
     ),
   )
   // Unknown plan content kinds keep their raw payload for replay.
@@ -410,8 +410,8 @@ test "v2 tool call and terminal arms round-trip through session update" {
           kind: PatchValue(ToolKindExecute),
           status: PatchValue(ToolCallStatusInProgress),
           ..
-        }
-      )
+        },
+      ),
     ),
   )
   let tool_chunk = model_test_round_trip(
@@ -426,8 +426,8 @@ test "v2 tool call and terminal arms round-trip through session update" {
         {
           content: Known(ToolCallContentTerminal({ terminal_id: "t1", .. })),
           ..
-        }
-      )
+        },
+      ),
     ),
   )
   let terminal = model_test_round_trip(
@@ -443,8 +443,8 @@ test "v2 tool call and terminal arms round-trip through session update" {
           command: PatchValue("cargo test"),
           exit_status: PatchValue({ exit_code: Some(0), .. }),
           ..
-        }
-      )
+        },
+      ),
     ),
   )
   let output_chunk = model_test_round_trip(
@@ -472,15 +472,15 @@ test "v2 available commands update round-trips the input union" {
             {
               name: "create_plan",
               input: Some(
-                Known(CommandInputText({ hint: "What to plan?", .. }))
+                Known(CommandInputText({ hint: "What to plan?", .. })),
               ),
               ..
             },
             { name: "status", input: None, .. },
           ],
           ..
-        }
-      )
+        },
+      ),
     ) else {
     fail("expected decoded commands with a text input and a null input")
   }
@@ -497,8 +497,8 @@ test "v2 available commands update round-trips the input union" {
         {
           available_commands: [{ input: Some(Extension(tag="_ink", ..)), .. }],
           ..
-        }
-      )
+        },
+      ),
     ),
   )
   let future = @experimental.experimental_v2_decode_session_update(
@@ -513,8 +513,8 @@ test "v2 available commands update round-trips the input union" {
         {
           available_commands: [{ input: Some(Future(tag="voice", ..)), .. }],
           ..
-        }
-      )
+        },
+      ),
     ),
   )
   // The schema types command names as plain strings; the empty name stays
@@ -527,7 +527,7 @@ test "v2 available commands update round-trips the input union" {
   assert_true(
     empty_name
     is Known(
-      UpdateAvailableCommands({ available_commands: [{ name: "", .. }], .. })
+      UpdateAvailableCommands({ available_commands: [{ name: "", .. }], .. }),
     ),
   )
   try
@@ -561,8 +561,8 @@ test "v2 config option update round-trips the full option set" {
             Known({ payload: PayloadSelect(_), .. }),
           ],
           ..
-        }
-      )
+        },
+      ),
     ),
   )
   // The schema puts no minItems on the option list; an empty replacement set
@@ -602,8 +602,8 @@ test "v2 session info update applies field-level tri-state" {
           title: PatchValue("New title"),
           updated_at: PatchOmitted,
           meta: PatchOmitted,
-        }
-      )
+        },
+      ),
     ),
   )
   let cleared = model_test_round_trip(
@@ -615,8 +615,8 @@ test "v2 session info update applies field-level tri-state" {
     cleared
     is Known(
       UpdateSessionInfo(
-        { title: PatchNull, updated_at: PatchNull, meta: PatchNull, }
-      )
+        { title: PatchNull, updated_at: PatchNull, meta: PatchNull, },
+      ),
     ),
   )
   try
@@ -764,8 +764,8 @@ test "v2 session update envelope requires sessionId and rejects unknowns" {
       session_id: "s1",
       update: Known(
         UpdateState(
-          Known(StateIdle({ stop_reason: Some(StopReasonEndTurn), .. }))
-        )
+          Known(StateIdle({ stop_reason: Some(StopReasonEndTurn), .. })),
+        ),
       ),
       meta: Some(Object(_)),
     },

@@ -23,7 +23,7 @@ test "matrix B06 explicit null mode markers deny their elicitation mode" {
   try @protocol.client_protocol_reduce(both_null, Request(form)) catch {
     CapabilityDenied(
       method_name="elicitation/create",
-      capability="elicitation.form"
+      capability="elicitation.form",
     ) => ()
     _ => fail("expected a null form marker to deny form elicitation")
   } noraise {
@@ -32,7 +32,7 @@ test "matrix B06 explicit null mode markers deny their elicitation mode" {
   try @protocol.client_protocol_reduce(both_null, Request(url)) catch {
     CapabilityDenied(
       method_name="elicitation/create",
-      capability="elicitation.url"
+      capability="elicitation.url",
     ) => ()
     _ => fail("expected a null url marker to deny URL elicitation")
   } noraise {
@@ -43,7 +43,7 @@ test "matrix B06 explicit null mode markers deny their elicitation mode" {
   catch {
     CapabilityDenied(
       method_name="elicitation/complete",
-      capability="elicitation.url"
+      capability="elicitation.url",
     ) => ()
     _ => fail("expected a null url marker to deny completion")
   } noraise {
@@ -66,7 +66,7 @@ test "matrix B06 explicit null mode markers deny their elicitation mode" {
   try @protocol.client_protocol_reduce(null_form_only, Request(form)) catch {
     CapabilityDenied(
       method_name="elicitation/create",
-      capability="elicitation.form"
+      capability="elicitation.form",
     ) => ()
     _ => fail("expected a lone null form marker to deny form elicitation")
   } noraise {
@@ -99,7 +99,7 @@ test "matrix B06 explicit null mode markers deny their elicitation mode" {
   try @protocol.client_protocol_reduce(null_url_only, Request(url)) catch {
     CapabilityDenied(
       method_name="elicitation/create",
-      capability="elicitation.url"
+      capability="elicitation.url",
     ) => ()
     _ => fail("expected a lone null url marker to deny URL elicitation")
   } noraise {
@@ -110,7 +110,7 @@ test "matrix B06 explicit null mode markers deny their elicitation mode" {
   catch {
     CapabilityDenied(
       method_name="elicitation/complete",
-      capability="elicitation.url"
+      capability="elicitation.url",
     ) => ()
     _ => fail("expected a lone null url marker to deny completion")
   } noraise {
@@ -132,7 +132,7 @@ test "matrix B06 explicit null mode markers deny their elicitation mode" {
   try @protocol.client_protocol_reduce(null_outer, Request(url)) catch {
     CapabilityDenied(
       method_name="elicitation/create",
-      capability="elicitation.url"
+      capability="elicitation.url",
     ) => ()
     _ => fail("expected a null elicitation object to deny URL elicitation")
   } noraise {

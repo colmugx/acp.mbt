@@ -1,10 +1,11 @@
 ///|
 /// Parameters for `session/list`.
+#derive(Eq, Debug)
 pub(all) struct ListSessionsParams {
   cwd : ProtocolNullable[String]
   cursor : ProtocolNullable[String]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ListSessionsParams with Eq::{not_equal, equal}
@@ -14,11 +15,12 @@ pub extend ListSessionsParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Result of `session/list`.
+#derive(Eq, Debug)
 pub(all) struct ListSessionsResult {
   sessions : Array[SessionInfo]
   next_cursor : ProtocolNullable[String]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ListSessionsResult with Eq::{not_equal, equal}
@@ -28,10 +30,11 @@ pub extend ListSessionsResult with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Parameters for `session/delete`.
+#derive(Eq, Debug)
 pub(all) struct DeleteSessionParams {
   session_id : SessionId
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend DeleteSessionParams with Eq::{not_equal, equal}
@@ -41,9 +44,10 @@ pub extend DeleteSessionParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Result of `session/delete`.
+#derive(Eq, Debug)
 pub(all) struct DeleteSessionResult {
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend DeleteSessionResult with Eq::{not_equal, equal}
@@ -53,10 +57,11 @@ pub extend DeleteSessionResult with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Parameters for `session/close`.
+#derive(Eq, Debug)
 pub(all) struct CloseSessionParams {
   session_id : SessionId
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend CloseSessionParams with Eq::{not_equal, equal}
@@ -66,9 +71,10 @@ pub extend CloseSessionParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Result of `session/close`.
+#derive(Eq, Debug)
 pub(all) struct CloseSessionResult {
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend CloseSessionResult with Eq::{not_equal, equal}
@@ -77,11 +83,41 @@ pub extend CloseSessionResult with Eq::{not_equal, equal}
 pub extend CloseSessionResult with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
+/// Parameters for `session/set_title`.
+#derive(Eq, Debug)
+pub(all) struct SetSessionTitleParams {
+  session_id : SessionId
+  title : String
+  meta : ProtocolNullable[Json]
+}
+
+///|
+pub extend SetSessionTitleParams with Eq::{not_equal, equal}
+
+///|
+pub extend SetSessionTitleParams with @moonbitlang/core/debug.Debug::{to_repr}
+
+///|
+/// Result of `session/set_title`.
+#derive(Eq, Debug)
+pub(all) struct SetSessionTitleResult {
+  title : String
+  meta : ProtocolNullable[Json]
+}
+
+///|
+pub extend SetSessionTitleResult with Eq::{not_equal, equal}
+
+///|
+pub extend SetSessionTitleResult with @moonbitlang/core/debug.Debug::{to_repr}
+
+///|
 /// Parameters for the `session/cancel` notification.
+#derive(Eq, Debug)
 pub(all) struct CancelParams {
   session_id : SessionId
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend CancelParams with Eq::{not_equal, equal}
@@ -91,11 +127,12 @@ pub extend CancelParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Parameters for the `session/update` notification.
+#derive(Eq, Debug)
 pub(all) struct SessionUpdateParams {
   session_id : SessionId
   update : SessionUpdate
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SessionUpdateParams with Eq::{not_equal, equal}
@@ -387,6 +424,60 @@ pub fn session_update_params_to_json(
   let fields : Map[String, Json] = Map([])
   fields["sessionId"] = Json::string(value.session_id)
   fields["update"] = session_update_to_json(value.update)
+  protocol_put_meta(fields, value.meta)
+  Json::object(fields)
+}
+
+///|
+/// Decode `session/set_title` request parameters.
+pub fn set_session_title_params_from_json(
+  value : Json,
+  path~ : String = "session/set_title",
+) -> SetSessionTitleParams raise ProtocolDecodeError {
+  let fields = protocol_require_object(value, path~)
+  protocol_reject_unknown(fields, ["sessionId", "title", "_meta"], prefix=path)
+  let session_id = protocol_required_string(
+    fields,
+    "sessionId",
+    path=path + ".sessionId",
+  )
+  let title = protocol_required_string(fields, "title", path=path + ".title")
+  let meta = protocol_meta(fields, path=path + "._meta")
+  { session_id, title, meta, }
+}
+
+///|
+/// Encode `session/set_title` request parameters.
+pub fn set_session_title_params_to_json(
+  value : SetSessionTitleParams,
+) -> Json raise ProtocolDecodeError {
+  let fields : Map[String, Json] = Map([])
+  fields["sessionId"] = Json::string(value.session_id)
+  fields["title"] = Json::string(value.title)
+  protocol_put_meta(fields, value.meta)
+  Json::object(fields)
+}
+
+///|
+/// Decode `session/set_title` response data.
+pub fn set_session_title_result_from_json(
+  value : Json,
+  path~ : String = "session/set_title",
+) -> SetSessionTitleResult raise ProtocolDecodeError {
+  let fields = protocol_require_object(value, path~)
+  protocol_reject_unknown(fields, ["title", "_meta"], prefix=path)
+  let title = protocol_required_string(fields, "title", path=path + ".title")
+  let meta = protocol_meta(fields, path=path + "._meta")
+  { title, meta, }
+}
+
+///|
+/// Encode `session/set_title` response data.
+pub fn set_session_title_result_to_json(
+  value : SetSessionTitleResult,
+) -> Json raise ProtocolDecodeError {
+  let fields : Map[String, Json] = Map([])
+  fields["title"] = Json::string(value.title)
   protocol_put_meta(fields, value.meta)
   Json::object(fields)
 }

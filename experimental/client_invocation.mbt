@@ -4,20 +4,24 @@
 /// remains with the owner loop that supplied the admission state.  Envelope
 /// correlation reuses `@jsonrpc.RequestId` because the invocation crosses the
 /// shared JSON-RPC engine boundary.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ClientInvocation {
   RequestPermissionInvocation(
     id~ : @jsonrpc.RequestId,
-    params~ : ExperimentalV2RequestPermissionRequest
+    params~ : ExperimentalV2RequestPermissionRequest,
   )
   ElicitationCreateInvocation(
     id~ : @jsonrpc.RequestId,
-    params~ : ExperimentalV2ElicitationCreateRequest
+    params~ : ExperimentalV2ElicitationCreateRequest,
   )
   SessionUpdateInvocation(params~ : ExperimentalV2UpdateSessionNotification)
   ElicitationCompleteInvocation(
-    params~ : ExperimentalV2CompleteElicitationNotification
+    params~ : ExperimentalV2CompleteElicitationNotification,
   )
-} derive(Eq, Debug)
+  AuthStatusUpdateInvocation(
+    params~ : ExperimentalV2AuthStatusUpdateNotification,
+  )
+}
 
 ///|
 pub extend ExperimentalV2ClientInvocation with Eq::{not_equal, equal}
@@ -31,28 +35,32 @@ pub extend ExperimentalV2ClientInvocation with @moonbitlang/core/debug.Debug::{
 /// The typed result of one executed invocation.  No wire response is produced
 /// here; the owner loop serializes this completion through
 /// `experimental_v2_client_adapter_complete`.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ClientCompletion {
   RequestPermissionCompleted(
     id~ : @jsonrpc.RequestId,
     result~ : Result[
       ExperimentalV2RequestPermissionResponse,
       ExperimentalV2ClientHandlerError,
-    ]
+    ],
   )
   ElicitationCreateCompleted(
     id~ : @jsonrpc.RequestId,
     result~ : Result[
       ExperimentalV2ElicitationCreateResponse,
       ExperimentalV2ClientHandlerError,
-    ]
+    ],
   )
   SessionUpdateCompleted(
-    result~ : Result[Unit, ExperimentalV2ClientHandlerError]
+    result~ : Result[Unit, ExperimentalV2ClientHandlerError],
   )
   ElicitationCompleteCompleted(
-    result~ : Result[Unit, ExperimentalV2ClientHandlerError]
+    result~ : Result[Unit, ExperimentalV2ClientHandlerError],
   )
-} derive(Eq, Debug)
+  AuthStatusUpdateCompleted(
+    result~ : Result[Unit, ExperimentalV2ClientHandlerError],
+  )
+}
 
 ///|
 pub extend ExperimentalV2ClientCompletion with Eq::{not_equal, equal}
@@ -73,6 +81,7 @@ pub fn experimental_v2_client_invocation_method_name(
     ElicitationCreateInvocation(id=_, params=_) => "elicitation/create"
     SessionUpdateInvocation(params=_) => "session/update"
     ElicitationCompleteInvocation(params=_) => "elicitation/complete"
+    AuthStatusUpdateInvocation(params=_) => "auth/status_update"
   }
 }
 
@@ -86,7 +95,8 @@ async fn[T] experimental_v2_client_execute_call(
 ) -> Result[T, ExperimentalV2ClientHandlerError] noraise {
   try handler() catch {
     error =>
-      if @async.is_cancellation_error(error) {
+      if @async.is_being_cancelled() ||
+        error is @async.WaitedTaskAlreadyCancelled {
         Err(Cancelled)
       } else {
         match error {
@@ -144,6 +154,12 @@ pub async fn experimental_v2_client_execute(
           endpoint.elicitation_complete(params)
         }),
       )
+    AuthStatusUpdateInvocation(params~) =>
+      AuthStatusUpdateCompleted(
+        result=experimental_v2_client_execute_call(async fn() {
+          endpoint.auth_status_update(params)
+        }),
+      )
   }
 }
 
@@ -161,6 +177,8 @@ fn experimental_v2_client_failed_completion(
       SessionUpdateCompleted(result=Err(error))
     ElicitationCompleteInvocation(params=_) =>
       ElicitationCompleteCompleted(result=Err(error))
+    AuthStatusUpdateInvocation(params=_) =>
+      AuthStatusUpdateCompleted(result=Err(error))
   }
 }
 

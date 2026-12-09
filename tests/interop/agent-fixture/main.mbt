@@ -72,7 +72,21 @@ fn interop_fixture_endpoint(mode : String) -> @agent.AgentEndpoint {
       prompt=interop_fixture_prompt(mode),
       cancel=interop_fixture_cancel,
       fork_session=interop_fixture_fork_session,
+      set_title=interop_fixture_set_title,
     ),
+    auth?=if mode == "auth" {
+      Some(
+        try! @agent.agent_auth_service(
+          methods=[
+            { id: "token", name: "Token", description: Omitted, meta: Omitted, },
+          ],
+          authenticate=interop_fixture_authenticate,
+          status=interop_fixture_auth_status,
+        ),
+      )
+    } else {
+      None
+    },
     support=@agent.agent_support(),
   ).unwrap()
   @agent.agent_endpoint_from_spec(spec)
@@ -271,4 +285,46 @@ fn interop_fixture_permission_request() -> @protocol_data.RequestPermissionReque
     ],
     meta: Omitted,
   }
+}
+
+///|
+async fn interop_fixture_set_title(
+  _context : @agent.AgentContext,
+  params : @session_protocol.SetSessionTitleParams,
+) -> @session_protocol.SetSessionTitleResult {
+  @async.pause()
+  { title: params.title, meta: Omitted, }
+}
+
+///|
+async fn interop_fixture_authenticate(
+  context : @agent.AgentContext,
+  _params : @protocol_data.AuthenticateParams,
+) -> @protocol_data.AuthenticateResult {
+  @async.pause()
+  context.auth_status_update({
+    state: Authenticated,
+    accounts: Value([
+      {
+        label: "fixture@example.com",
+        active: Value(true),
+        name: Value("Fixture"),
+        email: Value("fixture@example.com"),
+        organization: Omitted,
+        description: Omitted,
+        meta: Omitted,
+      },
+    ]),
+    meta: Omitted,
+  })
+  { meta: Omitted, }
+}
+
+///|
+async fn interop_fixture_auth_status(
+  _context : @agent.AgentContext,
+  _params : @protocol_data.AuthStatusParams,
+) -> @protocol_data.AuthStatusResult {
+  @async.pause()
+  { state: Unauthenticated, accounts: Omitted, meta: Omitted, }
 }

@@ -38,12 +38,13 @@ using @protocol {
 
 ///|
 /// One mode available for a session.
+#derive(Eq, Debug)
 pub(all) struct SessionMode {
   id : SessionModeId
   name : String
   description : ProtocolNullable[String]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SessionMode with Eq::{not_equal, equal}
@@ -53,11 +54,12 @@ pub extend SessionMode with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// The current mode and the complete set of modes available to a session.
+#derive(Eq, Debug)
 pub(all) struct SessionModeState {
   current_mode_id : SessionModeId
   available_modes : Array[SessionMode]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SessionModeState with Eq::{not_equal, equal}
@@ -67,10 +69,11 @@ pub extend SessionModeState with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// A value accepted by `session/set_config_option`.
+#derive(Eq, Debug)
 pub(all) enum SessionConfigValue {
   Boolean(Bool)
   ValueId(SessionConfigValueId)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SessionConfigValue with Eq::{not_equal, equal}
@@ -80,11 +83,12 @@ pub extend SessionConfigValue with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Parameters for `session/set_mode`.
+#derive(Eq, Debug)
 pub(all) struct SetSessionModeParams {
   session_id : SessionId
   mode_id : SessionModeId
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SetSessionModeParams with Eq::{not_equal, equal}
@@ -94,9 +98,10 @@ pub extend SetSessionModeParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Result of `session/set_mode`.
+#derive(Eq, Debug)
 pub(all) struct SetSessionModeResult {
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SetSessionModeResult with Eq::{not_equal, equal}
@@ -106,12 +111,13 @@ pub extend SetSessionModeResult with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Parameters for `session/set_config_option`.
+#derive(Eq, Debug)
 pub(all) struct SetSessionConfigOptionParams {
   session_id : SessionId
   config_id : SessionConfigId
   value : SessionConfigValue
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SetSessionConfigOptionParams with Eq::{not_equal, equal}
@@ -123,10 +129,11 @@ pub extend SetSessionConfigOptionParams with @moonbitlang/core/debug.Debug::{
 
 ///|
 /// Result of `session/set_config_option`.
+#derive(Eq, Debug)
 pub(all) struct SetSessionConfigOptionResult {
   config_options : Array[SessionConfigOption]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend SetSessionConfigOptionResult with Eq::{not_equal, equal}

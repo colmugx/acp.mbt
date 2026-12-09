@@ -1,10 +1,11 @@
 ///|
 /// One environment variable to set when launching an MCP server.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2EnvVariable {
   name : String
   value : String
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2EnvVariable with Eq::{not_equal, equal}
@@ -50,11 +51,12 @@ pub fn experimental_v2_encode_env_variable(
 
 ///|
 /// One HTTP header to set when making requests to an MCP server.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2HttpHeader {
   name : String
   value : String
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2HttpHeader with Eq::{not_equal, equal}
@@ -100,13 +102,14 @@ pub fn experimental_v2_encode_http_header(
 
 ///|
 /// Stdio transport configuration for one MCP server.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2McpServerStdio {
   name : String
   command : String
   args : Array[String]?
   env : Array[ExperimentalV2EnvVariable]?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2McpServerStdio with Eq::{not_equal, equal}
@@ -184,12 +187,13 @@ pub fn experimental_v2_encode_mcp_server_stdio(
 
 ///|
 /// HTTP transport configuration for one MCP server.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2McpServerHttp {
   name : String
   url : String
   headers : Array[ExperimentalV2HttpHeader]?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2McpServerHttp with Eq::{not_equal, equal}
@@ -251,10 +255,11 @@ pub fn experimental_v2_encode_mcp_server_http(
 
 ///|
 /// Known MCP server transports: `type: "stdio"` or `type: "http"`.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2McpServerTransport {
   TransportStdio(ExperimentalV2McpServerStdio)
   TransportHttp(ExperimentalV2McpServerHttp)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2McpServerTransport with Eq::{not_equal, equal}

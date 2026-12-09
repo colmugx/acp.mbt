@@ -2,10 +2,11 @@
 /// One immutable typed operation admitted by the Client adapter.  The
 /// invocation carries protocol data only; connection state remains with the
 /// owner loop that supplied the admission state.
+#derive(Eq, Debug)
 pub(all) enum ClientAdapterInvocation {
   RequestPermissionInvocation(
     id~ : RequestId,
-    params~ : RequestPermissionRequest
+    params~ : RequestPermissionRequest,
   )
   FsReadTextFileInvocation(id~ : RequestId, params~ : ReadTextFileParams)
   FsWriteTextFileInvocation(id~ : RequestId, params~ : WriteTextFileParams)
@@ -13,17 +14,18 @@ pub(all) enum ClientAdapterInvocation {
   TerminalOutputInvocation(id~ : RequestId, params~ : TerminalOutputParams)
   TerminalWaitForExitInvocation(
     id~ : RequestId,
-    params~ : TerminalWaitForExitParams
+    params~ : TerminalWaitForExitParams,
   )
   TerminalKillInvocation(id~ : RequestId, params~ : TerminalKillParams)
   TerminalReleaseInvocation(id~ : RequestId, params~ : TerminalReleaseParams)
   ElicitationCreateInvocation(
     id~ : RequestId,
-    params~ : ElicitationCreateParams
+    params~ : ElicitationCreateParams,
   )
   SessionUpdateInvocation(params~ : SessionUpdateParams)
   ElicitationCompleteInvocation(params~ : ElicitationCompleteParams)
-} derive(Eq, Debug)
+  AuthStatusUpdateInvocation(params~ : AuthStatusUpdateParams)
+}
 
 ///|
 pub extend ClientAdapterInvocation with Eq::{not_equal, equal}
@@ -35,46 +37,48 @@ pub extend ClientAdapterInvocation with @moonbitlang/core/debug.Debug::{to_repr}
 /// Typed completion returned by the async handler phase.  No state update or
 /// response is produced until the owner loop passes this value to
 /// `client_adapter_complete`.
+#derive(Eq, Debug)
 pub(all) enum ClientAdapterCompletion {
   RequestPermissionCompleted(
     id~ : RequestId,
-    result~ : Result[RequestPermissionResponse, HandlerError]
+    result~ : Result[RequestPermissionResponse, HandlerError],
   )
   FsReadTextFileCompleted(
     id~ : RequestId,
-    result~ : Result[ReadTextFileResult, HandlerError]
+    result~ : Result[ReadTextFileResult, HandlerError],
   )
   FsWriteTextFileCompleted(
     id~ : RequestId,
-    result~ : Result[WriteTextFileResult, HandlerError]
+    result~ : Result[WriteTextFileResult, HandlerError],
   )
   TerminalCreateCompleted(
     id~ : RequestId,
-    result~ : Result[TerminalCreateResult, HandlerError]
+    result~ : Result[TerminalCreateResult, HandlerError],
   )
   TerminalOutputCompleted(
     id~ : RequestId,
-    result~ : Result[TerminalOutputResult, HandlerError]
+    result~ : Result[TerminalOutputResult, HandlerError],
   )
   TerminalWaitForExitCompleted(
     id~ : RequestId,
-    result~ : Result[TerminalWaitForExitResult, HandlerError]
+    result~ : Result[TerminalWaitForExitResult, HandlerError],
   )
   TerminalKillCompleted(
     id~ : RequestId,
-    result~ : Result[TerminalKillResult, HandlerError]
+    result~ : Result[TerminalKillResult, HandlerError],
   )
   TerminalReleaseCompleted(
     id~ : RequestId,
-    result~ : Result[TerminalReleaseResult, HandlerError]
+    result~ : Result[TerminalReleaseResult, HandlerError],
   )
   ElicitationCreateCompleted(
     id~ : RequestId,
-    result~ : Result[ElicitationCreateResult, HandlerError]
+    result~ : Result[ElicitationCreateResult, HandlerError],
   )
   SessionUpdateCompleted(result~ : Result[Unit, HandlerError])
   ElicitationCompleteCompleted(result~ : Result[Unit, HandlerError])
-} derive(Eq, Debug)
+  AuthStatusUpdateCompleted(result~ : Result[Unit, HandlerError])
+}
 
 ///|
 pub extend ClientAdapterCompletion with Eq::{not_equal, equal}
@@ -100,6 +104,7 @@ pub fn client_adapter_invocation_method_name(
     ElicitationCreateInvocation(id=_, params=_) => "elicitation/create"
     SessionUpdateInvocation(params=_) => "session/update"
     ElicitationCompleteInvocation(params=_) => "elicitation/complete"
+    AuthStatusUpdateInvocation(params=_) => "auth/status_update"
   }
 }
 
@@ -165,6 +170,10 @@ pub fn client_adapter_failure_completion(
       ElicitationCompleteCompleted(
         result=Err(Application(message="client handler failed")),
       )
+    AuthStatusUpdateInvocation(params=_) =>
+      AuthStatusUpdateCompleted(
+        result=Err(Application(message="client handler failed")),
+      )
   }
 }
 
@@ -198,5 +207,7 @@ pub fn client_adapter_cancel_completion(
       SessionUpdateCompleted(result=Err(Cancelled))
     ElicitationCompleteInvocation(params=_) =>
       ElicitationCompleteCompleted(result=Err(Cancelled))
+    AuthStatusUpdateInvocation(params=_) =>
+      AuthStatusUpdateCompleted(result=Err(Cancelled))
   }
 }

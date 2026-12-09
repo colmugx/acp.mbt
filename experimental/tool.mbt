@@ -2,6 +2,7 @@
 /// Categories of tools that can be invoked, with the schema's open fallback:
 /// `other` is a defined value, `_`-prefixed kinds are implementation
 /// extensions, and other unknown kinds are future values.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ToolKind {
   ToolKindRead
   ToolKindEdit
@@ -15,7 +16,7 @@ pub(all) enum ExperimentalV2ToolKind {
   ToolKindOther
   ToolKindExtension(tag~ : String)
   ToolKindFuture(raw~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ToolKind with Eq::{not_equal, equal}
@@ -69,6 +70,7 @@ pub fn experimental_v2_encode_tool_kind(value : ExperimentalV2ToolKind) -> Json 
 
 ///|
 /// Execution status of a tool call, with the schema's open fallback.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ToolCallStatus {
   ToolCallStatusPending
   ToolCallStatusInProgress
@@ -77,7 +79,7 @@ pub(all) enum ExperimentalV2ToolCallStatus {
   ToolCallStatusCancelled
   ToolCallStatusExtension(tag~ : String)
   ToolCallStatusFuture(raw~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ToolCallStatus with Eq::{not_equal, equal}
@@ -125,11 +127,12 @@ pub fn experimental_v2_encode_tool_call_status(
 
 ///|
 /// A file location being accessed or modified by a tool.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ToolCallLocation {
   path : String
   line : UInt32?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ToolCallLocation with Eq::{not_equal, equal}
@@ -180,11 +183,12 @@ pub fn experimental_v2_encode_tool_call_location(
 
 ///|
 /// The three known v2 tool-call content payloads.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ToolCallContentKnown {
   ToolCallContentBlock(ExperimentalV2Content)
   ToolCallContentDiff(ExperimentalV2Diff)
   ToolCallContentTerminal(ExperimentalV2Terminal)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ToolCallContentKnown with Eq::{not_equal, equal}
@@ -263,6 +267,7 @@ pub fn experimental_v2_encode_tool_call_content(
 /// `tool_call_id` is required; every other field is a patch tri-state where
 /// omitted keeps the existing value, null clears it, and a value replaces it.
 /// Collection fields replace wholesale (`null` and `[]` both clear).
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ToolCallUpdate {
   tool_call_id : String
   title : ExperimentalV2Patch[String]
@@ -273,7 +278,7 @@ pub(all) struct ExperimentalV2ToolCallUpdate {
   raw_input : ExperimentalV2Patch[Json]
   raw_output : ExperimentalV2Patch[Json]
   meta : ExperimentalV2Patch[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ToolCallUpdate with Eq::{not_equal, equal}
@@ -390,11 +395,12 @@ pub fn experimental_v2_encode_tool_call_update(
 ///|
 /// A streamed item of tool-call content; each chunk appends one content item
 /// to the current content for the matching tool call.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ToolCallContentChunk {
   tool_call_id : String
   content : ExperimentalV2ToolCallContent
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ToolCallContentChunk with Eq::{not_equal, equal}
@@ -437,6 +443,97 @@ pub fn experimental_v2_encode_tool_call_content_chunk(
   let fields : Map[String, Json] = Map([])
   fields["toolCallId"] = Json::string(value.tool_call_id)
   fields["content"] = experimental_v2_encode_tool_call_content(value.content)
+  experimental_v2_put_meta(fields, value.meta)
+  Json::object(fields)
+}
+
+///|
+/// Parameters of `tool_call/cancel`.
+#derive(Eq, Debug)
+pub(all) struct ExperimentalV2CancelToolCallParams {
+  session_id : String
+  tool_call_id : String
+  meta : Json?
+}
+
+///|
+pub extend ExperimentalV2CancelToolCallParams with Eq::{not_equal, equal}
+
+///|
+pub extend ExperimentalV2CancelToolCallParams with @moonbitlang/core/debug.Debug::{
+  to_repr,
+}
+
+///|
+pub fn experimental_v2_decode_cancel_tool_call_params(
+  value : Json,
+  path~ : String = "tool_call/cancel",
+) -> ExperimentalV2CancelToolCallParams raise ExperimentalV2DecodeError {
+  let fields = experimental_v2_require_object(value, path~)
+  experimental_v2_reject_unknown(
+    fields,
+    ["sessionId", "toolCallId", "_meta"],
+    prefix=path,
+  )
+  let session_id = experimental_v2_validate_id(
+    experimental_v2_decode_string(
+      experimental_v2_required(fields, "sessionId", path=path + ".sessionId"),
+      path=path + ".sessionId",
+    ),
+    field_path=path + ".sessionId",
+  )
+  let tool_call_id = experimental_v2_validate_id(
+    experimental_v2_decode_string(
+      experimental_v2_required(fields, "toolCallId", path=path + ".toolCallId"),
+      path=path + ".toolCallId",
+    ),
+    field_path=path + ".toolCallId",
+  )
+  let meta = experimental_v2_nested_meta(fields, path=path + "._meta")
+  { session_id, tool_call_id, meta, }
+}
+
+///|
+pub fn experimental_v2_encode_cancel_tool_call_params(
+  value : ExperimentalV2CancelToolCallParams,
+) -> Json raise ExperimentalV2DecodeError {
+  let fields : Map[String, Json] = Map([])
+  fields["sessionId"] = Json::string(value.session_id)
+  fields["toolCallId"] = Json::string(value.tool_call_id)
+  experimental_v2_put_meta(fields, value.meta)
+  Json::object(fields)
+}
+
+///|
+/// Result of `tool_call/cancel`.
+#derive(Eq, Debug)
+pub(all) struct ExperimentalV2CancelToolCallResult {
+  meta : Json?
+}
+
+///|
+pub extend ExperimentalV2CancelToolCallResult with Eq::{not_equal, equal}
+
+///|
+pub extend ExperimentalV2CancelToolCallResult with @moonbitlang/core/debug.Debug::{
+  to_repr,
+}
+
+///|
+pub fn experimental_v2_decode_cancel_tool_call_result(
+  value : Json,
+  path~ : String = "tool_call/cancel",
+) -> ExperimentalV2CancelToolCallResult raise ExperimentalV2DecodeError {
+  let fields = experimental_v2_require_object(value, path~)
+  experimental_v2_reject_unknown(fields, ["_meta"], prefix=path)
+  { meta: experimental_v2_nested_meta(fields, path=path + "._meta"), }
+}
+
+///|
+pub fn experimental_v2_encode_cancel_tool_call_result(
+  value : ExperimentalV2CancelToolCallResult,
+) -> Json raise ExperimentalV2DecodeError {
+  let fields : Map[String, Json] = Map([])
   experimental_v2_put_meta(fields, value.meta)
   Json::object(fields)
 }

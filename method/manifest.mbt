@@ -1,10 +1,11 @@
 ///|
 /// The endpoint direction of a stable ACP v1 JSON-RPC method.
+#derive(Eq, Debug)
 pub(all) enum AcpV1MethodDirection {
   ClientToAgent
   AgentToClient
   Bidirectional
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AcpV1MethodDirection with Eq::{not_equal, equal}
@@ -14,10 +15,11 @@ pub extend AcpV1MethodDirection with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Whether a stable ACP v1 method expects a response.
+#derive(Eq, Debug)
 pub(all) enum AcpV1MethodKind {
   Request
   Notification
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AcpV1MethodKind with Eq::{not_equal, equal}
@@ -31,11 +33,12 @@ pub extend AcpV1MethodKind with @moonbitlang/core/debug.Debug::{to_repr}
 /// `method_name` is the exact JSON-RPC wire name.  The direction and kind are
 /// protocol facts, not runtime capability decisions; capability gates are
 /// applied by the endpoint layer after method lookup.
+#derive(Eq, Debug)
 pub(all) struct AcpV1Method {
   method_name : String
   direction : AcpV1MethodDirection
   kind : AcpV1MethodKind
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AcpV1Method with Eq::{not_equal, equal}
@@ -55,11 +58,17 @@ pub fn acp_v1_method_manifest() -> Array[AcpV1Method] {
     { method_name: "initialize", direction: ClientToAgent, kind: Request, },
     { method_name: "authenticate", direction: ClientToAgent, kind: Request, },
     { method_name: "logout", direction: ClientToAgent, kind: Request, },
+    { method_name: "auth/status", direction: ClientToAgent, kind: Request, },
     { method_name: "session/new", direction: ClientToAgent, kind: Request, },
     { method_name: "session/load", direction: ClientToAgent, kind: Request, },
     { method_name: "session/resume", direction: ClientToAgent, kind: Request, },
     { method_name: "session/list", direction: ClientToAgent, kind: Request, },
     { method_name: "session/delete", direction: ClientToAgent, kind: Request, },
+    {
+      method_name: "session/set_title",
+      direction: ClientToAgent,
+      kind: Request,
+    },
     { method_name: "session/close", direction: ClientToAgent, kind: Request, },
     {
       method_name: "session/set_mode",
@@ -120,6 +129,11 @@ pub fn acp_v1_method_manifest() -> Array[AcpV1Method] {
     },
     {
       method_name: "elicitation/complete",
+      direction: AgentToClient,
+      kind: Notification,
+    },
+    {
+      method_name: "auth/status_update",
       direction: AgentToClient,
       kind: Notification,
     },

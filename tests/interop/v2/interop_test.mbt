@@ -18,8 +18,10 @@ let interop_v2_fixture_program : @async.Lazy[String] = Lazy(() => {
     "build", "tests/interop/v2/agent-fixture", "--target", "native", "--target-dir",
     "_build/interop-v2",
   ])
-  if code != 0 {
-    abort("v2 interop test: agent fixture build failed with exit code \{code}")
+  if code.exit_code != 0 {
+    abort(
+      "v2 interop test: agent fixture build failed with exit code \{code.exit_code}",
+    )
   }
   "_build/interop-v2/native/debug/build/tests/interop/v2/agent-fixture/agent-fixture.exe"
 })
@@ -31,6 +33,7 @@ let interop_v2_fixture_program : @async.Lazy[String] = Lazy(() => {
 /// typed outbound failures for exactly-once settle proofs.
 struct InteropV2ClientRecordings {
   updates : Array[@experimental.ExperimentalV2UpdateSessionNotification]
+  auth_updates : Array[@experimental.ExperimentalV2AuthStatusUpdateNotification]
   permissions : Array[@experimental.ExperimentalV2RequestPermissionRequest]
   responses : Array[String]
   failures : Array[(@jsonrpc.RequestId, @runtime.RuntimeOutboundFailureKind)]
@@ -38,7 +41,13 @@ struct InteropV2ClientRecordings {
 
 ///|
 fn interop_v2_client_recordings() -> InteropV2ClientRecordings {
-  { updates: [], permissions: [], responses: [], failures: [], }
+  {
+    updates: [],
+    auth_updates: [],
+    permissions: [],
+    responses: [],
+    failures: [],
+  }
 }
 
 ///|
@@ -109,6 +118,10 @@ fn interop_v2_client_endpoint(
         }
       },
     ),
+    auth_status_update=async fn(notification) {
+      @async.pause()
+      recordings.auth_updates.push(notification)
+    },
   )
   @experimental.experimental_v2_client_endpoint_from_spec(spec)
 }
@@ -153,6 +166,7 @@ fn interop_v2_agent_advertisement() -> @experimental.ExperimentalV2InitializeRes
         mcp: MarkerUnsupported,
         delete: MarkerUnsupported,
         additional_directories: MarkerUnsupported,
+        title: MarkerUnsupported,
         fork: MarkerSupported({ meta: None, }),
         meta: None,
       }),
@@ -626,7 +640,7 @@ async fn interop_v2_frame(reader : InteropV2FrameReader) -> String {
     if reader.buffered.length() > 0 {
       return reader.buffered.remove(0)
     }
-    match reader.source.read_some(max_len=4096) {
+    match reader.source.read() {
       None =>
         fail("v2 interop: child stdout reached EOF before the expected frame")
       Some(chunk) => {
@@ -646,7 +660,7 @@ async fn interop_v2_frame(reader : InteropV2FrameReader) -> String {
 /// boundary.
 async fn interop_v2_drain(reader : InteropV2FrameReader) -> Array[String] {
   for ;; {
-    match reader.source.read_some(max_len=4096) {
+    match reader.source.read() {
       None => {
         let _ = @transport.framing_finish(reader.framing)
         return reader.buffered
@@ -776,4 +790,78 @@ async test "v2 agent processes a two-entry batch frame" {
     spawned.child_stdin.close()
     assert_eq(interop_v2_drain(reader), [])
   })
+}
+
+///|
+async test "moonbit v2 client round-trips auth/status, auth/status_update, session/set_title, tool_call/cancel, and terminal/cancel over stdio" {
+  let fixture = interop_v2_fixture_program.wait()
+  let recordings = interop_v2_client_recordings()
+  let endpoint = interop_v2_client_endpoint(recordings)
+  let connections : @aqueue.Queue[@experimental.ExperimentalV2ClientConnection] = Queue(
+    kind=Unbounded,
+  )
+  let child_stdins : @aqueue.Queue[@process.WriteToProcess] = Queue(
+    kind=Unbounded,
+  )
+  @async.with_task_group(group => {
+    let driver = group.spawn(() => {
+      let connection = connections.get()
+      let child_stdin = child_stdins.get()
+      let initialized = connection.initialize(
+        @experimental.experimental_v2_client_initialize_params(
+          info=interop_v2_client_info(),
+          capabilities=endpoint.capabilities(),
+        ),
+      )
+      assert_eq(initialized.protocol_version, 2)
+      let status = connection.auth_status({ meta: None, })
+      assert_eq(status.state, AuthStateUnauthenticated)
+      let _ = connection.auth_login({ method_id: "token", meta: None, })
+      let session = connection.new_session({
+        cwd: "/",
+        additional_directories: None,
+        mcp_servers: None,
+        meta: None,
+      })
+      let titled = connection.set_session_title({
+        session_id: session.session_id,
+        title: "V2 Renamed Session",
+        meta: None,
+      })
+      assert_eq(titled.title, "V2 Renamed Session")
+      let _ = connection.cancel_tool_call({
+        session_id: session.session_id,
+        tool_call_id: "tool-1",
+        meta: None,
+      })
+      let _ = connection.cancel_terminal({
+        session_id: session.session_id,
+        terminal_id: "term-1",
+        meta: None,
+      })
+      child_stdin.close()
+    })
+    @experimental.experimental_v2_client_connect_process(
+      endpoint_factory=channel => {
+        let _ = connections.try_put(
+          @experimental.experimental_v2_client_connection_over_channel(channel~),
+        ) catch {
+          _ => false
+        }
+        endpoint
+      },
+      initial_state=interop_v2_client_state(endpoint),
+      handlers=interop_v2_client_handlers(recordings),
+      command=fixture,
+      args=["full"],
+      spawned=ports => {
+        let _ = child_stdins.try_put(ports.child_stdin) catch { _ => false }
+      },
+      trace=_ => (),
+    )
+    driver.wait()
+  })
+  assert_eq(recordings.failures.length(), 0)
+  assert_eq(recordings.auth_updates.length(), 1)
+  assert_eq(recordings.auth_updates[0].state, AuthStateAuthenticated)
 }

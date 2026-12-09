@@ -315,7 +315,7 @@ test "client capabilities accept upstream unstable plan and auth fields" {
         plan: Value({ meta: Omitted, }),
         auth: Value({ terminal: Value(true), meta: Omitted, }),
         ..
-      }
+      },
     ) else {
     fail("expected plan marker and auth terminal capability")
   }

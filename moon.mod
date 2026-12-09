@@ -16,5 +16,4 @@ description = "Type-safe Agent Client Protocol (ACP) SDK for MoonBit."
 
 import {
   "colmugx/reader@0.4.0",
-  "moonbitlang/async@0.21.0",
 }

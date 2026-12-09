@@ -1,7 +1,7 @@
 ///|
 /// The spawned-agent handle handed back with client-side process ports.  The
 /// `ports` value drives the single connection engine; `child`, `child_stdin`,
-/// and `child_stdout` expose the real `moonbitlang/async` process seams so a
+/// and `child_stdout` expose the real `moonbitlang/core/async` process seams so a
 /// composition root can close the child's stdin (the ACP stdio shutdown
 /// signal), wait for the exit status, or cancel the child without any wrapper
 /// API duplicating the underlying library.
@@ -40,8 +40,8 @@ pub(all) struct RuntimeProcessPorts {
 /// kind `process_spawn_failed`, because the caller's process configuration
 /// was rejected before any I/O seam ever ran.  Every failure is typed and
 /// accompanied by one trace event; nothing degrades silently.
-pub async fn[G] runtime_process_ports(
-  group : @async.TaskGroup[G],
+pub async fn runtime_process_ports(
+  group : @async.TaskGroup,
   handlers~ : RuntimeHandlerPort,
   command~ : String,
   args~ : Array[String] = [],
@@ -79,15 +79,17 @@ pub async fn[G] runtime_process_ports(
       raise ReaderFailed
     }
   }
+  defer child_stdin_end.close()
+  defer child_stdout_end.close()
   let child = @process.spawn(
     group,
     command,
     args,
     extra_env?,
     inherit_env~,
-    stdin=child_stdin_end,
-    stdout=child_stdout_end,
-    stderr=@stdio.stderr,
+    stdin=@process.ProcessInput::Shared(child_stdin_end),
+    stdout=@process.ProcessOutput::Shared(child_stdout_end),
+    stderr=@process.ProcessOutput::Stderr,
     no_wait=true,
   ) catch {
     _ => {
@@ -103,7 +105,17 @@ pub async fn[G] runtime_process_ports(
   }
   {
     ports: {
-      reader: { read: max_len => child_stdout.read_some(max_len~), },
+      reader: {
+        read: max_len => {
+          let buf = FixedArray::make(max_len, b'\x00')
+          let n = child_stdout.read_into(buf.mut_view())
+          if n == 0 {
+            None
+          } else {
+            Some(Bytes::from_array(buf[:n]))
+          }
+        },
+      },
       writer: { write: frame => child_stdin.write(frame), },
       handlers,
       cancel_outbound,

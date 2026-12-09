@@ -15,54 +15,60 @@ pub fn client_protocol_state_new(capabilities~ : @colmugx/acp/protocol.ProtocolN
 pub fn client_protocol_state_ready(capabilities~ : @colmugx/acp/protocol.ProtocolNullable[@colmugx/acp/protocol.ClientCapabilities]) -> ClientProtocolState
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror ClientProtocolError {
   NotReady(method_name~ : String)
   AlreadyReady
   CapabilityDenied(method_name~ : String, capability~ : String)
-} derive(Eq, @debug.Debug)
+}
 pub fn ClientProtocolError::equal(Self, Self) -> Bool
 pub fn ClientProtocolError::not_equal(Self, Self) -> Bool
 pub fn ClientProtocolError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum ClientProtocolCommand {
   DispatchRequest(@message.ClientRequest)
   DispatchNotification(@message.ClientNotification)
   CancelRequest(request_id~ : @jsonrpc.RequestId)
-} derive(Eq, @debug.Debug)
+}
 pub fn ClientProtocolCommand::equal(Self, Self) -> Bool
 pub fn ClientProtocolCommand::not_equal(Self, Self) -> Bool
 pub fn ClientProtocolCommand::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ClientProtocolEvent {
   Ready
   Request(@message.ClientRequest)
   Notification(@message.ClientNotification)
-} derive(Eq, @debug.Debug)
+}
 pub fn ClientProtocolEvent::equal(Self, Self) -> Bool
 pub fn ClientProtocolEvent::not_equal(Self, Self) -> Bool
 pub fn ClientProtocolEvent::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ClientProtocolPhase {
   AwaitingReady
   Ready
-} derive(Eq, @debug.Debug)
+}
 pub fn ClientProtocolPhase::equal(Self, Self) -> Bool
 pub fn ClientProtocolPhase::not_equal(Self, Self) -> Bool
 pub fn ClientProtocolPhase::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ClientProtocolState {
   phase : ClientProtocolPhase
   capabilities : @colmugx/acp/protocol.ProtocolNullable[@colmugx/acp/protocol.ClientCapabilities]
-} derive(Eq, @debug.Debug)
+}
 pub fn ClientProtocolState::equal(Self, Self) -> Bool
 pub fn ClientProtocolState::not_equal(Self, Self) -> Bool
 pub fn ClientProtocolState::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ClientProtocolStep {
   state : ClientProtocolState
   commands : Array[ClientProtocolCommand]
-} derive(Eq, @debug.Debug)
+}
 pub fn ClientProtocolStep::equal(Self, Self) -> Bool
 pub fn ClientProtocolStep::not_equal(Self, Self) -> Bool
 pub fn ClientProtocolStep::to_repr(Self) -> @debug.Repr

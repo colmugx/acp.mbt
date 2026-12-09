@@ -12,7 +12,8 @@ import {
   "colmugx/acp/runtime",
   "colmugx/acp/transport",
   "colmugx/reader",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -24,15 +25,15 @@ pub fn acp_v1_unstable_method_manifest() -> Array[@method.AcpV1Method]
 
 pub fn agent_adapter_state_new(protocol~ : @colmugx/acp/agent/protocol.AgentProtocolState) -> @agent.AgentAdapterState
 
-pub fn agent_auth_capabilities_from_json(Json, path? : String) -> @colmugx/acp/protocol.AgentAuthCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn agent_auth_capabilities_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.AgentAuthCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn agent_auth_capabilities_to_json(@colmugx/acp/protocol.AgentAuthCapabilities) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn agent_auth_capabilities_to_json(@colmugx/acp/protocol.AgentAuthCapabilities) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn agent_auth_service(methods~ : Array[@colmugx/acp/protocol.AuthMethod], authenticate~ : async (@agent.AgentContext, @colmugx/acp/protocol.AuthenticateParams) -> @colmugx/acp/protocol.AuthenticateResult, logout? : async (@agent.AgentContext, @colmugx/acp/protocol.LogoutParams) -> @colmugx/acp/protocol.LogoutResult) -> @agent.AgentAuthService raise @error.AgentCompositionError
+pub fn agent_auth_service(methods~ : Array[@colmugx/acp/protocol.AuthMethod], authenticate~ : async (@agent.AgentContext, @colmugx/acp/protocol.AuthenticateParams) -> @colmugx/acp/protocol.AuthenticateResult, logout? : async (@agent.AgentContext, @colmugx/acp/protocol.LogoutParams) -> @colmugx/acp/protocol.LogoutResult, status? : async (@agent.AgentContext, @colmugx/acp/protocol.AuthStatusParams) -> @colmugx/acp/protocol.AuthStatusResult) -> @agent.AgentAuthService raise @error.AgentCompositionError
 
-pub fn agent_capabilities_from_json(Json, path? : String) -> @colmugx/acp/protocol.AgentCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn agent_capabilities_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.AgentCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn agent_capabilities_to_json(@colmugx/acp/protocol.AgentCapabilities) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn agent_capabilities_to_json(@colmugx/acp/protocol.AgentCapabilities) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
 pub fn agent_context(request_broker~ : async (@colmugx/acp/client/message.ClientRequest) -> Result[@agent.AgentOutboundReply, @agent.AgentContextError], notification_broker~ : async (@colmugx/acp/client/message.ClientNotification) -> Result[Unit, @agent.AgentContextError], client_info? : () -> @colmugx/acp/protocol.ProtocolNullable[@colmugx/acp/protocol.Implementation]) -> @agent.AgentContext
 
@@ -40,17 +41,17 @@ pub fn[C] agent_context_over_channel(channel~ : @connection.RuntimeOutboundChann
 
 pub fn agent_endpoint_from_spec(@agent.AgentSpec) -> @agent.AgentEndpoint
 
-pub fn agent_mcp_capabilities_from_json(Json, path? : String) -> @colmugx/acp/protocol.AgentMcpCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn agent_mcp_capabilities_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.AgentMcpCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn agent_mcp_capabilities_to_json(@colmugx/acp/protocol.AgentMcpCapabilities) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn agent_mcp_capabilities_to_json(@colmugx/acp/protocol.AgentMcpCapabilities) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
 pub fn[Env] agent_program(@reader.Reader[Env, Result[@agent.AgentSpec, @error.AgentCompositionError]]) -> @reader.Reader[Env, Result[@agent.AgentEndpoint, @error.AgentCompositionError]]
 
 pub fn[Env] agent_program_from((Env) -> Result[@agent.AgentSpec, @error.AgentCompositionError]) -> @reader.Reader[Env, Result[@agent.AgentEndpoint, @error.AgentCompositionError]]
 
-pub fn agent_prompt_capabilities_from_json(Json, path? : String) -> @colmugx/acp/protocol.AgentPromptCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn agent_prompt_capabilities_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.AgentPromptCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn agent_prompt_capabilities_to_json(@colmugx/acp/protocol.AgentPromptCapabilities) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn agent_prompt_capabilities_to_json(@colmugx/acp/protocol.AgentPromptCapabilities) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
 pub fn agent_protocol_state_new(config~ : @colmugx/acp/agent/protocol.AgentProtocolConfig) -> @colmugx/acp/agent/protocol.AgentProtocolState
 
@@ -62,65 +63,85 @@ pub async fn agent_serve_stdio(endpoint~ : @agent.AgentEndpoint, context~ : @age
 
 pub async fn agent_serve_stdio_with_outbound(endpoint~ : @agent.AgentEndpoint, context_factory~ : (@connection.RuntimeOutboundChannel[@agent.AgentAdapterCompletion]) -> @agent.AgentContext, initial_state~ : @agent.AgentAdapterState, options? : @runtime.RuntimeOptions, trace? : (@runtime.RuntimeTraceEvent) -> Unit) -> Unit
 
-pub fn agent_session_capabilities_from_json(Json, path? : String) -> @colmugx/acp/protocol.AgentSessionCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn agent_session_capabilities_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.AgentSessionCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn agent_session_capabilities_to_json(@colmugx/acp/protocol.AgentSessionCapabilities) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn agent_session_capabilities_to_json(@colmugx/acp/protocol.AgentSessionCapabilities) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn agent_session_service(new_session~ : async (@agent.AgentContext, @session.NewSessionParams) -> @session.NewSessionResult, prompt~ : async (@agent.AgentContext, @session.PromptParams) -> @session.PromptResult, cancel~ : async (@agent.AgentContext, @session.CancelParams) -> Unit, load? : async (@agent.AgentContext, @session.LoadSessionParams) -> @session.LoadSessionResult, resume_session? : async (@agent.AgentContext, @session.ResumeSessionParams) -> @session.ResumeSessionResult, fork_session? : async (@agent.AgentContext, @session.ForkSessionParams) -> @session.ForkSessionResult, list? : async (@agent.AgentContext, @session.ListSessionsParams) -> @session.ListSessionsResult, delete? : async (@agent.AgentContext, @session.DeleteSessionParams) -> @session.DeleteSessionResult, close? : async (@agent.AgentContext, @session.CloseSessionParams) -> @session.CloseSessionResult, set_mode? : async (@agent.AgentContext, @session.SetSessionModeParams) -> @session.SetSessionModeResult, set_config_option? : async (@agent.AgentContext, @session.SetSessionConfigOptionParams) -> @session.SetSessionConfigOptionResult) -> @agent.AgentSessionService
+pub fn agent_session_service(new_session~ : async (@agent.AgentContext, @session.NewSessionParams) -> @session.NewSessionResult, prompt~ : async (@agent.AgentContext, @session.PromptParams) -> @session.PromptResult, cancel~ : async (@agent.AgentContext, @session.CancelParams) -> Unit, load? : async (@agent.AgentContext, @session.LoadSessionParams) -> @session.LoadSessionResult, resume_session? : async (@agent.AgentContext, @session.ResumeSessionParams) -> @session.ResumeSessionResult, fork_session? : async (@agent.AgentContext, @session.ForkSessionParams) -> @session.ForkSessionResult, list? : async (@agent.AgentContext, @session.ListSessionsParams) -> @session.ListSessionsResult, delete? : async (@agent.AgentContext, @session.DeleteSessionParams) -> @session.DeleteSessionResult, set_title? : async (@agent.AgentContext, @session.SetSessionTitleParams) -> @session.SetSessionTitleResult, close? : async (@agent.AgentContext, @session.CloseSessionParams) -> @session.CloseSessionResult, set_mode? : async (@agent.AgentContext, @session.SetSessionModeParams) -> @session.SetSessionModeResult, set_config_option? : async (@agent.AgentContext, @session.SetSessionConfigOptionParams) -> @session.SetSessionConfigOptionResult) -> @agent.AgentSessionService
 
 pub fn agent_spec(info~ : @colmugx/acp/protocol.Implementation, sessions~ : @agent.AgentSessionService, support~ : @agent.AgentSupport, auth? : @agent.AgentAuthService) -> Result[@agent.AgentSpec, @error.AgentCompositionError]
 
 pub fn agent_support(prompt_image? : Bool, prompt_audio? : Bool, prompt_embedded_context? : Bool, mcp_http? : Bool, mcp_sse? : Bool, additional_directories? : Bool) -> @agent.AgentSupport
 
-pub fn annotations_from_json(Json, path? : String) -> @colmugx/acp/protocol.Annotations raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn annotations_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.Annotations raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn annotations_to_json(@colmugx/acp/protocol.Annotations) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn annotations_to_json(@colmugx/acp/protocol.Annotations) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn audio_content_from_json(Json, path? : String) -> @colmugx/acp/protocol.AudioContent raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn audio_content_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.AudioContent raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn audio_content_to_json(@colmugx/acp/protocol.AudioContent) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn audio_content_to_json(@colmugx/acp/protocol.AudioContent) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn auth_method_from_json(Json, path? : String) -> @colmugx/acp/protocol.AuthMethod raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn auth_account_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.AuthAccount raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn auth_method_to_json(@colmugx/acp/protocol.AuthMethod) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn auth_account_to_json(@colmugx/acp/protocol.AuthAccount) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn authenticate_params_from_json(Json, path? : String) -> @colmugx/acp/protocol.AuthenticateParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn auth_method_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.AuthMethod raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn authenticate_params_to_json(@colmugx/acp/protocol.AuthenticateParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn auth_method_to_json(@colmugx/acp/protocol.AuthMethod) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn authenticate_result_from_json(Json, path? : String) -> @colmugx/acp/protocol.AuthenticateResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn auth_state_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.AuthState raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn authenticate_result_to_json(@colmugx/acp/protocol.AuthenticateResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn auth_state_to_json(@colmugx/acp/protocol.AuthState) -> @json.Json
 
-pub fn available_command_input_from_json(Json, path? : String) -> @colmugx/acp/protocol.AvailableCommandInput raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn auth_status_params_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.AuthStatusParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn available_command_input_to_json(@colmugx/acp/protocol.AvailableCommandInput) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn auth_status_params_to_json(@colmugx/acp/protocol.AuthStatusParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn available_commands_update_from_json(Json, path? : String) -> @colmugx/acp/protocol.AvailableCommandsUpdate raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn auth_status_result_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.AuthStatusResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn available_commands_update_to_json(@colmugx/acp/protocol.AvailableCommandsUpdate) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn auth_status_result_to_json(@colmugx/acp/protocol.AuthStatusResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn blob_resource_contents_from_json(Json, path? : String) -> @colmugx/acp/protocol.BlobResourceContents raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn auth_status_update_params_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.AuthStatusUpdateParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn blob_resource_contents_to_json(@colmugx/acp/protocol.BlobResourceContents) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn auth_status_update_params_to_json(@colmugx/acp/protocol.AuthStatusUpdateParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn cancel_params_from_json(Json, path? : String) -> @session.CancelParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn authenticate_params_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.AuthenticateParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn cancel_params_to_json(@session.CancelParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn authenticate_params_to_json(@colmugx/acp/protocol.AuthenticateParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn capability_marker_from_json(Json, path? : String) -> @colmugx/acp/protocol.CapabilityMarker raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn authenticate_result_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.AuthenticateResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn capability_marker_to_json(@colmugx/acp/protocol.CapabilityMarker) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn authenticate_result_to_json(@colmugx/acp/protocol.AuthenticateResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
+
+pub fn available_command_input_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.AvailableCommandInput raise @colmugx/acp/protocol.ProtocolDecodeError
+
+pub fn available_command_input_to_json(@colmugx/acp/protocol.AvailableCommandInput) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
+
+pub fn available_commands_update_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.AvailableCommandsUpdate raise @colmugx/acp/protocol.ProtocolDecodeError
+
+pub fn available_commands_update_to_json(@colmugx/acp/protocol.AvailableCommandsUpdate) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
+
+pub fn blob_resource_contents_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.BlobResourceContents raise @colmugx/acp/protocol.ProtocolDecodeError
+
+pub fn blob_resource_contents_to_json(@colmugx/acp/protocol.BlobResourceContents) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
+
+pub fn cancel_params_from_json(@json.Json, path? : String) -> @session.CancelParams raise @colmugx/acp/protocol.ProtocolDecodeError
+
+pub fn cancel_params_to_json(@session.CancelParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
+
+pub fn capability_marker_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.CapabilityMarker raise @colmugx/acp/protocol.ProtocolDecodeError
+
+pub fn capability_marker_to_json(@colmugx/acp/protocol.CapabilityMarker) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
 pub fn client_adapter_state_new(protocol~ : @colmugx/acp/client/protocol.ClientProtocolState) -> @client.ClientAdapterState
 
-pub fn client_capabilities_from_json(Json, path? : String) -> @colmugx/acp/protocol.ClientCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn client_capabilities_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ClientCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn client_capabilities_to_json(@colmugx/acp/protocol.ClientCapabilities) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn client_capabilities_to_json(@colmugx/acp/protocol.ClientCapabilities) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn client_config_option_capabilities_from_json(Json, path? : String) -> @colmugx/acp/protocol.ClientConfigOptionCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn client_config_option_capabilities_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ClientConfigOptionCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn client_config_option_capabilities_to_json(@colmugx/acp/protocol.ClientConfigOptionCapabilities) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn client_config_option_capabilities_to_json(@colmugx/acp/protocol.ClientConfigOptionCapabilities) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
 pub async fn client_connect_process(endpoint_factory~ : (@connection.RuntimeOutboundChannel[@client.ClientAdapterCompletion]) -> @client.ClientEndpoint, initial_state~ : @client.ClientAdapterState, handlers~ : @runtime.RuntimeHandlerPort, command~ : String, args? : Array[String], extra_env? : Map[String, String], inherit_env? : Bool, spawned? : (@runtime.RuntimeProcessPorts) -> Unit, options? : @runtime.RuntimeOptions, trace? : (@runtime.RuntimeTraceEvent) -> Unit) -> Unit
 
@@ -128,15 +149,15 @@ pub fn client_connection(request_broker~ : async (@colmugx/acp/agent/message.Age
 
 pub fn[C] client_connection_over_channel(channel~ : @connection.RuntimeOutboundChannel[C]) -> @client.ClientConnection
 
-pub fn client_elicitation_capabilities_from_json(Json, path? : String) -> @colmugx/acp/protocol.ClientElicitationCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn client_elicitation_capabilities_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ClientElicitationCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn client_elicitation_capabilities_to_json(@colmugx/acp/protocol.ClientElicitationCapabilities) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn client_elicitation_capabilities_to_json(@colmugx/acp/protocol.ClientElicitationCapabilities) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
 pub fn client_elicitation_service(form? : async (@colmugx/acp/protocol.ElicitationFormParams) -> @colmugx/acp/protocol.ElicitationCreateResult, url? : async (@colmugx/acp/protocol.ElicitationUrlParams) -> @colmugx/acp/protocol.ElicitationCreateResult, complete? : async (@colmugx/acp/protocol.ElicitationCompleteParams) -> Unit) -> @client.ClientElicitationService raise @error.ClientCompositionError
 
-pub fn client_file_system_capabilities_from_json(Json, path? : String) -> @colmugx/acp/protocol.ClientFileSystemCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn client_file_system_capabilities_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ClientFileSystemCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn client_file_system_capabilities_to_json(@colmugx/acp/protocol.ClientFileSystemCapabilities) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn client_file_system_capabilities_to_json(@colmugx/acp/protocol.ClientFileSystemCapabilities) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
 pub fn client_file_system_service(read? : async (@colmugx/acp/protocol.ReadTextFileParams) -> @colmugx/acp/protocol.ReadTextFileResult, write? : async (@colmugx/acp/protocol.WriteTextFileParams) -> @colmugx/acp/protocol.WriteTextFileResult) -> @client.ClientFileSystemService raise @error.ClientCompositionError
 
@@ -152,223 +173,223 @@ pub fn client_runtime_owner_port(endpoint~ : @client.ClientEndpoint, initial_sta
 
 pub async fn client_runtime_run(endpoint~ : @client.ClientEndpoint, initial_state~ : @client.ClientAdapterState, ports~ : @runtime.RuntimePorts, options~ : @runtime.RuntimeOptions) -> Unit
 
-pub fn client_session_capabilities_from_json(Json, path? : String) -> @colmugx/acp/protocol.ClientSessionCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn client_session_capabilities_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ClientSessionCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn client_session_capabilities_to_json(@colmugx/acp/protocol.ClientSessionCapabilities) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn client_session_capabilities_to_json(@colmugx/acp/protocol.ClientSessionCapabilities) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
 pub fn client_session_service(session_update~ : async (@session.SessionUpdateParams) -> Unit, request_permission~ : async (@colmugx/acp/protocol.RequestPermissionRequest) -> @colmugx/acp/protocol.RequestPermissionResponse) -> @client.ClientSessionService
 
-pub fn client_spec(info~ : @colmugx/acp/protocol.Implementation, session~ : @client.ClientSessionService, file_system? : @client.ClientFileSystemService, terminal? : @client.ClientTerminalService, elicitation? : @client.ClientElicitationService) -> Result[@client.ClientSpec, @error.ClientCompositionError]
+pub fn client_spec(info~ : @colmugx/acp/protocol.Implementation, session~ : @client.ClientSessionService, file_system? : @client.ClientFileSystemService, terminal? : @client.ClientTerminalService, elicitation? : @client.ClientElicitationService, auth_status_update? : async (@colmugx/acp/protocol.AuthStatusUpdateParams) -> Unit) -> Result[@client.ClientSpec, @error.ClientCompositionError]
 
 pub fn client_terminal_service(create~ : async (@colmugx/acp/protocol.TerminalCreateParams) -> @colmugx/acp/protocol.TerminalCreateResult, output~ : async (@colmugx/acp/protocol.TerminalOutputParams) -> @colmugx/acp/protocol.TerminalOutputResult, wait_for_exit~ : async (@colmugx/acp/protocol.TerminalWaitForExitParams) -> @colmugx/acp/protocol.TerminalWaitForExitResult, kill~ : async (@colmugx/acp/protocol.TerminalKillParams) -> @colmugx/acp/protocol.TerminalKillResult, release~ : async (@colmugx/acp/protocol.TerminalReleaseParams) -> @colmugx/acp/protocol.TerminalReleaseResult) -> @client.ClientTerminalService
 
-pub fn close_session_params_from_json(Json, path? : String) -> @session.CloseSessionParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn close_session_params_from_json(@json.Json, path? : String) -> @session.CloseSessionParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn close_session_params_to_json(@session.CloseSessionParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn close_session_params_to_json(@session.CloseSessionParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn close_session_result_from_json(Json, path? : String) -> @session.CloseSessionResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn close_session_result_from_json(@json.Json, path? : String) -> @session.CloseSessionResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn close_session_result_to_json(@session.CloseSessionResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn close_session_result_to_json(@session.CloseSessionResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn config_option_update_from_json(Json, path? : String) -> @colmugx/acp/protocol.ConfigOptionUpdate raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn config_option_update_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ConfigOptionUpdate raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn config_option_update_to_json(@colmugx/acp/protocol.ConfigOptionUpdate) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn config_option_update_to_json(@colmugx/acp/protocol.ConfigOptionUpdate) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
 pub async fn[S, I, C, E] connection_runtime_run_owner(@runtime.RuntimePorts, @runtime.RuntimeOptions, @connection.RuntimeOwnerPort[S, I, C, E]) -> Unit
 
 pub async fn[S, I, C, E] connection_runtime_run_owner_with_outbound(@runtime.RuntimePorts, @runtime.RuntimeOptions, (@connection.RuntimeOutboundChannel[C]) -> @connection.RuntimeOwnerPort[S, I, C, E]) -> Unit
 
-pub fn content_block_from_json(Json, path? : String) -> @colmugx/acp/protocol.ContentBlock raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn content_block_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ContentBlock raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn content_block_to_json(@colmugx/acp/protocol.ContentBlock) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn content_block_to_json(@colmugx/acp/protocol.ContentBlock) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn content_chunk_from_json(Json, path? : String) -> @colmugx/acp/protocol.ContentChunk raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn content_chunk_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ContentChunk raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn content_chunk_to_json(@colmugx/acp/protocol.ContentChunk) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn content_chunk_to_json(@colmugx/acp/protocol.ContentChunk) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn content_from_json(Json, path? : String) -> @colmugx/acp/protocol.Content raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn content_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.Content raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn content_to_json(@colmugx/acp/protocol.Content) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn content_to_json(@colmugx/acp/protocol.Content) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn cost_from_json(Json, path? : String) -> @colmugx/acp/protocol.Cost raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn cost_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.Cost raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn cost_to_json(@colmugx/acp/protocol.Cost) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn cost_to_json(@colmugx/acp/protocol.Cost) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn current_mode_update_from_json(Json, path? : String) -> @colmugx/acp/protocol.CurrentModeUpdate raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn current_mode_update_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.CurrentModeUpdate raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn current_mode_update_to_json(@colmugx/acp/protocol.CurrentModeUpdate) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn current_mode_update_to_json(@colmugx/acp/protocol.CurrentModeUpdate) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn decode_agent_notification(String, Json?) -> @colmugx/acp/agent/message.AgentNotification raise @colmugx/acp/agent/message.AgentMessageError
+pub fn decode_agent_notification(String, @json.Json?) -> @colmugx/acp/agent/message.AgentNotification raise @colmugx/acp/agent/message.AgentMessageError
 
-pub fn decode_agent_request(String, Json?) -> @colmugx/acp/agent/message.AgentRequest raise @colmugx/acp/agent/message.AgentMessageError
+pub fn decode_agent_request(String, @json.Json?) -> @colmugx/acp/agent/message.AgentRequest raise @colmugx/acp/agent/message.AgentMessageError
 
-pub fn decode_client_notification(String, Json?) -> @colmugx/acp/client/message.ClientNotification raise @colmugx/acp/client/message.ClientMessageError
+pub fn decode_client_notification(String, @json.Json?) -> @colmugx/acp/client/message.ClientNotification raise @colmugx/acp/client/message.ClientMessageError
 
-pub fn decode_client_request(String, Json?) -> @colmugx/acp/client/message.ClientRequest raise @colmugx/acp/client/message.ClientMessageError
+pub fn decode_client_request(String, @json.Json?) -> @colmugx/acp/client/message.ClientRequest raise @colmugx/acp/client/message.ClientMessageError
 
-pub fn delete_session_params_from_json(Json, path? : String) -> @session.DeleteSessionParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn delete_session_params_from_json(@json.Json, path? : String) -> @session.DeleteSessionParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn delete_session_params_to_json(@session.DeleteSessionParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn delete_session_params_to_json(@session.DeleteSessionParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn delete_session_result_from_json(Json, path? : String) -> @session.DeleteSessionResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn delete_session_result_from_json(@json.Json, path? : String) -> @session.DeleteSessionResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn delete_session_result_to_json(@session.DeleteSessionResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn delete_session_result_to_json(@session.DeleteSessionResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn diff_from_json(Json, path? : String) -> @colmugx/acp/protocol.Diff raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn diff_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.Diff raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn diff_to_json(@colmugx/acp/protocol.Diff) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn diff_to_json(@colmugx/acp/protocol.Diff) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn elicitation_complete_params_from_json(Json, path? : String) -> @colmugx/acp/protocol.ElicitationCompleteParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn elicitation_complete_params_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ElicitationCompleteParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn elicitation_complete_params_to_json(@colmugx/acp/protocol.ElicitationCompleteParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn elicitation_complete_params_to_json(@colmugx/acp/protocol.ElicitationCompleteParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn elicitation_create_params_from_json(Json, path? : String) -> @colmugx/acp/protocol.ElicitationCreateParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn elicitation_create_params_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ElicitationCreateParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn elicitation_create_params_to_json(@colmugx/acp/protocol.ElicitationCreateParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn elicitation_create_params_to_json(@colmugx/acp/protocol.ElicitationCreateParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn elicitation_create_result_from_json(Json, path? : String) -> @colmugx/acp/protocol.ElicitationCreateResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn elicitation_create_result_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ElicitationCreateResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn elicitation_create_result_to_json(@colmugx/acp/protocol.ElicitationCreateResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn elicitation_create_result_to_json(@colmugx/acp/protocol.ElicitationCreateResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn embedded_resource_from_json(Json, path? : String) -> @colmugx/acp/protocol.EmbeddedResource raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn embedded_resource_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.EmbeddedResource raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn embedded_resource_resource_from_json(Json, path? : String) -> @colmugx/acp/protocol.EmbeddedResourceResource raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn embedded_resource_resource_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.EmbeddedResourceResource raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn embedded_resource_resource_to_json(@colmugx/acp/protocol.EmbeddedResourceResource) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn embedded_resource_resource_to_json(@colmugx/acp/protocol.EmbeddedResourceResource) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn embedded_resource_to_json(@colmugx/acp/protocol.EmbeddedResource) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn embedded_resource_to_json(@colmugx/acp/protocol.EmbeddedResource) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn fork_session_params_from_json(Json, path? : String) -> @session.ForkSessionParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn fork_session_params_from_json(@json.Json, path? : String) -> @session.ForkSessionParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn fork_session_params_to_json(@session.ForkSessionParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn fork_session_params_to_json(@session.ForkSessionParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn fork_session_result_from_json(Json, path? : String) -> @session.ForkSessionResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn fork_session_result_from_json(@json.Json, path? : String) -> @session.ForkSessionResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn fork_session_result_to_json(@session.ForkSessionResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn fork_session_result_to_json(@session.ForkSessionResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
 pub fn framing_feed(@transport.FramingState, Bytes) -> @transport.FramingStep raise @transport.FramingError
 
 pub fn framing_finish(@transport.FramingState) -> @transport.FramingStep raise @transport.FramingError
 
-pub fn framing_state(max_frame_bytes~ : Int) -> @transport.FramingState raise @transport.FramingError
+pub fn framing_state(max_frame_bytes~ : Int32) -> @transport.FramingState raise @transport.FramingError
 
-pub fn image_content_from_json(Json, path? : String) -> @colmugx/acp/protocol.ImageContent raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn image_content_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ImageContent raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn image_content_to_json(@colmugx/acp/protocol.ImageContent) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn image_content_to_json(@colmugx/acp/protocol.ImageContent) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn implementation_from_json(Json, path? : String) -> @colmugx/acp/protocol.Implementation raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn implementation_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.Implementation raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn implementation_to_json(@colmugx/acp/protocol.Implementation) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn implementation_to_json(@colmugx/acp/protocol.Implementation) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn initialize_params_from_json(Json, path? : String) -> @colmugx/acp/protocol.InitializeParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn initialize_params_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.InitializeParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn initialize_params_to_json(@colmugx/acp/protocol.InitializeParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn initialize_params_to_json(@colmugx/acp/protocol.InitializeParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn initialize_result_from_json(Json, path? : String) -> @colmugx/acp/protocol.InitializeResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn initialize_result_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.InitializeResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn initialize_result_to_json(@colmugx/acp/protocol.InitializeResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn initialize_result_to_json(@colmugx/acp/protocol.InitializeResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
 pub fn jsonrpc_decode(String) -> @jsonrpc.JsonRpcMessage raise @jsonrpc.JsonRpcCodecError
 
 pub fn jsonrpc_decode_int64(Double, String?, path~ : String) -> Int64 raise @jsonrpc.JsonRpcCodecError
 
-pub fn jsonrpc_decode_json(Json) -> @jsonrpc.JsonRpcMessage raise @jsonrpc.JsonRpcCodecError
+pub fn jsonrpc_decode_json(@json.Json) -> @jsonrpc.JsonRpcMessage raise @jsonrpc.JsonRpcCodecError
 
 pub fn jsonrpc_encode(@jsonrpc.JsonRpcMessage) -> String raise @jsonrpc.JsonRpcCodecError
 
-pub fn jsonrpc_to_json(@jsonrpc.JsonRpcMessage) -> Json raise @jsonrpc.JsonRpcCodecError
+pub fn jsonrpc_to_json(@jsonrpc.JsonRpcMessage) -> @json.Json raise @jsonrpc.JsonRpcCodecError
 
-pub fn list_sessions_params_from_json(Json, path? : String) -> @session.ListSessionsParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn list_sessions_params_from_json(@json.Json, path? : String) -> @session.ListSessionsParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn list_sessions_params_to_json(@session.ListSessionsParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn list_sessions_params_to_json(@session.ListSessionsParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn list_sessions_result_from_json(Json, path? : String) -> @session.ListSessionsResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn list_sessions_result_from_json(@json.Json, path? : String) -> @session.ListSessionsResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn list_sessions_result_to_json(@session.ListSessionsResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn list_sessions_result_to_json(@session.ListSessionsResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn load_session_params_from_json(Json, path? : String) -> @session.LoadSessionParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn load_session_params_from_json(@json.Json, path? : String) -> @session.LoadSessionParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn load_session_params_to_json(@session.LoadSessionParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn load_session_params_to_json(@session.LoadSessionParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn load_session_result_from_json(Json, path? : String) -> @session.LoadSessionResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn load_session_result_from_json(@json.Json, path? : String) -> @session.LoadSessionResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn load_session_result_to_json(@session.LoadSessionResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn load_session_result_to_json(@session.LoadSessionResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn logout_params_from_json(Json, path? : String) -> @colmugx/acp/protocol.LogoutParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn logout_params_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.LogoutParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn logout_params_to_json(@colmugx/acp/protocol.LogoutParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn logout_params_to_json(@colmugx/acp/protocol.LogoutParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn logout_result_from_json(Json, path? : String) -> @colmugx/acp/protocol.LogoutResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn logout_result_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.LogoutResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn logout_result_to_json(@colmugx/acp/protocol.LogoutResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn logout_result_to_json(@colmugx/acp/protocol.LogoutResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn mcp_server_from_json(Json, path? : String) -> @colmugx/acp/protocol.McpServer raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn mcp_server_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.McpServer raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn mcp_server_to_json(@colmugx/acp/protocol.McpServer) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn mcp_server_to_json(@colmugx/acp/protocol.McpServer) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn new_session_params_from_json(Json, path? : String) -> @session.NewSessionParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn new_session_params_from_json(@json.Json, path? : String) -> @session.NewSessionParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn new_session_params_to_json(@session.NewSessionParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn new_session_params_to_json(@session.NewSessionParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn new_session_result_from_json(Json, path? : String) -> @session.NewSessionResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn new_session_result_from_json(@json.Json, path? : String) -> @session.NewSessionResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn new_session_result_to_json(@session.NewSessionResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn new_session_result_to_json(@session.NewSessionResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn permission_option_from_json(Json, path? : String) -> @colmugx/acp/protocol.PermissionOption raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn permission_option_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.PermissionOption raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn permission_option_to_json(@colmugx/acp/protocol.PermissionOption) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn permission_option_to_json(@colmugx/acp/protocol.PermissionOption) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn plan_entry_from_json(Json, path? : String) -> @colmugx/acp/protocol.PlanEntry raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn plan_entry_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.PlanEntry raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn plan_entry_to_json(@colmugx/acp/protocol.PlanEntry) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn plan_entry_to_json(@colmugx/acp/protocol.PlanEntry) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn plan_from_json(Json, path? : String) -> @colmugx/acp/protocol.Plan raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn plan_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.Plan raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn plan_to_json(@colmugx/acp/protocol.Plan) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn plan_to_json(@colmugx/acp/protocol.Plan) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn prompt_params_from_json(Json, path? : String) -> @session.PromptParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn prompt_params_from_json(@json.Json, path? : String) -> @session.PromptParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn prompt_params_to_json(@session.PromptParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn prompt_params_to_json(@session.PromptParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn prompt_result_from_json(Json, path? : String) -> @session.PromptResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn prompt_result_from_json(@json.Json, path? : String) -> @session.PromptResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn prompt_result_to_json(@session.PromptResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn prompt_result_to_json(@session.PromptResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn read_text_file_params_from_json(Json, path? : String) -> @colmugx/acp/protocol.ReadTextFileParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn read_text_file_params_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ReadTextFileParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn read_text_file_params_to_json(@colmugx/acp/protocol.ReadTextFileParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn read_text_file_params_to_json(@colmugx/acp/protocol.ReadTextFileParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn read_text_file_result_from_json(Json, path? : String) -> @colmugx/acp/protocol.ReadTextFileResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn read_text_file_result_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ReadTextFileResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn read_text_file_result_to_json(@colmugx/acp/protocol.ReadTextFileResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn read_text_file_result_to_json(@colmugx/acp/protocol.ReadTextFileResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn request_permission_outcome_from_json(Json, path? : String) -> @colmugx/acp/protocol.RequestPermissionOutcome raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn request_permission_outcome_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.RequestPermissionOutcome raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn request_permission_outcome_to_json(@colmugx/acp/protocol.RequestPermissionOutcome) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn request_permission_outcome_to_json(@colmugx/acp/protocol.RequestPermissionOutcome) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn request_permission_request_from_json(Json, path? : String) -> @colmugx/acp/protocol.RequestPermissionRequest raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn request_permission_request_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.RequestPermissionRequest raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn request_permission_request_to_json(@colmugx/acp/protocol.RequestPermissionRequest) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn request_permission_request_to_json(@colmugx/acp/protocol.RequestPermissionRequest) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn request_permission_response_from_json(Json, path? : String) -> @colmugx/acp/protocol.RequestPermissionResponse raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn request_permission_response_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.RequestPermissionResponse raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn request_permission_response_to_json(@colmugx/acp/protocol.RequestPermissionResponse) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn request_permission_response_to_json(@colmugx/acp/protocol.RequestPermissionResponse) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn resource_link_from_json(Json, path? : String) -> @colmugx/acp/protocol.ResourceLink raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn resource_link_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ResourceLink raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn resource_link_to_json(@colmugx/acp/protocol.ResourceLink) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn resource_link_to_json(@colmugx/acp/protocol.ResourceLink) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn resume_session_params_from_json(Json, path? : String) -> @session.ResumeSessionParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn resume_session_params_from_json(@json.Json, path? : String) -> @session.ResumeSessionParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn resume_session_params_to_json(@session.ResumeSessionParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn resume_session_params_to_json(@session.ResumeSessionParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn resume_session_result_from_json(Json, path? : String) -> @session.ResumeSessionResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn resume_session_result_from_json(@json.Json, path? : String) -> @session.ResumeSessionResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn resume_session_result_to_json(@session.ResumeSessionResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn resume_session_result_to_json(@session.ResumeSessionResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
 pub fn runtime_default_options() -> @runtime.RuntimeOptions
 
-pub async fn[G] runtime_process_ports(@async.TaskGroup[G], handlers~ : @runtime.RuntimeHandlerPort, command~ : String, args? : Array[String], extra_env? : Map[String, String], inherit_env? : Bool, cancel_outbound? : (async (@jsonrpc.RequestId) -> Unit)?, trace? : (@runtime.RuntimeTraceEvent) -> Unit) -> @runtime.RuntimeProcessPorts raise @runtime.RuntimeError
+pub async fn runtime_process_ports(@async.TaskGroup, handlers~ : @runtime.RuntimeHandlerPort, command~ : String, args? : Array[String], extra_env? : Map[String, String], inherit_env? : Bool, cancel_outbound? : (async (@jsonrpc.RequestId) -> Unit)?, trace? : (@runtime.RuntimeTraceEvent) -> Unit) -> @runtime.RuntimeProcessPorts raise @runtime.RuntimeError
 
 pub fn runtime_request_id_text(@jsonrpc.RequestId) -> String
 
@@ -380,155 +401,163 @@ pub fn runtime_trace_event(String, String, String, String, String) -> @runtime.R
 
 pub fn runtime_validate_options(@runtime.RuntimeOptions) -> Unit raise @runtime.RuntimeError
 
-pub fn selected_permission_outcome_from_json(Json, path? : String) -> @colmugx/acp/protocol.SelectedPermissionOutcome raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn selected_permission_outcome_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.SelectedPermissionOutcome raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn selected_permission_outcome_to_json(@colmugx/acp/protocol.SelectedPermissionOutcome) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn selected_permission_outcome_to_json(@colmugx/acp/protocol.SelectedPermissionOutcome) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_config_option_category_from_json(Json, path? : String) -> @colmugx/acp/protocol.SessionConfigOptionCategory raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_config_option_category_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.SessionConfigOptionCategory raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_config_option_category_to_json(@colmugx/acp/protocol.SessionConfigOptionCategory) -> Json
+pub fn session_config_option_category_to_json(@colmugx/acp/protocol.SessionConfigOptionCategory) -> @json.Json
 
-pub fn session_config_option_from_json(Json, path? : String) -> @colmugx/acp/protocol.SessionConfigOption raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_config_option_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.SessionConfigOption raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_config_option_to_json(@colmugx/acp/protocol.SessionConfigOption) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_config_option_to_json(@colmugx/acp/protocol.SessionConfigOption) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_config_select_group_from_json(Json, path? : String) -> @colmugx/acp/protocol.SessionConfigSelectGroup raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_config_select_group_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.SessionConfigSelectGroup raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_config_select_group_to_json(@colmugx/acp/protocol.SessionConfigSelectGroup) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_config_select_group_to_json(@colmugx/acp/protocol.SessionConfigSelectGroup) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_config_select_option_from_json(Json, path? : String) -> @colmugx/acp/protocol.SessionConfigSelectOption raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_config_select_option_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.SessionConfigSelectOption raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_config_select_option_to_json(@colmugx/acp/protocol.SessionConfigSelectOption) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_config_select_option_to_json(@colmugx/acp/protocol.SessionConfigSelectOption) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_config_select_options_from_json(Json, path? : String) -> @colmugx/acp/protocol.SessionConfigSelectOptions raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_config_select_options_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.SessionConfigSelectOptions raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_config_select_options_to_json(@colmugx/acp/protocol.SessionConfigSelectOptions) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_config_select_options_to_json(@colmugx/acp/protocol.SessionConfigSelectOptions) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_info_from_json(Json, path? : String) -> @colmugx/acp/protocol.SessionInfo raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_info_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.SessionInfo raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_info_to_json(@colmugx/acp/protocol.SessionInfo) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_info_to_json(@colmugx/acp/protocol.SessionInfo) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_info_update_from_json(Json, path? : String) -> @colmugx/acp/protocol.SessionInfoUpdate raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_info_update_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.SessionInfoUpdate raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_info_update_to_json(@colmugx/acp/protocol.SessionInfoUpdate) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_info_update_to_json(@colmugx/acp/protocol.SessionInfoUpdate) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_mode_from_json(Json, path? : String) -> @session.SessionMode raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_mode_from_json(@json.Json, path? : String) -> @session.SessionMode raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_mode_state_from_json(Json, path? : String) -> @session.SessionModeState raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_mode_state_from_json(@json.Json, path? : String) -> @session.SessionModeState raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_mode_state_to_json(@session.SessionModeState) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_mode_state_to_json(@session.SessionModeState) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_mode_to_json(@session.SessionMode) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_mode_to_json(@session.SessionMode) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
 pub fn session_update_fold(known_modes~ : Array[String]) -> @colmugx/acp/protocol.SessionUpdateFold
 
-pub fn session_update_from_json(Json, path? : String) -> @colmugx/acp/protocol.SessionUpdate raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_update_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.SessionUpdate raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_update_params_from_json(Json, path? : String) -> @session.SessionUpdateParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_update_params_from_json(@json.Json, path? : String) -> @session.SessionUpdateParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_update_params_to_json(@session.SessionUpdateParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_update_params_to_json(@session.SessionUpdateParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn session_update_to_json(@colmugx/acp/protocol.SessionUpdate) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn session_update_to_json(@colmugx/acp/protocol.SessionUpdate) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn set_session_config_option_params_from_json(Json, path? : String) -> @session.SetSessionConfigOptionParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn set_session_config_option_params_from_json(@json.Json, path? : String) -> @session.SetSessionConfigOptionParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn set_session_config_option_params_to_json(@session.SetSessionConfigOptionParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn set_session_config_option_params_to_json(@session.SetSessionConfigOptionParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn set_session_config_option_result_from_json(Json, path? : String) -> @session.SetSessionConfigOptionResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn set_session_config_option_result_from_json(@json.Json, path? : String) -> @session.SetSessionConfigOptionResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn set_session_config_option_result_to_json(@session.SetSessionConfigOptionResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn set_session_config_option_result_to_json(@session.SetSessionConfigOptionResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn set_session_mode_params_from_json(Json, path? : String) -> @session.SetSessionModeParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn set_session_mode_params_from_json(@json.Json, path? : String) -> @session.SetSessionModeParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn set_session_mode_params_to_json(@session.SetSessionModeParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn set_session_mode_params_to_json(@session.SetSessionModeParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn set_session_mode_result_from_json(Json, path? : String) -> @session.SetSessionModeResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn set_session_mode_result_from_json(@json.Json, path? : String) -> @session.SetSessionModeResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn set_session_mode_result_to_json(@session.SetSessionModeResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn set_session_mode_result_to_json(@session.SetSessionModeResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_create_params_from_json(Json, path? : String) -> @colmugx/acp/protocol.TerminalCreateParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn set_session_title_params_from_json(@json.Json, path? : String) -> @session.SetSessionTitleParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_create_params_to_json(@colmugx/acp/protocol.TerminalCreateParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn set_session_title_params_to_json(@session.SetSessionTitleParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_create_result_from_json(Json, path? : String) -> @colmugx/acp/protocol.TerminalCreateResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn set_session_title_result_from_json(@json.Json, path? : String) -> @session.SetSessionTitleResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_create_result_to_json(@colmugx/acp/protocol.TerminalCreateResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn set_session_title_result_to_json(@session.SetSessionTitleResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_from_json(Json, path? : String) -> @colmugx/acp/protocol.Terminal raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_create_params_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.TerminalCreateParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_kill_params_from_json(Json, path? : String) -> @colmugx/acp/protocol.TerminalKillParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_create_params_to_json(@colmugx/acp/protocol.TerminalCreateParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_kill_params_to_json(@colmugx/acp/protocol.TerminalKillParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_create_result_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.TerminalCreateResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_kill_result_from_json(Json, path? : String) -> @colmugx/acp/protocol.TerminalKillResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_create_result_to_json(@colmugx/acp/protocol.TerminalCreateResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_kill_result_to_json(@colmugx/acp/protocol.TerminalKillResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.Terminal raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_output_params_from_json(Json, path? : String) -> @colmugx/acp/protocol.TerminalOutputParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_kill_params_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.TerminalKillParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_output_params_to_json(@colmugx/acp/protocol.TerminalOutputParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_kill_params_to_json(@colmugx/acp/protocol.TerminalKillParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_output_result_from_json(Json, path? : String) -> @colmugx/acp/protocol.TerminalOutputResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_kill_result_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.TerminalKillResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_output_result_to_json(@colmugx/acp/protocol.TerminalOutputResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_kill_result_to_json(@colmugx/acp/protocol.TerminalKillResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_release_params_from_json(Json, path? : String) -> @colmugx/acp/protocol.TerminalReleaseParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_output_params_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.TerminalOutputParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_release_params_to_json(@colmugx/acp/protocol.TerminalReleaseParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_output_params_to_json(@colmugx/acp/protocol.TerminalOutputParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_release_result_from_json(Json, path? : String) -> @colmugx/acp/protocol.TerminalReleaseResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_output_result_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.TerminalOutputResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_release_result_to_json(@colmugx/acp/protocol.TerminalReleaseResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_output_result_to_json(@colmugx/acp/protocol.TerminalOutputResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_to_json(@colmugx/acp/protocol.Terminal) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_release_params_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.TerminalReleaseParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_wait_for_exit_params_from_json(Json, path? : String) -> @colmugx/acp/protocol.TerminalWaitForExitParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_release_params_to_json(@colmugx/acp/protocol.TerminalReleaseParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_wait_for_exit_params_to_json(@colmugx/acp/protocol.TerminalWaitForExitParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_release_result_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.TerminalReleaseResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_wait_for_exit_result_from_json(Json, path? : String) -> @colmugx/acp/protocol.TerminalWaitForExitResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_release_result_to_json(@colmugx/acp/protocol.TerminalReleaseResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn terminal_wait_for_exit_result_to_json(@colmugx/acp/protocol.TerminalWaitForExitResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_to_json(@colmugx/acp/protocol.Terminal) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn text_content_from_json(Json, path? : String) -> @colmugx/acp/protocol.TextContent raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_wait_for_exit_params_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.TerminalWaitForExitParams raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn text_content_to_json(@colmugx/acp/protocol.TextContent) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_wait_for_exit_params_to_json(@colmugx/acp/protocol.TerminalWaitForExitParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn text_resource_contents_from_json(Json, path? : String) -> @colmugx/acp/protocol.TextResourceContents raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_wait_for_exit_result_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.TerminalWaitForExitResult raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn text_resource_contents_to_json(@colmugx/acp/protocol.TextResourceContents) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn terminal_wait_for_exit_result_to_json(@colmugx/acp/protocol.TerminalWaitForExitResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn tool_call_content_from_json(Json, path? : String) -> @colmugx/acp/protocol.ToolCallContent raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn text_content_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.TextContent raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn tool_call_content_to_json(@colmugx/acp/protocol.ToolCallContent) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn text_content_to_json(@colmugx/acp/protocol.TextContent) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn tool_call_from_json(Json, path? : String) -> @colmugx/acp/protocol.ToolCall raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn text_resource_contents_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.TextResourceContents raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn tool_call_location_from_json(Json, path? : String) -> @colmugx/acp/protocol.ToolCallLocation raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn text_resource_contents_to_json(@colmugx/acp/protocol.TextResourceContents) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn tool_call_location_to_json(@colmugx/acp/protocol.ToolCallLocation) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn tool_call_content_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ToolCallContent raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn tool_call_to_json(@colmugx/acp/protocol.ToolCall) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn tool_call_content_to_json(@colmugx/acp/protocol.ToolCallContent) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn tool_call_update_from_json(Json, path? : String) -> @colmugx/acp/protocol.ToolCallUpdate raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn tool_call_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ToolCall raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn tool_call_update_to_json(@colmugx/acp/protocol.ToolCallUpdate) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn tool_call_location_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ToolCallLocation raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn unstructured_command_input_from_json(Json, path? : String) -> @colmugx/acp/protocol.UnstructuredCommandInput raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn tool_call_location_to_json(@colmugx/acp/protocol.ToolCallLocation) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn unstructured_command_input_to_json(@colmugx/acp/protocol.UnstructuredCommandInput) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn tool_call_to_json(@colmugx/acp/protocol.ToolCall) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn usage_update_from_json(Json, path? : String) -> @colmugx/acp/protocol.UsageUpdate raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn tool_call_update_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.ToolCallUpdate raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn usage_update_to_json(@colmugx/acp/protocol.UsageUpdate) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn tool_call_update_to_json(@colmugx/acp/protocol.ToolCallUpdate) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn write_text_file_params_from_json(Json, path? : String) -> @colmugx/acp/protocol.WriteTextFileParams raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn unstructured_command_input_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.UnstructuredCommandInput raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn write_text_file_params_to_json(@colmugx/acp/protocol.WriteTextFileParams) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn unstructured_command_input_to_json(@colmugx/acp/protocol.UnstructuredCommandInput) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn write_text_file_result_from_json(Json, path? : String) -> @colmugx/acp/protocol.WriteTextFileResult raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn usage_update_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.UsageUpdate raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn write_text_file_result_to_json(@colmugx/acp/protocol.WriteTextFileResult) -> Json raise @colmugx/acp/protocol.ProtocolDecodeError
+pub fn usage_update_to_json(@colmugx/acp/protocol.UsageUpdate) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
+
+pub fn write_text_file_params_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.WriteTextFileParams raise @colmugx/acp/protocol.ProtocolDecodeError
+
+pub fn write_text_file_params_to_json(@colmugx/acp/protocol.WriteTextFileParams) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
+
+pub fn write_text_file_result_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.WriteTextFileResult raise @colmugx/acp/protocol.ProtocolDecodeError
+
+pub fn write_text_file_result_to_json(@colmugx/acp/protocol.WriteTextFileResult) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
 // Errors
 
@@ -546,6 +575,8 @@ pub using @agent {type AgentAdapterState}
 pub using @colmugx/acp/protocol {type AgentAuthCapabilities}
 
 pub using @agent {type AgentAuthService}
+
+pub type AgentAuthStatusHandler = async (@agent.AgentContext, @colmugx/acp/protocol.AuthStatusParams) -> @colmugx/acp/protocol.AuthStatusResult
 
 pub type AgentAuthenticateHandler = async (@agent.AgentContext, @colmugx/acp/protocol.AuthenticateParams) -> @colmugx/acp/protocol.AuthenticateResult
 
@@ -609,6 +640,8 @@ pub type AgentSetConfigOptionHandler = async (@agent.AgentContext, @session.SetS
 
 pub type AgentSetModeHandler = async (@agent.AgentContext, @session.SetSessionModeParams) -> @session.SetSessionModeResult
 
+pub type AgentSetSessionTitleHandler = async (@agent.AgentContext, @session.SetSessionTitleParams) -> @session.SetSessionTitleResult
+
 pub using @agent {type AgentSpec}
 
 pub using @agent {type AgentSupport}
@@ -617,7 +650,17 @@ pub using @colmugx/acp/protocol {type Annotations}
 
 pub using @colmugx/acp/protocol {type AudioContent}
 
+pub using @colmugx/acp/protocol {type AuthAccount}
+
 pub using @colmugx/acp/protocol {type AuthMethod}
+
+pub using @colmugx/acp/protocol {type AuthState}
+
+pub using @colmugx/acp/protocol {type AuthStatusParams}
+
+pub using @colmugx/acp/protocol {type AuthStatusResult}
+
+pub using @colmugx/acp/protocol {type AuthStatusUpdateParams}
 
 pub using @colmugx/acp/protocol {type AuthenticateParams}
 
@@ -638,6 +681,8 @@ pub using @colmugx/acp/protocol {type CapabilityMarker}
 pub using @client {type ClientAdapterState}
 
 pub using @colmugx/acp/protocol {type ClientAuthCapabilities}
+
+pub type ClientAuthStatusUpdateHandler = async (@colmugx/acp/protocol.AuthStatusUpdateParams) -> Unit
 
 pub using @colmugx/acp/protocol {type ClientCapabilities}
 
@@ -956,6 +1001,10 @@ pub using @session {type SetSessionConfigOptionResult}
 pub using @session {type SetSessionModeParams}
 
 pub using @session {type SetSessionModeResult}
+
+pub using @session {type SetSessionTitleParams}
+
+pub using @session {type SetSessionTitleResult}
 
 pub using @session {type StopReason}
 

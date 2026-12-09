@@ -1,11 +1,12 @@
 ///|
 /// JSON-RPC request id as constrained by the v2 schema: `null`, a signed
 /// 64-bit integer, or a string.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2RequestId {
   RequestIdNull
   RequestIdNumber(Int64)
   RequestIdStr(String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2RequestId with Eq::{not_equal, equal}
@@ -44,12 +45,13 @@ pub fn experimental_v2_encode_request_id(
 ///|
 /// A titled enum option shared by single-select `oneOf` lists and titled
 /// multi-select `anyOf` lists; `value` is the schema's `const` key.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2EnumOption {
   value : String
   title : String
   description : String?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2EnumOption with Eq::{not_equal, equal}
@@ -105,13 +107,14 @@ pub fn experimental_v2_encode_enum_option(
 ///|
 /// String format annotation of a string property; the schema keeps the set
 /// open without an extension split, so any unknown format is preserved.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2StringFormat {
   FormatEmail
   FormatUri
   FormatDate
   FormatDateTime
   FormatOther(String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2StringFormat with Eq::{not_equal, equal}
@@ -151,6 +154,7 @@ pub fn experimental_v2_encode_string_format(
 
 ///|
 /// String (or single-select enum) form field definition.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2StringProperty {
   title : String?
   description : String?
@@ -162,7 +166,7 @@ pub(all) struct ExperimentalV2StringProperty {
   enum_values : Array[String]?
   one_of : Array[ExperimentalV2EnumOption]?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2StringProperty with Eq::{not_equal, equal}
@@ -305,6 +309,7 @@ pub fn experimental_v2_encode_string_property(
 
 ///|
 /// Number (floating-point) form field definition.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2NumberProperty {
   title : String?
   description : String?
@@ -312,7 +317,7 @@ pub(all) struct ExperimentalV2NumberProperty {
   maximum : Double?
   default : Double?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2NumberProperty with Eq::{not_equal, equal}
@@ -393,6 +398,7 @@ pub fn experimental_v2_encode_number_property(
 
 ///|
 /// Integer form field definition; bounds and defaults are exact int64s.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2IntegerProperty {
   title : String?
   description : String?
@@ -400,7 +406,7 @@ pub(all) struct ExperimentalV2IntegerProperty {
   maximum : Int64?
   default : Int64?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2IntegerProperty with Eq::{not_equal, equal}
@@ -481,12 +487,13 @@ pub fn experimental_v2_encode_integer_property(
 
 ///|
 /// Boolean form field definition.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2BooleanProperty {
   title : String?
   description : String?
   default : Bool?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2BooleanProperty with Eq::{not_equal, equal}
@@ -550,6 +557,7 @@ pub fn experimental_v2_encode_boolean_property(
 ///|
 /// Multi-select (array) form field definition; `items` names the allowed
 /// selections and is required.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2MultiSelectProperty {
   title : String?
   description : String?
@@ -558,7 +566,7 @@ pub(all) struct ExperimentalV2MultiSelectProperty {
   items : ExperimentalV2MultiSelectItems
   default : Array[String]?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2MultiSelectProperty with Eq::{not_equal, equal}
@@ -651,10 +659,11 @@ pub fn experimental_v2_encode_multi_select_property(
 
 ///|
 /// Untitled multi-select items: a non-empty list of allowed plain strings.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2StringMultiSelectItems {
   enum_values : Array[String]
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2StringMultiSelectItems with Eq::{not_equal, equal}
@@ -667,10 +676,11 @@ pub extend ExperimentalV2StringMultiSelectItems with @moonbitlang/core/debug.Deb
 ///|
 /// Titled multi-select items: a non-empty list of titled options, carried
 /// under the `anyOf` key with no `type` discriminator.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2TitledMultiSelectItems {
   any_of : Array[ExperimentalV2EnumOption]
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2TitledMultiSelectItems with Eq::{not_equal, equal}
@@ -685,12 +695,13 @@ pub extend ExperimentalV2TitledMultiSelectItems with @moonbitlang/core/debug.Deb
 /// `anyOf` items are decoded; any other typed items stay as raw payloads,
 /// with `_`-prefixed types as extensions and other unknown types as future
 /// values.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2MultiSelectItems {
   MultiSelectItemsString(ExperimentalV2StringMultiSelectItems)
   MultiSelectItemsTitled(ExperimentalV2TitledMultiSelectItems)
   MultiSelectItemsExtension(tag~ : String, raw~ : Json)
   MultiSelectItemsFuture(tag~ : String, raw~ : Json)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2MultiSelectItems with Eq::{not_equal, equal}
@@ -795,13 +806,14 @@ pub fn experimental_v2_encode_multi_select_items(
 ///|
 /// Known elicitation form field definitions; the `type` discriminator is an
 /// open union so unknown field kinds stay as raw payloads.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ElicitationPropertyKnown {
   PropertyString(ExperimentalV2StringProperty)
   PropertyNumber(ExperimentalV2NumberProperty)
   PropertyInteger(ExperimentalV2IntegerProperty)
   PropertyBoolean(ExperimentalV2BooleanProperty)
   PropertyMultiSelect(ExperimentalV2MultiSelectProperty)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ElicitationPropertyKnown with Eq::{not_equal, equal}
@@ -897,13 +909,14 @@ pub fn experimental_v2_encode_elicitation_property(
 /// The object schema of a form elicitation: property definitions keyed by
 /// name plus the list of required property names.  The wire `type` is the
 /// constant `"object"` and is always re-encoded explicitly.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ElicitationSchema {
   title : String?
   properties : Map[String, ExperimentalV2ElicitationProperty]
   required : Array[String]?
   description : String?
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ElicitationSchema with Eq::{not_equal, equal}
@@ -998,10 +1011,11 @@ pub fn experimental_v2_encode_elicitation_schema(
 ///|
 /// Session scope: the elicitation is tied to a session, optionally to one
 /// tool call inside it.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ElicitationSessionScope {
   session_id : String
   tool_call_id : String?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ElicitationSessionScope with Eq::{not_equal, equal}
@@ -1014,9 +1028,10 @@ pub extend ExperimentalV2ElicitationSessionScope with @moonbitlang/core/debug.De
 ///|
 /// Request scope: the elicitation is tied to one JSON-RPC request outside
 /// any session.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ElicitationRequestScope {
   request_id : ExperimentalV2RequestId
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ElicitationRequestScope with Eq::{not_equal, equal}
@@ -1029,10 +1044,11 @@ pub extend ExperimentalV2ElicitationRequestScope with @moonbitlang/core/debug.De
 ///|
 /// The scope an elicitation is tied to; discriminated by which scope key the
 /// payload carries, so carrying both is a typed failure.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ElicitationScope {
   ScopeSession(ExperimentalV2ElicitationSessionScope)
   ScopeRequest(ExperimentalV2ElicitationRequestScope)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ElicitationScope with Eq::{not_equal, equal}
@@ -1112,10 +1128,11 @@ fn experimental_v2_put_elicitation_scope(
 
 ///|
 /// Form mode: the client renders a form described by `requested_schema`.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ElicitationFormMode {
   requested_schema : ExperimentalV2ElicitationSchema
   scope : ExperimentalV2ElicitationScope
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ElicitationFormMode with Eq::{not_equal, equal}
@@ -1128,11 +1145,12 @@ pub extend ExperimentalV2ElicitationFormMode with @moonbitlang/core/debug.Debug:
 ///|
 /// URL mode: the client directs the user to `url` and later receives the
 /// matching `elicitation/complete` notification.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ElicitationUrlMode {
   elicitation_id : String
   url : String
   scope : ExperimentalV2ElicitationScope
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ElicitationUrlMode with Eq::{not_equal, equal}
@@ -1144,10 +1162,11 @@ pub extend ExperimentalV2ElicitationUrlMode with @moonbitlang/core/debug.Debug::
 
 ///|
 /// The known `mode` payloads of an `elicitation/create` request.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ElicitationKnownMode {
   ElicitationForm(ExperimentalV2ElicitationFormMode)
   ElicitationUrl(ExperimentalV2ElicitationUrlMode)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ElicitationKnownMode with Eq::{not_equal, equal}
@@ -1162,11 +1181,12 @@ pub extend ExperimentalV2ElicitationKnownMode with @moonbitlang/core/debug.Debug
 /// `mode`-discriminated payload.  The discriminator is an open union, so
 /// custom or future modes keep their whole raw request object for
 /// byte-faithful replay.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ElicitationCreateRequestKnown {
   message : String
   mode : ExperimentalV2ElicitationKnownMode
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ElicitationCreateRequestKnown with Eq::{
@@ -1307,13 +1327,14 @@ pub fn experimental_v2_encode_elicitation_create_request(
 
 ///|
 /// One accepted value of an elicitation response `content` object.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ElicitationContentValue {
   ContentString(String)
   ContentInteger(Int64)
   ContentNumber(Double)
   ContentBoolean(Bool)
   ContentStringArray(Array[String])
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ElicitationContentValue with Eq::{not_equal, equal}
@@ -1387,9 +1408,10 @@ pub fn experimental_v2_encode_elicitation_content_value(
 
 ///|
 /// `action: "accept"` payload: the user-provided content object, when any.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ElicitationAcceptAction {
   content : Map[String, ExperimentalV2ElicitationContentValue]?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ElicitationAcceptAction with Eq::{not_equal, equal}
@@ -1402,11 +1424,12 @@ pub extend ExperimentalV2ElicitationAcceptAction with @moonbitlang/core/debug.De
 ///|
 /// The known `action` payloads of an `elicitation/create` result.  Decline
 /// and cancel carry no fields of their own.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ElicitationAction {
   ActionAccept(ExperimentalV2ElicitationAcceptAction)
   ActionDecline
   ActionCancel
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ElicitationAction with Eq::{not_equal, equal}
@@ -1420,10 +1443,11 @@ pub extend ExperimentalV2ElicitationAction with @moonbitlang/core/debug.Debug::{
 /// Result of `elicitation/create`: an `action`-discriminated payload.  The
 /// discriminator is an open union, so custom or future actions keep their
 /// whole raw result object for byte-faithful replay.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ElicitationCreateResponseKnown {
   action : ExperimentalV2ElicitationAction
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ElicitationCreateResponseKnown with Eq::{
@@ -1556,10 +1580,11 @@ pub fn experimental_v2_encode_elicitation_create_response(
 ///|
 /// Parameters of the `elicitation/complete` notification: the URL-mode
 /// elicitation that finished.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2CompleteElicitationNotification {
   elicitation_id : String
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2CompleteElicitationNotification with Eq::{

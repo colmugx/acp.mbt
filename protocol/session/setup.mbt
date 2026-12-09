@@ -2,12 +2,13 @@
 
 ///|
 /// Parameters for `session/new`.
+#derive(Eq, Debug)
 pub(all) struct NewSessionParams {
   cwd : String
   additional_directories : ProtocolNullable[Array[String]]
   mcp_servers : Array[McpServer]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend NewSessionParams with Eq::{not_equal, equal}
@@ -17,12 +18,13 @@ pub extend NewSessionParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Result of `session/new`.
+#derive(Eq, Debug)
 pub(all) struct NewSessionResult {
   session_id : SessionId
   modes : ProtocolNullable[SessionModeState]
   config_options : ProtocolNullable[Array[SessionConfigOption]]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend NewSessionResult with Eq::{not_equal, equal}
@@ -32,13 +34,14 @@ pub extend NewSessionResult with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Parameters for `session/load`.
+#derive(Eq, Debug)
 pub(all) struct LoadSessionParams {
   mcp_servers : Array[McpServer]
   cwd : String
   additional_directories : ProtocolNullable[Array[String]]
   session_id : SessionId
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend LoadSessionParams with Eq::{not_equal, equal}
@@ -51,11 +54,12 @@ pub extend LoadSessionParams with @moonbitlang/core/debug.Debug::{to_repr}
 ///
 /// The runtime must replay the restored history after this result is accepted.
 /// The codec deliberately carries no storage or replay state.
+#derive(Eq, Debug)
 pub(all) struct LoadSessionResult {
   modes : ProtocolNullable[SessionModeState]
   config_options : ProtocolNullable[Array[SessionConfigOption]]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend LoadSessionResult with Eq::{not_equal, equal}
@@ -65,13 +69,14 @@ pub extend LoadSessionResult with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Parameters for `session/resume`.
+#derive(Eq, Debug)
 pub(all) struct ResumeSessionParams {
   session_id : SessionId
   cwd : String
   additional_directories : ProtocolNullable[Array[String]]
   mcp_servers : ProtocolNullable[Array[McpServer]]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ResumeSessionParams with Eq::{not_equal, equal}
@@ -84,11 +89,12 @@ pub extend ResumeSessionParams with @moonbitlang/core/debug.Debug::{to_repr}
 ///
 /// Unlike `LoadSessionResult`, accepting this result must not replay history.
 /// The distinction is represented by the wire type and not by hidden state.
+#derive(Eq, Debug)
 pub(all) struct ResumeSessionResult {
   modes : ProtocolNullable[SessionModeState]
   config_options : ProtocolNullable[Array[SessionConfigOption]]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ResumeSessionResult with Eq::{not_equal, equal}
@@ -100,13 +106,14 @@ pub extend ResumeSessionResult with @moonbitlang/core/debug.Debug::{to_repr}
 /// Parameters for `session/fork`.
 ///
 /// Upstream unstable (RFD session-fork, Draft).
+#derive(Eq, Debug)
 pub(all) struct ForkSessionParams {
   cwd : String
   session_id : SessionId
   additional_directories : ProtocolNullable[Array[String]]
   mcp_servers : ProtocolNullable[Array[McpServer]]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ForkSessionParams with Eq::{not_equal, equal}
@@ -119,12 +126,13 @@ pub extend ForkSessionParams with @moonbitlang/core/debug.Debug::{to_repr}
 /// session id addresses the fork.
 ///
 /// Upstream unstable (RFD session-fork, Draft).
+#derive(Eq, Debug)
 pub(all) struct ForkSessionResult {
   session_id : SessionId
   modes : ProtocolNullable[SessionModeState]
   config_options : ProtocolNullable[Array[SessionConfigOption]]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ForkSessionResult with Eq::{not_equal, equal}

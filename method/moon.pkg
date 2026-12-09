@@ -6,8 +6,17 @@ import {
   "colmugx/acp/protocol",
   "colmugx/acp/agent/message" @agent_message,
   "colmugx/acp/client/message" @client_message,
-  "moonbitlang/async",
-  "moonbitlang/async/fs",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/json",
 } for "test"
 
 supported_targets = "native"
+
+options(
+  "allow-experimental-packages": [
+    "moonbitlang/core/async",
+    "moonbitlang/core/async/fs",
+    "moonbitlang/core/json",
+  ],
+)

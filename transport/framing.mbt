@@ -4,6 +4,7 @@
 /// Framing deliberately does not parse JSON.  Every non-empty line is emitted
 /// as a UTF-8 frame so that transport noise cannot be silently discarded; the
 /// JSON-RPC codec remains the next, explicit validation step.
+#derive(Eq, Debug)
 pub(all) suberror FramingError {
   InvalidMaxFrameSize
   Closed
@@ -11,7 +12,7 @@ pub(all) suberror FramingError {
   InvalidUtf8
   FrameTooLarge(limit~ : Int32, actual~ : Int32)
   UnexpectedEof
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend FramingError with Eq::{not_equal, equal}
@@ -21,11 +22,12 @@ pub extend FramingError with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Immutable state for a newline-delimited decoder.
+#derive(Eq, Debug)
 pub(all) struct FramingState {
   pending : Bytes
   max_frame_bytes : Int32
   closed : Bool
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend FramingState with Eq::{not_equal, equal}
@@ -35,10 +37,11 @@ pub extend FramingState with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Frames emitted by one feed operation and the state for the next operation.
+#derive(Eq, Debug)
 pub(all) struct FramingStep {
   state : FramingState
   frames : Array[String]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend FramingStep with Eq::{not_equal, equal}

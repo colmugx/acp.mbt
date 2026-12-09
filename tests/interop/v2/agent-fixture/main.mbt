@@ -60,7 +60,10 @@ fn interop_v2_fixture_mode() -> String {
 }
 
 ///|
-fn interop_v2_fixture_capabilities() -> @v2.ExperimentalV2AgentCapabilities {
+fn interop_v2_fixture_capabilities(
+  mode : String,
+) -> @v2.ExperimentalV2AgentCapabilities {
+  let is_full = mode == "full"
   {
     session: MarkerSupported({
       prompt: MarkerSupported({
@@ -72,10 +75,19 @@ fn interop_v2_fixture_capabilities() -> @v2.ExperimentalV2AgentCapabilities {
       mcp: MarkerUnsupported,
       delete: MarkerUnsupported,
       additional_directories: MarkerUnsupported,
+      title: if is_full {
+        MarkerSupported({ meta: None, })
+      } else {
+        MarkerUnsupported
+      },
       fork: MarkerSupported({ meta: None, }),
       meta: None,
     }),
-    auth: MarkerUnsupported,
+    auth: if is_full {
+      MarkerSupported({ status: MarkerSupported({ meta: None, }), meta: None, })
+    } else {
+      MarkerUnsupported
+    },
     meta: None,
   }
 }
@@ -84,6 +96,7 @@ fn interop_v2_fixture_capabilities() -> @v2.ExperimentalV2AgentCapabilities {
 fn interop_v2_fixture_endpoint(
   mode : String,
 ) -> @v2.ExperimentalV2AgentEndpoint {
+  let is_full = mode == "full"
   let spec = try! @v2.experimental_v2_agent_spec(
     info={
       name: "v2-interop-fixture-agent",
@@ -91,7 +104,7 @@ fn interop_v2_fixture_endpoint(
       version: "fixture",
       meta: None,
     },
-    capabilities=interop_v2_fixture_capabilities(),
+    capabilities=interop_v2_fixture_capabilities(mode),
     sessions=@v2.experimental_v2_agent_session_service(
       new_session=interop_v2_fixture_new_session,
       list=interop_v2_fixture_list_sessions,
@@ -99,8 +112,46 @@ fn interop_v2_fixture_endpoint(
       close=interop_v2_fixture_close_session,
       prompt=interop_v2_fixture_prompt(mode),
       set_config_option=interop_v2_fixture_set_config_option,
+      set_title=if is_full { Some(interop_v2_fixture_set_title) } else { None },
       fork_session=Some(interop_v2_fixture_fork_session),
+      cancel_tool_call=if is_full {
+        Some(interop_v2_fixture_cancel_tool_call)
+      } else {
+        None
+      },
+      cancel_terminal=if is_full {
+        Some(interop_v2_fixture_cancel_terminal)
+      } else {
+        None
+      },
     ),
+    auth_methods=if is_full {
+      Some([
+        Known({
+          method_id: "token",
+          name: "Token",
+          description: None,
+          meta: None,
+        }),
+      ])
+    } else {
+      None
+    },
+    auth=if is_full {
+      Some(
+        @v2.experimental_v2_agent_auth_service(
+          login=interop_v2_fixture_login,
+          logout=interop_v2_fixture_logout,
+        ),
+      )
+    } else {
+      None
+    },
+    auth_status=if is_full {
+      Some(interop_v2_fixture_auth_status)
+    } else {
+      None
+    },
   )
   @v2.experimental_v2_agent_endpoint_from_spec(spec)
 }
@@ -369,4 +420,73 @@ fn interop_v2_fixture_permission_request() -> @v2.ExperimentalV2RequestPermissio
     ],
     meta: None,
   }
+}
+
+///|
+async fn interop_v2_fixture_set_title(
+  _context : @v2.ExperimentalV2AgentContext,
+  params : @v2.ExperimentalV2SetSessionTitleParams,
+) -> @v2.ExperimentalV2SetSessionTitleResult {
+  @async.pause()
+  { title: params.title, meta: None, }
+}
+
+///|
+async fn interop_v2_fixture_cancel_tool_call(
+  _context : @v2.ExperimentalV2AgentContext,
+  _params : @v2.ExperimentalV2CancelToolCallParams,
+) -> @v2.ExperimentalV2CancelToolCallResult {
+  @async.pause()
+  { meta: None, }
+}
+
+///|
+async fn interop_v2_fixture_cancel_terminal(
+  _context : @v2.ExperimentalV2AgentContext,
+  _params : @v2.ExperimentalV2CancelTerminalParams,
+) -> @v2.ExperimentalV2CancelTerminalResult {
+  @async.pause()
+  { meta: None, }
+}
+
+///|
+async fn interop_v2_fixture_login(
+  context : @v2.ExperimentalV2AgentContext,
+  _params : @v2.ExperimentalV2LoginParams,
+) -> @v2.ExperimentalV2LoginResult {
+  @async.pause()
+  context.auth_status_update({
+    state: AuthStateAuthenticated,
+    accounts: Some([
+      {
+        label: "v2-fixture@example.com",
+        description: None,
+        active: Some(true),
+        name: Some("Fixture"),
+        email: Some("v2-fixture@example.com"),
+        organization: None,
+        meta: None,
+      },
+    ]),
+    meta: None,
+  })
+  { meta: None, }
+}
+
+///|
+async fn interop_v2_fixture_logout(
+  _context : @v2.ExperimentalV2AgentContext,
+  _params : @v2.ExperimentalV2LogoutParams,
+) -> @v2.ExperimentalV2LogoutResult {
+  @async.pause()
+  { meta: None, }
+}
+
+///|
+async fn interop_v2_fixture_auth_status(
+  _context : @v2.ExperimentalV2AgentContext,
+  _params : @v2.ExperimentalV2AuthStatusParams,
+) -> @v2.ExperimentalV2AuthStatusResult {
+  @async.pause()
+  { state: AuthStateUnauthenticated, accounts: None, meta: None, }
 }

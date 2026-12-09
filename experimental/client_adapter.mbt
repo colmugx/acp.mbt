@@ -4,10 +4,11 @@
 /// `CloseConnection` is deliberately absent: it exists only on the Client
 /// state machine's failed-initialize path, which never originates from an
 /// inbound Agent message.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ClientAdapterCommand {
   CancelRequest(request_id~ : ExperimentalV2RequestId)
   TraceError(method_name~ : String, error~ : @jsonrpc.JsonRpcError)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientAdapterCommand with Eq::{not_equal, equal}
@@ -20,10 +21,11 @@ pub extend ExperimentalV2ClientAdapterCommand with @moonbitlang/core/debug.Debug
 ///|
 /// Typed adapter output.  Responses are wire values the owner loop
 /// serializes; commands are interpreted by the runtime.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ClientAdapterOutput {
   Response(@jsonrpc.JsonRpcResponse)
   Command(ExperimentalV2ClientAdapterCommand)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientAdapterOutput with Eq::{not_equal, equal}
@@ -36,9 +38,10 @@ pub extend ExperimentalV2ClientAdapterOutput with @moonbitlang/core/debug.Debug:
 ///|
 /// State owned by the connection owner loop.  Handler tasks receive this
 /// value only through an admission result; they never mutate it.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ClientAdapterState {
   protocol : ExperimentalV2ClientState
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientAdapterState with Eq::{not_equal, equal}
@@ -64,10 +67,11 @@ pub fn ExperimentalV2ClientAdapterState::protocol(
 
 ///|
 /// One explicit state transition produced by admission or completion.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ClientAdapterStep {
   state : ExperimentalV2ClientAdapterState
   outputs : Array[ExperimentalV2ClientAdapterOutput]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientAdapterStep with Eq::{not_equal, equal}
@@ -84,19 +88,20 @@ pub(all) enum ExperimentalV2ClientAdmission {
   Immediate(ExperimentalV2ClientAdapterStep)
   Invoke(
     state~ : ExperimentalV2ClientAdapterState,
-    invocation~ : ExperimentalV2ClientInvocation
+    invocation~ : ExperimentalV2ClientInvocation,
   )
 }
 
 ///|
 /// Fail-fast adapter failures: an invalid composition boundary or a
 /// completion that no longer belongs to the admitted operation.
+#derive(Eq, Debug)
 pub(all) suberror ExperimentalV2ClientAdapterError {
   EndpointMismatch(reason~ : String)
   UnexpectedMessage(kind~ : String)
   LateCompletion(request_id~ : @jsonrpc.RequestId)
   CompletionMismatch(method_name~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientAdapterError with Eq::{not_equal, equal}
@@ -109,10 +114,11 @@ pub extend ExperimentalV2ClientAdapterError with @moonbitlang/core/debug.Debug::
 ///|
 /// Failures raised while decoding one inbound v2 Client message into the
 /// typed request/notification set.
+#derive(Eq, Debug)
 pub(all) suberror ExperimentalV2ClientMessageError {
   UnknownMethod(method_name~ : String)
   InvalidParams(method_name~ : String, cause~ : ExperimentalV2DecodeError)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientMessageError with Eq::{not_equal, equal}
@@ -378,6 +384,12 @@ fn experimental_v2_client_decode_notification(
           experimental_v2_decode_complete_elicitation_notification(value)
         }),
       )
+    "auth/status_update" =>
+      AuthStatusUpdate(
+        experimental_v2_client_decode_with(method_name, value, value => {
+          experimental_v2_decode_auth_status_update_notification(value)
+        }),
+      )
     "$/cancel_request" =>
       CancelRequest(
         experimental_v2_client_decode_with(method_name, value, value => {
@@ -475,6 +487,19 @@ fn experimental_v2_client_admit_notification(
           Invoke(
             state={ protocol: step.state, },
             invocation=ElicitationCompleteInvocation(params~),
+          )
+      }
+    AuthStatusUpdate(params) =>
+      match
+        experimental_v2_client_adapter_reduce_notification(state, notification) {
+        Err(error) =>
+          Immediate(
+            experimental_v2_client_trace(state, "auth/status_update", error),
+          )
+        Ok(step) =>
+          Invoke(
+            state={ protocol: step.state, },
+            invocation=AuthStatusUpdateInvocation(params~),
           )
       }
     CancelRequest(request_id) =>
@@ -713,6 +738,14 @@ pub fn experimental_v2_client_adapter_complete(
             state, "elicitation/complete", result,
           )
         _ => raise CompletionMismatch(method_name="elicitation/complete")
+      }
+    AuthStatusUpdateInvocation(params=_) =>
+      match completion {
+        AuthStatusUpdateCompleted(result~) =>
+          experimental_v2_client_complete_notification(
+            state, "auth/status_update", result,
+          )
+        _ => raise CompletionMismatch(method_name="auth/status_update")
       }
   }
 }

@@ -118,6 +118,9 @@ pub type ClientElicitationUrlHandler = async (ElicitationUrlParams) -> Elicitati
 pub type ClientElicitationCompleteHandler = async (ElicitationCompleteParams) -> Unit
 
 ///|
+pub type ClientAuthStatusUpdateHandler = async (AuthStatusUpdateParams) -> Unit
+
+///|
 /// Immutable elicitation service.  URL support requires completion handling;
 /// this prevents advertising a flow that cannot consume its completion event.
 pub struct ClientElicitationService {
@@ -152,6 +155,7 @@ pub struct ClientSpec {
   file_system : ClientFileSystemService?
   terminal : ClientTerminalService?
   elicitation : ClientElicitationService?
+  auth_status_update : ClientAuthStatusUpdateHandler?
 }
 
 ///|
@@ -164,13 +168,21 @@ pub fn client_spec(
   file_system? : ClientFileSystemService,
   terminal? : ClientTerminalService,
   elicitation? : ClientElicitationService,
+  auth_status_update? : ClientAuthStatusUpdateHandler,
 ) -> Result[ClientSpec, ClientCompositionError] {
   if info.name.length() == 0 {
     Err(InvalidImplementation(reason="client name must not be empty"))
   } else if info.version.length() == 0 {
     Err(InvalidImplementation(reason="client version must not be empty"))
   } else {
-    Ok({ info, session, file_system, terminal, elicitation, })
+    Ok({
+      info,
+      session,
+      file_system,
+      terminal,
+      elicitation,
+      auth_status_update,
+    })
   }
 }
 

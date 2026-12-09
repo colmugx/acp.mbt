@@ -35,12 +35,14 @@ fn manifest_test_params(method_name : String) -> Json {
     "initialize" => "{\"protocolVersion\":1}"
     "authenticate" => "{\"methodId\":\"token\"}"
     "logout" => "{}"
+    "auth/status" => "{}"
     "session/new" => "{\"cwd\":\"/\",\"mcpServers\":[]}"
     "session/load" => "{\"mcpServers\":[],\"cwd\":\"/\",\"sessionId\":\"s\"}"
     "session/resume" => "{\"sessionId\":\"s\",\"cwd\":\"/\"}"
     "session/fork" => "{\"sessionId\":\"s\",\"cwd\":\"/\"}"
     "session/list" => "{}"
     "session/delete" => "{\"sessionId\":\"s\"}"
+    "session/set_title" => "{\"sessionId\":\"s\",\"title\":\"Work\"}"
     "session/close" => "{\"sessionId\":\"s\"}"
     "session/set_mode" => "{\"sessionId\":\"s\",\"modeId\":\"code\"}"
     "session/set_config_option" =>
@@ -62,6 +64,7 @@ fn manifest_test_params(method_name : String) -> Json {
     "session/update" =>
       "{\"sessionId\":\"s\",\"update\":{\"sessionUpdate\":\"current_mode_update\",\"currentModeId\":\"code\"}}"
     "elicitation/complete" => "{\"elicitationId\":\"e\"}"
+    "auth/status_update" => "{\"state\":\"authenticated\"}"
     "$/cancel_request" => "{\"requestId\":1}"
     _ => abort("missing stable manifest fixture for " + method_name)
   }
@@ -74,12 +77,13 @@ fn manifest_test_params(method_name : String) -> Json {
 test "stable v1 manifest has the exact fixed method names" {
   let methods = @method.acp_v1_method_manifest()
   assert_eq(manifest_method_names(methods), [
-    "initialize", "authenticate", "logout", "session/new", "session/load", "session/resume",
-    "session/list", "session/delete", "session/close", "session/set_mode", "session/set_config_option",
-    "session/prompt", "session/cancel", "session/request_permission", "fs/read_text_file",
-    "fs/write_text_file", "terminal/create", "terminal/output", "terminal/wait_for_exit",
-    "terminal/kill", "terminal/release", "elicitation/create", "session/update",
-    "elicitation/complete", "$/cancel_request",
+    "initialize", "authenticate", "logout", "auth/status", "session/new", "session/load",
+    "session/resume", "session/list", "session/delete", "session/set_title", "session/close",
+    "session/set_mode", "session/set_config_option", "session/prompt", "session/cancel",
+    "session/request_permission", "fs/read_text_file", "fs/write_text_file", "terminal/create",
+    "terminal/output", "terminal/wait_for_exit", "terminal/kill", "terminal/release",
+    "elicitation/create", "session/update", "elicitation/complete", "auth/status_update",
+    "$/cancel_request",
   ])
 }
 
@@ -102,10 +106,10 @@ test "stable v1 manifest records request and notification directions" {
         fail("manifest contains an impossible request/notification direction")
     }
   }
-  assert_eq(client_requests, 12)
+  assert_eq(client_requests, 14)
   assert_eq(client_notifications, 1)
   assert_eq(agent_requests, 9)
-  assert_eq(agent_notifications, 2)
+  assert_eq(agent_notifications, 3)
   assert_eq(bidirectional_notifications, 1)
 }
 
@@ -173,10 +177,10 @@ test "stable manifest cross-checks every direction and kind with closed unions" 
       _ => fail("manifest direction/kind combination is not supported")
     }
   }
-  assert_eq(agent_requests, 12)
+  assert_eq(agent_requests, 14)
   assert_eq(agent_notifications, 1)
   assert_eq(client_requests, 9)
-  assert_eq(client_notifications, 2)
+  assert_eq(client_notifications, 3)
   assert_eq(bidirectional_notifications, 1)
 }
 
@@ -275,13 +279,15 @@ fn pinned_v1_meta_rows(
       rows.push((name, direction))
     })
   }
-  let keys : Array[String] = []
-  fields.each((key, _value) => keys.push(key))
-  if keys.length() != 4 {
-    abort(
-      "pinned v1 meta.json has unexpected top-level keys; expected exactly version, agentMethods, clientMethods, protocolMethods",
-    )
-  }
+  fields.each((key, _value) => {
+    if key != "version" &&
+      key != "agentMethods" &&
+      key != "clientMethods" &&
+      key != "protocolMethods" &&
+      key != "proxyMethods" {
+      abort("pinned v1 meta.json has unexpected top-level key: " + key)
+    }
+  })
   rows
 }
 
@@ -427,8 +433,8 @@ fn pinned_v1_kind_from_count(
 /// the hand-written manifest, and both sources must agree with each other
 /// before the manifest comparison runs.
 async test "stable v1 manifest is the exact method set of the pinned v1 schema and meta bytes" {
-  let meta = @fs.read_file("spec/schema/v1/meta.json").json()
-  let schema = @fs.read_file("spec/schema/v1/schema.json").json()
+  let meta = @json.parse(@fs.read_text("spec/schema/v1/meta.json"))
+  let schema = @json.parse(@fs.read_text("spec/schema/v1/schema.json"))
   let meta_rows = pinned_v1_meta_rows(meta)
   let schema_rows = pinned_v1_schema_rows(schema)
   let schema_names = pinned_v1_unique_names(schema_rows)
@@ -486,7 +492,7 @@ async test "stable v1 manifest is the exact method set of the pinned v1 schema a
 /// excluding it.  Any shape deviation aborts instead of guessing, reusing the
 /// stable pinned-meta parser's defensive rules.
 async test "unstable v1 manifest is a session/fork subset of the vendored unstable meta" {
-  let meta = @fs.read_file("spec/schema/v1/meta.unstable.json").json()
+  let meta = @json.parse(@fs.read_text("spec/schema/v1/meta.unstable.json"))
   let unstable_agent_names : Array[String] = []
   for row in pinned_v1_meta_rows(meta) {
     // The meta groups name the handler side, so `agentMethods` rows are the
@@ -600,7 +606,7 @@ async fn manifest_boundary_read(
   path : String,
   violations : Array[String],
 ) -> String {
-  @fs.read_file(path).text() catch {
+  @fs.read_text(path) catch {
     _ => {
       violations.push("cannot read package file " + path)
       ""
@@ -638,7 +644,7 @@ async test "release boundary: no posoco dependency anywhere and no experimental 
           }
           if dir == "." &&
             file == "moon.pkg" &&
-            manifest_boundary_contains_ci(text, "experimental") {
+            manifest_boundary_contains_ci(text, "colmugx/acp/experimental") {
             violations.push(
               "root facade moon.pkg references the experimental facade",
             )

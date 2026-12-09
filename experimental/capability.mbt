@@ -3,10 +3,11 @@
 /// capability; `MarkerSupported` is object presence, where `{}` is the
 /// baseline payload.  Presence is not a patch: omitted and null collapse to
 /// the same unsupported state, unlike `ExperimentalV2Patch`.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2Marker[T] {
   MarkerUnsupported
   MarkerSupported(T)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2Marker with Eq::{not_equal, equal}
@@ -47,9 +48,10 @@ pub fn[T] experimental_v2_put_marker(
 /// Payload of every meta-only capability marker in the v2 stable baseline
 /// (prompt image/audio/embeddedContext, session delete/additionalDirectories,
 /// mcp stdio/http, agent auth, elicitation form/url).
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2MarkerPayload {
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2MarkerPayload with Eq::{not_equal, equal}
@@ -81,11 +83,12 @@ pub fn experimental_v2_encode_marker_payload(
 ///|
 /// Elicitation capabilities of the Client.  Form and URL support are separate
 /// markers.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ElicitationCapabilities {
   form : ExperimentalV2Marker[ExperimentalV2MarkerPayload]
   url : ExperimentalV2Marker[ExperimentalV2MarkerPayload]
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ElicitationCapabilities with Eq::{not_equal, equal}
@@ -139,10 +142,11 @@ pub fn experimental_v2_encode_elicitation_capabilities(
 
 ///|
 /// Capabilities advertised by the Client in `initialize`.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2ClientCapabilities {
   elicitation : ExperimentalV2Marker[ExperimentalV2ElicitationCapabilities]
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientCapabilities with Eq::{not_equal, equal}
@@ -189,12 +193,13 @@ pub fn experimental_v2_encode_client_capabilities(
 ///|
 /// Prompt content extensions supported by the Agent beyond the baseline text
 /// and resource-link content.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2PromptCapabilities {
   image : ExperimentalV2Marker[ExperimentalV2MarkerPayload]
   audio : ExperimentalV2Marker[ExperimentalV2MarkerPayload]
   embedded_context : ExperimentalV2Marker[ExperimentalV2MarkerPayload]
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2PromptCapabilities with Eq::{not_equal, equal}
@@ -266,11 +271,12 @@ pub fn experimental_v2_encode_prompt_capabilities(
 
 ///|
 /// MCP transports supported by the Agent for session lifecycle requests.
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2McpCapabilities {
   stdio : ExperimentalV2Marker[ExperimentalV2MarkerPayload]
   http : ExperimentalV2Marker[ExperimentalV2MarkerPayload]
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2McpCapabilities with Eq::{not_equal, equal}
@@ -336,14 +342,16 @@ pub fn experimental_v2_encode_mcp_capabilities(
 /// pinned v2 unstable overlay (`SessionForkCapabilities`): supplying `{}`
 /// advertises `session/fork` support.  Upstream unstable (RFD session-fork,
 /// Draft).
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2SessionCapabilities {
   prompt : ExperimentalV2Marker[ExperimentalV2PromptCapabilities]
   mcp : ExperimentalV2Marker[ExperimentalV2McpCapabilities]
   delete : ExperimentalV2Marker[ExperimentalV2MarkerPayload]
   additional_directories : ExperimentalV2Marker[ExperimentalV2MarkerPayload]
+  title : ExperimentalV2Marker[ExperimentalV2MarkerPayload]
   fork : ExperimentalV2Marker[ExperimentalV2MarkerPayload]
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2SessionCapabilities with Eq::{not_equal, equal}
@@ -361,7 +369,9 @@ pub fn experimental_v2_decode_session_capabilities(
   let fields = experimental_v2_require_object(value, path~)
   experimental_v2_reject_unknown(
     fields,
-    ["_meta", "prompt", "mcp", "delete", "additionalDirectories", "fork"],
+    [
+      "_meta", "prompt", "mcp", "delete", "additionalDirectories", "title", "fork",
+    ],
     prefix=path,
   )
   let prompt = experimental_v2_decode_marker(
@@ -386,6 +396,12 @@ pub fn experimental_v2_decode_session_capabilities(
     path=path + ".additionalDirectories",
     (value, path) => experimental_v2_decode_marker_payload(value, path~),
   )
+  let title = experimental_v2_decode_marker(
+    fields,
+    "title",
+    path=path + ".title",
+    (value, path) => experimental_v2_decode_marker_payload(value, path~),
+  )
   let fork = experimental_v2_decode_marker(
     fields,
     "fork",
@@ -393,7 +409,7 @@ pub fn experimental_v2_decode_session_capabilities(
     (value, path) => experimental_v2_decode_marker_payload(value, path~),
   )
   let meta = experimental_v2_nested_meta(fields, path=path + "._meta")
-  { prompt, mcp, delete, additional_directories, fork, meta, }
+  { prompt, mcp, delete, additional_directories, title, fork, meta, }
 }
 
 ///|
@@ -427,6 +443,12 @@ pub fn experimental_v2_encode_session_capabilities(
   )
   experimental_v2_put_marker(
     fields,
+    "title",
+    value.title,
+    experimental_v2_encode_marker_payload,
+  )
+  experimental_v2_put_marker(
+    fields,
     "fork",
     value.fork,
     experimental_v2_encode_marker_payload,
@@ -439,11 +461,62 @@ pub fn experimental_v2_encode_session_capabilities(
 /// Capabilities advertised by the Agent in `initialize`.  `auth` covers only
 /// authentication-related extensions; `auth/login`/`auth/logout` support is
 /// advertised by a non-empty `authMethods` list instead.
+
+///|
+/// Authentication-related extension capabilities supported by the Agent.
+#derive(Eq, Debug)
+pub(all) struct ExperimentalV2AgentAuthCapabilities {
+  status : ExperimentalV2Marker[ExperimentalV2MarkerPayload]
+  meta : Json?
+}
+
+///|
+pub extend ExperimentalV2AgentAuthCapabilities with Eq::{not_equal, equal}
+
+///|
+pub extend ExperimentalV2AgentAuthCapabilities with @moonbitlang/core/debug.Debug::{
+  to_repr,
+}
+
+///|
+pub fn experimental_v2_decode_agent_auth_capabilities(
+  value : Json,
+  path~ : String = "auth",
+) -> ExperimentalV2AgentAuthCapabilities raise ExperimentalV2DecodeError {
+  let fields = experimental_v2_require_object(value, path~)
+  experimental_v2_reject_unknown(fields, ["_meta", "status"], prefix=path)
+  let status = experimental_v2_decode_marker(
+    fields,
+    "status",
+    path=path + ".status",
+    (value, path) => experimental_v2_decode_marker_payload(value, path~),
+  )
+  let meta = experimental_v2_nested_meta(fields, path=path + "._meta")
+  { status, meta, }
+}
+
+///|
+pub fn experimental_v2_encode_agent_auth_capabilities(
+  value : ExperimentalV2AgentAuthCapabilities,
+) -> Json raise ExperimentalV2DecodeError {
+  let fields : Map[String, Json] = Map([])
+  experimental_v2_put_marker(
+    fields,
+    "status",
+    value.status,
+    experimental_v2_encode_marker_payload,
+  )
+  experimental_v2_put_meta(fields, value.meta)
+  Json::object(fields)
+}
+
+///|
+#derive(Eq, Debug)
 pub(all) struct ExperimentalV2AgentCapabilities {
   session : ExperimentalV2Marker[ExperimentalV2SessionCapabilities]
-  auth : ExperimentalV2Marker[ExperimentalV2MarkerPayload]
+  auth : ExperimentalV2Marker[ExperimentalV2AgentAuthCapabilities]
   meta : Json?
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2AgentCapabilities with Eq::{not_equal, equal}
@@ -474,7 +547,9 @@ pub fn experimental_v2_decode_agent_capabilities(
     fields,
     "auth",
     path=path + ".auth",
-    (value, path) => experimental_v2_decode_marker_payload(value, path~),
+    (value, path) => {
+      experimental_v2_decode_agent_auth_capabilities(value, path~)
+    },
   )
   let meta = experimental_v2_nested_meta(fields, path=path + "._meta")
   { session, auth, meta, }
@@ -495,7 +570,7 @@ pub fn experimental_v2_encode_agent_capabilities(
     fields,
     "auth",
     value.auth,
-    experimental_v2_encode_marker_payload,
+    experimental_v2_encode_agent_auth_capabilities,
   )
   experimental_v2_put_meta(fields, value.meta)
   Json::object(fields)

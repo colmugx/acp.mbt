@@ -50,6 +50,7 @@ pub struct TypedOwner[S, I] {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum TypedOwnerIgnore {
   Closed
   UnknownTask(token~ : Int32)
@@ -57,7 +58,7 @@ pub(all) enum TypedOwnerIgnore {
   AlreadyCancelled(id~ : RequestId)
   RequestIdMismatch(expected~ : RequestId, actual~ : RequestId)
   TaskKindMismatch(token~ : Int32)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend TypedOwnerIgnore with Eq::{not_equal, equal}
@@ -424,9 +425,10 @@ pub fn[S, I] typed_owner_close(
 
 ///|
 /// Errors raised when an owner operation cannot admit new work.
+#derive(Eq, Debug)
 pub(all) suberror TypedOwnerError {
   Closed
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend TypedOwnerError with Eq::{not_equal, equal}

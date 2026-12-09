@@ -147,10 +147,10 @@ test "v2 resource link round-trips icons and open audience roles" {
     is Some(
       {
         audience: Some(
-          [RoleUser, RoleExtension(tag="_role"), RoleFuture(raw="sys")]
+          [RoleUser, RoleExtension(tag="_role"), RoleFuture(raw="sys")],
         ),
         ..
-      }
+      },
     ),
   )
 }

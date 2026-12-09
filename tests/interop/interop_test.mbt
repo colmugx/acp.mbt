@@ -21,8 +21,10 @@ let interop_fixture_program : @async.Lazy[String] = Lazy(() => {
     "build", "tests/interop/agent-fixture", "--target", "native", "--target-dir",
     "_build/interop",
   ])
-  if code != 0 {
-    abort("interop test: agent fixture build failed with exit code \{code}")
+  if code.exit_code != 0 {
+    abort(
+      "interop test: agent fixture build failed with exit code \{code.exit_code}",
+    )
   }
   "_build/interop/native/debug/build/tests/interop/agent-fixture/agent-fixture.exe"
 })
@@ -34,6 +36,7 @@ let interop_fixture_program : @async.Lazy[String] = Lazy(() => {
 /// typed outbound failures for exactly-once settle proofs.
 struct InteropClientRecordings {
   updates : Array[@session_protocol.SessionUpdateParams]
+  auth_updates : Array[@protocol_data.AuthStatusUpdateParams]
   permissions : Array[@protocol_data.RequestPermissionRequest]
   responses : Array[String]
   failures : Array[(@jsonrpc.RequestId, @runtime.RuntimeOutboundFailureKind)]
@@ -41,7 +44,13 @@ struct InteropClientRecordings {
 
 ///|
 fn interop_client_recordings() -> InteropClientRecordings {
-  { updates: [], permissions: [], responses: [], failures: [], }
+  {
+    updates: [],
+    auth_updates: [],
+    permissions: [],
+    responses: [],
+    failures: [],
+  }
 }
 
 ///|
@@ -109,6 +118,12 @@ fn interop_client_endpoint(
         }
       },
     ),
+    auth_status_update=async fn(
+      params : @protocol_data.AuthStatusUpdateParams,
+    ) {
+      @async.pause()
+      recordings.auth_updates.push(params)
+    },
   )
   @reader.Reader::run(@client.client_program(@reader.Reader::pure(spec)), ()).unwrap()
 }
@@ -478,7 +493,7 @@ async test "moonbit client forks a session on a live agent process over stdio" {
           {
             session_capabilities: Value({ fork: Value({ meta: Omitted, }), .. }),
             ..
-          }
+          },
         ) => ()
         _ =>
           fail(
@@ -523,4 +538,62 @@ async test "moonbit client forks a session on a live agent process over stdio" {
   // Initialize and session/fork each settled exactly one reply, nothing failed.
   assert_eq(recordings.responses, ["1", "2"])
   assert_eq(recordings.failures.length(), 0)
+}
+
+///|
+async test "moonbit v1 client round-trips auth/status, auth/status_update, and session/set_title over stdio" {
+  let fixture = interop_fixture_program.wait()
+  let recordings = interop_client_recordings()
+  let endpoint = interop_client_endpoint(recordings)
+  let connections : @aqueue.Queue[@client.ClientConnection] = Queue(
+    kind=Unbounded,
+  )
+  let child_stdins : @aqueue.Queue[@process.WriteToProcess] = Queue(
+    kind=Unbounded,
+  )
+  @async.with_task_group(group => {
+    let driver = group.spawn(() => {
+      let connection = connections.get()
+      let child_stdin = child_stdins.get()
+      let initialized = connection.initialize(
+        interop_client_initialize_params(),
+      )
+      assert_eq(initialized.protocol_version, 1)
+      // auth/status MUST succeed before authenticate
+      let status = connection.auth_status({ meta: Omitted, })
+      assert_eq(status.state, Unauthenticated)
+      // authenticate emits auth/status_update notification before replying
+      let _ = connection.authenticate({ method_id: "token", meta: Omitted, })
+      let session = connection.new_session(interop_client_new_session_params())
+      let titled = connection.set_session_title({
+        session_id: session.session_id,
+        title: "Renamed Session",
+        meta: Omitted,
+      })
+      assert_eq(titled.title, "Renamed Session")
+      child_stdin.close()
+    })
+    @client.client_connect_process(
+      endpoint_factory=channel => {
+        let _ = connections.try_put(
+          @broker.client_connection_over_channel(channel~),
+        ) catch {
+          _ => false
+        }
+        endpoint
+      },
+      initial_state=interop_client_state(endpoint),
+      handlers=interop_client_handlers(recordings),
+      command=fixture,
+      args=["auth"],
+      spawned=ports => {
+        let _ = child_stdins.try_put(ports.child_stdin) catch { _ => false }
+      },
+      trace=_ => (),
+    )
+    driver.wait()
+  })
+  assert_eq(recordings.failures.length(), 0)
+  assert_eq(recordings.auth_updates.length(), 1)
+  assert_eq(recordings.auth_updates[0].state, Authenticated)
 }

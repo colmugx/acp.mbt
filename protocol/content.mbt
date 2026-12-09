@@ -1,11 +1,12 @@
 ///|
 /// Optional annotations attached to content blocks.
+#derive(Eq, Debug)
 pub(all) struct Annotations {
   audience : ProtocolNullable[Array[Role]]
   last_modified : ProtocolNullable[String]
   priority : ProtocolNullable[Double]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend Annotations with Eq::{not_equal, equal}
@@ -15,11 +16,12 @@ pub extend Annotations with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Text provided to or from an LLM.
+#derive(Eq, Debug)
 pub(all) struct TextContent {
   annotations : ProtocolNullable[Annotations]
   text : String
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend TextContent with Eq::{not_equal, equal}
@@ -29,13 +31,14 @@ pub extend TextContent with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// An image provided to or from an LLM.
+#derive(Eq, Debug)
 pub(all) struct ImageContent {
   annotations : ProtocolNullable[Annotations]
   data : String
   mime_type : String
   uri : ProtocolNullable[String]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ImageContent with Eq::{not_equal, equal}
@@ -45,12 +48,13 @@ pub extend ImageContent with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Audio provided to or from an LLM.
+#derive(Eq, Debug)
 pub(all) struct AudioContent {
   annotations : ProtocolNullable[Annotations]
   data : String
   mime_type : String
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AudioContent with Eq::{not_equal, equal}
@@ -60,6 +64,7 @@ pub extend AudioContent with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// A resource that the server can read.
+#derive(Eq, Debug)
 pub(all) struct ResourceLink {
   annotations : ProtocolNullable[Annotations]
   description : ProtocolNullable[String]
@@ -69,7 +74,7 @@ pub(all) struct ResourceLink {
   title : ProtocolNullable[String]
   uri : String
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ResourceLink with Eq::{not_equal, equal}
@@ -79,12 +84,13 @@ pub extend ResourceLink with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Text-based resource contents embedded directly in a message.
+#derive(Eq, Debug)
 pub(all) struct TextResourceContents {
   mime_type : ProtocolNullable[String]
   text : String
   uri : String
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend TextResourceContents with Eq::{not_equal, equal}
@@ -94,12 +100,13 @@ pub extend TextResourceContents with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Binary resource contents embedded directly in a message.
+#derive(Eq, Debug)
 pub(all) struct BlobResourceContents {
   blob : String
   mime_type : ProtocolNullable[String]
   uri : String
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend BlobResourceContents with Eq::{not_equal, equal}
@@ -109,10 +116,11 @@ pub extend BlobResourceContents with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// The two resource payloads accepted by an embedded resource.
+#derive(Eq, Debug)
 pub(all) enum EmbeddedResourceResource {
   Text(TextResourceContents)
   Blob(BlobResourceContents)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend EmbeddedResourceResource with Eq::{not_equal, equal}
@@ -124,11 +132,12 @@ pub extend EmbeddedResourceResource with @moonbitlang/core/debug.Debug::{
 
 ///|
 /// Complete resource contents embedded directly in a message.
+#derive(Eq, Debug)
 pub(all) struct EmbeddedResource {
   annotations : ProtocolNullable[Annotations]
   resource : EmbeddedResourceResource
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend EmbeddedResource with Eq::{not_equal, equal}
@@ -138,13 +147,14 @@ pub extend EmbeddedResource with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// The five stable ACP content block variants.
+#derive(Eq, Debug)
 pub(all) enum ContentBlock {
   Text(TextContent)
   Image(ImageContent)
   Audio(AudioContent)
   ResourceLink(ResourceLink)
   Resource(EmbeddedResource)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ContentBlock with Eq::{not_equal, equal}
@@ -154,10 +164,11 @@ pub extend ContentBlock with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// A standard content wrapper.
+#derive(Eq, Debug)
 pub(all) struct Content {
   content : ContentBlock
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend Content with Eq::{not_equal, equal}
@@ -167,11 +178,12 @@ pub extend Content with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// One streamed content item.
+#derive(Eq, Debug)
 pub(all) struct ContentChunk {
   content : ContentBlock
   message_id : ProtocolNullable[MessageId]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ContentChunk with Eq::{not_equal, equal}

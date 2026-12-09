@@ -40,6 +40,7 @@ async test "v2 client connection forwards initialize and pins version 2" {
               mcp: MarkerUnsupported,
               delete: MarkerUnsupported,
               additional_directories: MarkerUnsupported,
+              title: MarkerUnsupported,
               fork: MarkerUnsupported,
               meta: None,
             }),

@@ -2,24 +2,27 @@
 /// A typed operation admitted by the Agent adapter.  The operation carries
 /// only immutable protocol values; connection state is owned by the caller
 /// that admitted it.
+#derive(Eq, Debug)
 pub(all) enum AgentAdapterInvocation {
   AuthenticateInvocation(id~ : RequestId, params~ : AuthenticateParams)
   LogoutInvocation(id~ : RequestId, params~ : LogoutParams)
+  AuthStatusInvocation(id~ : RequestId, params~ : AuthStatusParams)
   SessionNewInvocation(id~ : RequestId, params~ : NewSessionParams)
   SessionLoadInvocation(id~ : RequestId, params~ : LoadSessionParams)
   SessionResumeInvocation(id~ : RequestId, params~ : ResumeSessionParams)
   SessionForkInvocation(id~ : RequestId, params~ : ForkSessionParams)
   SessionListInvocation(id~ : RequestId, params~ : ListSessionsParams)
   SessionDeleteInvocation(id~ : RequestId, params~ : DeleteSessionParams)
+  SessionSetTitleInvocation(id~ : RequestId, params~ : SetSessionTitleParams)
   SessionCloseInvocation(id~ : RequestId, params~ : CloseSessionParams)
   SessionSetModeInvocation(id~ : RequestId, params~ : SetSessionModeParams)
   SessionSetConfigOptionInvocation(
     id~ : RequestId,
-    params~ : SetSessionConfigOptionParams
+    params~ : SetSessionConfigOptionParams,
   )
   SessionPromptInvocation(id~ : RequestId, params~ : PromptParams)
   SessionCancelInvocation(params~ : CancelParams)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentAdapterInvocation with Eq::{not_equal, equal}
@@ -31,54 +34,63 @@ pub extend AgentAdapterInvocation with @moonbitlang/core/debug.Debug::{to_repr}
 /// The result of one typed handler invocation.  No wire response is produced
 /// here: the owner loop serializes this completion through
 /// `agent_adapter_complete`.
+#derive(Eq, Debug)
 pub(all) enum AgentAdapterCompletion {
   AuthenticateCompleted(
     id~ : RequestId,
-    result~ : Result[AuthenticateResult, HandlerError]
+    result~ : Result[AuthenticateResult, HandlerError],
   )
   LogoutCompleted(id~ : RequestId, result~ : Result[LogoutResult, HandlerError])
+  AuthStatusCompleted(
+    id~ : RequestId,
+    result~ : Result[AuthStatusResult, HandlerError],
+  )
   SessionNewCompleted(
     id~ : RequestId,
-    result~ : Result[NewSessionResult, HandlerError]
+    result~ : Result[NewSessionResult, HandlerError],
   )
   SessionLoadCompleted(
     id~ : RequestId,
-    result~ : Result[LoadSessionResult, HandlerError]
+    result~ : Result[LoadSessionResult, HandlerError],
   )
   SessionResumeCompleted(
     id~ : RequestId,
-    result~ : Result[ResumeSessionResult, HandlerError]
+    result~ : Result[ResumeSessionResult, HandlerError],
   )
   SessionForkCompleted(
     id~ : RequestId,
-    result~ : Result[ForkSessionResult, HandlerError]
+    result~ : Result[ForkSessionResult, HandlerError],
   )
   SessionListCompleted(
     id~ : RequestId,
-    result~ : Result[ListSessionsResult, HandlerError]
+    result~ : Result[ListSessionsResult, HandlerError],
   )
   SessionDeleteCompleted(
     id~ : RequestId,
-    result~ : Result[DeleteSessionResult, HandlerError]
+    result~ : Result[DeleteSessionResult, HandlerError],
+  )
+  SessionSetTitleCompleted(
+    id~ : RequestId,
+    result~ : Result[SetSessionTitleResult, HandlerError],
   )
   SessionCloseCompleted(
     id~ : RequestId,
-    result~ : Result[CloseSessionResult, HandlerError]
+    result~ : Result[CloseSessionResult, HandlerError],
   )
   SessionSetModeCompleted(
     id~ : RequestId,
-    result~ : Result[SetSessionModeResult, HandlerError]
+    result~ : Result[SetSessionModeResult, HandlerError],
   )
   SessionSetConfigOptionCompleted(
     id~ : RequestId,
-    result~ : Result[SetSessionConfigOptionResult, HandlerError]
+    result~ : Result[SetSessionConfigOptionResult, HandlerError],
   )
   SessionPromptCompleted(
     id~ : RequestId,
-    result~ : Result[PromptResult, HandlerError]
+    result~ : Result[PromptResult, HandlerError],
   )
   SessionCancelCompleted(result~ : Result[Unit, HandlerError])
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentAdapterCompletion with Eq::{not_equal, equal}
@@ -108,6 +120,13 @@ pub async fn agent_adapter_execute(
         id~,
         result=agent_adapter_call(async fn() {
           endpoint.logout(context, params)
+        }),
+      )
+    AuthStatusInvocation(id~, params~) =>
+      AuthStatusCompleted(
+        id~,
+        result=agent_adapter_call(async fn() {
+          endpoint.auth_status(context, params)
         }),
       )
     SessionNewInvocation(id~, params~) =>
@@ -150,6 +169,13 @@ pub async fn agent_adapter_execute(
         id~,
         result=agent_adapter_call(async fn() {
           endpoint.delete_session(context, params)
+        }),
+      )
+    SessionSetTitleInvocation(id~, params~) =>
+      SessionSetTitleCompleted(
+        id~,
+        result=agent_adapter_call(async fn() {
+          endpoint.set_title(context, params)
         }),
       )
     SessionCloseInvocation(id~, params~) =>
@@ -198,12 +224,14 @@ pub fn agent_adapter_invocation_method_name(
   match invocation {
     AuthenticateInvocation(id=_, params=_) => "authenticate"
     LogoutInvocation(id=_, params=_) => "logout"
+    AuthStatusInvocation(id=_, params=_) => "auth/status"
     SessionNewInvocation(id=_, params=_) => "session/new"
     SessionLoadInvocation(id=_, params=_) => "session/load"
     SessionResumeInvocation(id=_, params=_) => "session/resume"
     SessionForkInvocation(id=_, params=_) => "session/fork"
     SessionListInvocation(id=_, params=_) => "session/list"
     SessionDeleteInvocation(id=_, params=_) => "session/delete"
+    SessionSetTitleInvocation(id=_, params=_) => "session/set_title"
     SessionCloseInvocation(id=_, params=_) => "session/close"
     SessionSetModeInvocation(id=_, params=_) => "session/set_mode"
     SessionSetConfigOptionInvocation(id=_, params=_) =>
@@ -229,6 +257,11 @@ pub fn agent_adapter_failure_completion(
       )
     LogoutInvocation(id~, params=_) =>
       LogoutCompleted(
+        id~,
+        result=Err(Application(message="agent handler failed")),
+      )
+    AuthStatusInvocation(id~, params=_) =>
+      AuthStatusCompleted(
         id~,
         result=Err(Application(message="agent handler failed")),
       )
@@ -259,6 +292,11 @@ pub fn agent_adapter_failure_completion(
       )
     SessionDeleteInvocation(id~, params=_) =>
       SessionDeleteCompleted(
+        id~,
+        result=Err(Application(message="agent handler failed")),
+      )
+    SessionSetTitleInvocation(id~, params=_) =>
+      SessionSetTitleCompleted(
         id~,
         result=Err(Application(message="agent handler failed")),
       )
@@ -301,6 +339,8 @@ pub fn agent_adapter_cancel_completion(
       AuthenticateCompleted(id~, result=Err(Cancelled))
     LogoutInvocation(id~, params=_) =>
       LogoutCompleted(id~, result=Err(Cancelled))
+    AuthStatusInvocation(id~, params=_) =>
+      AuthStatusCompleted(id~, result=Err(Cancelled))
     SessionNewInvocation(id~, params=_) =>
       SessionNewCompleted(id~, result=Err(Cancelled))
     SessionLoadInvocation(id~, params=_) =>
@@ -313,6 +353,8 @@ pub fn agent_adapter_cancel_completion(
       SessionListCompleted(id~, result=Err(Cancelled))
     SessionDeleteInvocation(id~, params=_) =>
       SessionDeleteCompleted(id~, result=Err(Cancelled))
+    SessionSetTitleInvocation(id~, params=_) =>
+      SessionSetTitleCompleted(id~, result=Err(Cancelled))
     SessionCloseInvocation(id~, params=_) =>
       SessionCloseCompleted(id~, result=Err(Cancelled))
     SessionSetModeInvocation(id~, params=_) =>

@@ -44,11 +44,11 @@ fn runtime_wbtest_request(id : RequestId) -> JsonRpcRequest {
 ///|
 /// Test-only legacy adapter for exercising individual event transitions. The
 /// production connection loop uses the generic engine directly.
-async fn[G] runtime_apply_event(
+async fn runtime_apply_event(
   event : RuntimeEvent,
   state : ConnectionState,
   decoder : FramingState,
-  group : @async.TaskGroup[G],
+  group : @async.TaskGroup,
   writer_queue : @aqueue.Queue[RuntimeWriterItem],
   options : RuntimeOptions,
   ports : RuntimePorts,
@@ -65,7 +65,6 @@ async fn[G] runtime_apply_event(
     limit: options.queue_capacity,
   }
   let dispatch : RuntimeDispatchPort[
-    G,
     RuntimeLegacySpawnContext[RuntimeHandlerResult],
   ] = runtime_legacy_dispatch_port()
   let (step, _) = runtime_apply_event_of(
@@ -425,9 +424,7 @@ async test "runtime cancellation converts a late raised handler failure" {
     handlers: {
       request: _ => {
         started.put(())
-        gate.get() catch {
-          _ => ()
-        }
+        ignore(@async.handle_cancellation(() => gate.get()))
         raise @jsonrpc.JsonRpcCodecError::ParseError(
           message="late handler fault",
         )
@@ -596,9 +593,7 @@ async test "runtime close does not enqueue over-capacity notification failures" 
     handlers: {
       request: _ => HandlerSuccess(Json::null()),
       notification: _ => {
-        gate.get() catch {
-          _ => ()
-        }
+        ignore(@async.handle_cancellation(() => gate.get()))
         raise @jsonrpc.JsonRpcCodecError::ParseError(
           message="late notification fault",
         )
@@ -669,9 +664,7 @@ async test "runtime close does not enqueue over-capacity request failures" {
     writer: { write: _ => (), },
     handlers: {
       request: _ => {
-        gate.get() catch {
-          _ => ()
-        }
+        ignore(@async.handle_cancellation(() => gate.get()))
         raise @jsonrpc.JsonRpcCodecError::ParseError(
           message="late request fault",
         )
@@ -1644,13 +1637,14 @@ async test "runtime traces only unwritten inbound failures after bounded writer 
 }
 
 ///|
+#derive(Eq, Debug)
 struct RuntimeOwnerTestState {
   admitted : Array[RequestId]
   completed : Array[Int32]
   cancelled : Array[RequestId]
   aborted : Array[Int32]
   notifications : Array[Int32]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend RuntimeOwnerTestState with Eq::{not_equal, equal}
@@ -1998,11 +1992,12 @@ async test "runtime owner missing cancellation stops interpretation" {
 }
 
 ///|
+#derive(Eq, Debug)
 enum RuntimeOwnerPlanTestEffect {
   NoCommands
   Expand
   Close
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend RuntimeOwnerPlanTestEffect with Eq::{not_equal, equal}
@@ -2379,7 +2374,6 @@ async test "runtime owner runtime rejects token and id mismatch fail-fast" {
   }
   let state = connection_reduce(connection_state(), IncomingRequest(request)).state
   let dispatch : RuntimeDispatchPort[
-    _,
     RuntimeOwnerDispatchContext[RuntimeOwnerTestState, Int32, Int32, Unit],
   ] = runtime_owner_dispatch_port()
   @async.with_task_group(group => {
@@ -2473,7 +2467,6 @@ async test "runtime owner runtime ignores a duplicate completion after settling"
   }
   let state = connection_reduce(connection_state(), IncomingRequest(request)).state
   let dispatch : RuntimeDispatchPort[
-    _,
     RuntimeOwnerDispatchContext[RuntimeOwnerTestState, Int32, Int32, Unit],
   ] = runtime_owner_dispatch_port()
   let event = RuntimeOwnerTaskEvent(
@@ -2870,7 +2863,7 @@ test "runtime owner rejects a mismatched completion without consuming task" {
   )
   match result {
     RuntimeOwnerCompletionIgnored(
-      reason=RequestIdMismatch(expected=Number(3), actual=String("wrong"))
+      reason=RequestIdMismatch(expected=Number(3), actual=String("wrong")),
     ) => assert_eq(owner.task_count(), 1)
     _ => fail("mismatched owner completion must be ignored")
   }
@@ -3199,7 +3192,7 @@ async test "runtime dispatch threads updated context across events" {
     trace: _ => (),
   }
   @async.with_task_group(group => {
-    let dispatch : RuntimeDispatchPort[_, Int32] = {
+    let dispatch : RuntimeDispatchPort[Int32] = {
       request: (group, token, request, context) => {
         let task = group.spawn(() => ())
         RuntimeDispatchSpawned(
@@ -3281,7 +3274,7 @@ async test "runtime applies immediate request completion before owner commands" 
     _ => abort("immediate request fixture must reduce")
   }
   @async.with_task_group(group => {
-    let dispatch : RuntimeDispatchPort[_, Int32] = {
+    let dispatch : RuntimeDispatchPort[Int32] = {
       request: (_group, _token, request, context) => {
         RuntimeDispatchRequestImmediate(
           context=context + 1,
@@ -3376,13 +3369,14 @@ async test "runtime engine returns generic dispatch state after close" {
     ),
   )
   input.put(None)
-  let context = @async.with_task_group(group => {
-    runtime_connection_engine_with_dispatch(
+  let mut context = 0
+  @async.with_task_group(group => {
+    context = runtime_connection_engine_with_dispatch(
       group,
       ports,
       runtime_test_options(),
       (_events, _shutdown) => {
-        let dispatch : RuntimeDispatchPort[_, Int32] = {
+        let dispatch : RuntimeDispatchPort[Int32] = {
           request: (_group, token, request, context) => {
             RuntimeDispatchSpawned(
               context=context + 1,
@@ -3616,7 +3610,6 @@ async test "runtime owner dispatch cancel applies exactly one typed cancel event
   // Only `cancel_inbound` is exercised here, so the task-group parameter is
   // pinned explicitly instead of leaking an unresolved type variable.
   let dispatch : RuntimeDispatchPort[
-    Unit,
     RuntimeOwnerDispatchContext[RuntimeOwnerTestState, Int32, Int32, Unit],
   ] = runtime_owner_dispatch_port()
   let controls : Array[RuntimeTaskControl] = [
@@ -3652,9 +3645,9 @@ async test "runtime owner dispatch cancel applies exactly one typed cancel event
         event=RuntimeOwnerRequestCompleted(
           token=actual_token,
           id=Number(1),
-          completion=-1
-        )
-      )
+          completion=-1,
+        ),
+      ),
     ) => assert_eq(actual_token, task.task_token())
     _ => fail("typed cancel must publish exactly one typed completion event")
   }
@@ -3677,7 +3670,6 @@ async test "runtime owner dispatch cancel fails fast on unknown or settled ids" 
   // Only `cancel_inbound` is exercised here, so the task-group parameter is
   // pinned explicitly instead of leaking an unresolved type variable.
   let dispatch : RuntimeDispatchPort[
-    Unit,
     RuntimeOwnerDispatchContext[RuntimeOwnerTestState, Int32, Int32, Unit],
   ] = runtime_owner_dispatch_port()
 
@@ -4002,7 +3994,6 @@ async test "runtime owner eof close stops admission and empties pending work" {
     owner, owner_port, events, shutdown,
   )
   let dispatch : RuntimeDispatchPort[
-    _,
     RuntimeOwnerDispatchContext[RuntimeOwnerTestState, Int32, Int32, Unit],
   ] = runtime_owner_dispatch_port()
   let state = connection_reduce(connection_state(), IncomingRequest(request)).state
@@ -4155,7 +4146,6 @@ async test "runtime owner late completion after close is traced and ignored" {
     owner, owner_port, events, shutdown,
   )
   let dispatch : RuntimeDispatchPort[
-    _,
     RuntimeOwnerDispatchContext[RuntimeOwnerTestState, Int32, Int32, Unit],
   ] = runtime_owner_dispatch_port()
   let state = connection_reduce(connection_state(), IncomingRequest(request)).state
@@ -4257,7 +4247,7 @@ async test "runtime dispatch admission failure leaves no task or pending leak" {
       cancel: () => cancelled.push(0),
     },
   ]
-  let dispatch : RuntimeDispatchPort[_, Unit] = {
+  let dispatch : RuntimeDispatchPort[Unit] = {
     request: (_group, _token, _request, _context) => raise ReducerFailed,
     notification: (_group, _token, _notification, _context) => {
       raise ReducerFailed
@@ -4344,7 +4334,7 @@ async test "runtime typed cancel failure settles its pending without leaks" {
   let state = connection_reduce(connection_state(), IncomingRequest(request)).state
   // The pending request is reducer-admitted, but its runtime task control is
   // gone, so the typed cancel seam must fail fast instead of settling quietly.
-  let dispatch : RuntimeDispatchPort[_, Unit] = {
+  let dispatch : RuntimeDispatchPort[Unit] = {
     request: (_group, _token, _request, _context) => raise ReducerFailed,
     notification: (_group, _token, _notification, _context) => {
       raise ReducerFailed
@@ -4540,7 +4530,6 @@ async test "runtime owner close cleanup failure still cancels tasks and settles 
     owner, owner_port, events, shutdown,
   )
   let dispatch : RuntimeDispatchPort[
-    _,
     RuntimeOwnerDispatchContext[RuntimeOwnerTestState, Int32, Int32, Unit],
   ] = runtime_owner_dispatch_port()
   let state = connection_reduce(connection_state(), IncomingRequest(request)).state

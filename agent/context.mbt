@@ -3,6 +3,7 @@
 ///
 /// Constructor names are deliberately prefixed so this facade cannot be
 /// confused with the corresponding wire request or endpoint constructors.
+#derive(Eq, Debug)
 pub(all) enum AgentOutboundReply {
   AgentReplyRequestPermission(RequestPermissionResponse)
   AgentReplyFsReadTextFile(ReadTextFileResult)
@@ -13,7 +14,7 @@ pub(all) enum AgentOutboundReply {
   AgentReplyTerminalKill(TerminalKillResult)
   AgentReplyTerminalRelease(TerminalReleaseResult)
   AgentReplyElicitationCreate(ElicitationCreateResult)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentOutboundReply with Eq::{not_equal, equal}
@@ -25,12 +26,13 @@ pub extend AgentOutboundReply with @moonbitlang/core/debug.Debug::{to_repr}
 /// Failures crossing an Agent-to-Client context port.  Runtime adapters may
 /// construct these values from negotiated capability gates or transport
 /// cancellation, while application code never handles untyped JSON here.
+#derive(Eq, Debug)
 pub(all) suberror AgentContextError {
   AgentContextUnavailable(method_name~ : String)
   AgentContextCancelled(method_name~ : String)
   AgentContextBrokerFailure(method_name~ : String)
   AgentContextReplyMismatch(method_name~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentContextError with Eq::{not_equal, equal}
@@ -83,7 +85,7 @@ fn agent_context_exception(
   method_name~ : String,
   error : Error,
 ) -> AgentContextError {
-  if @async.is_cancellation_error(error) {
+  if @async.is_being_cancelled() || error is @async.WaitedTaskAlreadyCancelled {
     AgentContextCancelled(method_name~)
   } else {
     AgentContextBrokerFailure(method_name~)
@@ -249,6 +251,15 @@ pub async fn AgentContext::elicitation_complete(
   params : ElicitationCompleteParams,
 ) -> Unit raise AgentContextError {
   agent_context_notification(self, ElicitationComplete(params))
+}
+
+///|
+/// Emit an `auth/status_update` notification.
+pub async fn AgentContext::auth_status_update(
+  self : AgentContext,
+  params : AuthStatusUpdateParams,
+) -> Unit raise AgentContextError {
+  agent_context_notification(self, AuthStatusUpdate(params))
 }
 
 ///|

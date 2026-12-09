@@ -1,19 +1,24 @@
 ///|
 /// The closed set of typed Client-to-Agent v2 requests, one constructor per
 /// forward wire method.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ClientForwardRequest {
   Initialize(ExperimentalV2InitializeParams)
   AuthLogin(ExperimentalV2LoginParams)
   AuthLogout(ExperimentalV2LogoutParams)
+  AuthStatus(ExperimentalV2AuthStatusParams)
   SessionNew(ExperimentalV2NewSessionParams)
   SessionList(ExperimentalV2ListSessionsParams)
   SessionResume(ExperimentalV2ResumeSessionParams)
   SessionDelete(ExperimentalV2DeleteSessionParams)
+  SessionSetTitle(ExperimentalV2SetSessionTitleParams)
   SessionFork(ExperimentalV2ForkSessionParams)
   SessionClose(ExperimentalV2CloseSessionParams)
   SessionPrompt(ExperimentalV2PromptParams)
   SessionSetConfigOption(ExperimentalV2SetConfigOptionParams)
-} derive(Eq, Debug)
+  ToolCallCancel(ExperimentalV2CancelToolCallParams)
+  TerminalCancel(ExperimentalV2CancelTerminalParams)
+}
 
 ///|
 pub extend ExperimentalV2ClientForwardRequest with Eq::{not_equal, equal}
@@ -32,14 +37,18 @@ pub fn ExperimentalV2ClientForwardRequest::method_name(
     Initialize(_) => "initialize"
     AuthLogin(_) => "auth/login"
     AuthLogout(_) => "auth/logout"
+    AuthStatus(_) => "auth/status"
     SessionNew(_) => "session/new"
     SessionList(_) => "session/list"
     SessionResume(_) => "session/resume"
     SessionDelete(_) => "session/delete"
+    SessionSetTitle(_) => "session/set_title"
     SessionFork(_) => "session/fork"
     SessionClose(_) => "session/close"
     SessionPrompt(_) => "session/prompt"
     SessionSetConfigOption(_) => "session/set_config_option"
+    ToolCallCancel(_) => "tool_call/cancel"
+    TerminalCancel(_) => "terminal/cancel"
   }
 }
 
@@ -47,19 +56,24 @@ pub fn ExperimentalV2ClientForwardRequest::method_name(
 /// The closed set of typed results returned by forward v2 requests.
 /// Constructor names are prefixed so this reply union cannot be confused with
 /// the request constructors.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ClientForwardReply {
   ReplyInitialize(ExperimentalV2InitializeResult)
   ReplyAuthLogin(ExperimentalV2LoginResult)
   ReplyAuthLogout(ExperimentalV2LogoutResult)
+  ReplyAuthStatus(ExperimentalV2AuthStatusResult)
   ReplyNewSession(ExperimentalV2NewSessionResult)
   ReplyListSessions(ExperimentalV2ListSessionsResult)
   ReplyResumeSession(ExperimentalV2ResumeSessionResult)
   ReplyDeleteSession(ExperimentalV2DeleteSessionResult)
+  ReplySetSessionTitle(ExperimentalV2SetSessionTitleResult)
   ReplyForkSession(ExperimentalV2ForkSessionResult)
   ReplyCloseSession(ExperimentalV2CloseSessionResult)
   ReplyPrompt(ExperimentalV2PromptResult)
   ReplySetConfigOption(ExperimentalV2SetConfigOptionResult)
-} derive(Eq, Debug)
+  ReplyCancelToolCall(ExperimentalV2CancelToolCallResult)
+  ReplyCancelTerminal(ExperimentalV2CancelTerminalResult)
+}
 
 ///|
 pub extend ExperimentalV2ClientForwardReply with Eq::{not_equal, equal}
@@ -78,24 +92,29 @@ pub fn ExperimentalV2ClientForwardReply::method_name(
     ReplyInitialize(_) => "initialize"
     ReplyAuthLogin(_) => "auth/login"
     ReplyAuthLogout(_) => "auth/logout"
+    ReplyAuthStatus(_) => "auth/status"
     ReplyNewSession(_) => "session/new"
     ReplyListSessions(_) => "session/list"
     ReplyResumeSession(_) => "session/resume"
     ReplyDeleteSession(_) => "session/delete"
+    ReplySetSessionTitle(_) => "session/set_title"
     ReplyForkSession(_) => "session/fork"
     ReplyCloseSession(_) => "session/close"
     ReplyPrompt(_) => "session/prompt"
     ReplySetConfigOption(_) => "session/set_config_option"
+    ReplyCancelToolCall(_) => "tool_call/cancel"
+    ReplyCancelTerminal(_) => "terminal/cancel"
   }
 }
 
 ///|
 /// The typed Client-to-Agent v2 notifications: the session-scoped cancel and
 /// the bidirectional engine-level `$/cancel_request`.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2ClientForwardNotification {
   SessionCancel(ExperimentalV2CancelSessionParams)
   CancelRequest(ExperimentalV2RequestId)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientForwardNotification with Eq::{not_equal, equal}
@@ -120,13 +139,14 @@ pub fn ExperimentalV2ClientForwardNotification::method_name(
 /// `UnsupportedVersion` mirrors the Client state machine's terminal
 /// negotiation failure: v2 has no downgrade path, so a non-version-2
 /// initialize exchange is a typed failure, never a silent negotiation.
+#derive(Eq, Debug)
 pub(all) suberror ExperimentalV2ClientConnectionError {
   UnsupportedVersion(method_name~ : String, offered~ : Int32)
   Unavailable(method_name~ : String)
   Cancelled(method_name~ : String)
   BrokerFailure(method_name~ : String)
   ReplyMismatch(method_name~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2ClientConnectionError with Eq::{not_equal, equal}
@@ -184,7 +204,8 @@ async fn experimental_v2_client_connection_request(
   let method_name = request.method_name()
   let result = try (connection.request_broker)(request) catch {
     error =>
-      if @async.is_cancellation_error(error) {
+      if @async.is_being_cancelled() ||
+        error is @async.WaitedTaskAlreadyCancelled {
         Err(ExperimentalV2ClientConnectionError::Cancelled(method_name~))
       } else {
         Err(BrokerFailure(method_name~))
@@ -395,4 +416,63 @@ pub fn ExperimentalV2ClientConnection::cancel_request(
     self,
     CancelRequest(request_id),
   )
+}
+
+///|
+/// Query the Agent's authentication status (`auth/status`).
+pub async fn ExperimentalV2ClientConnection::auth_status(
+  self : ExperimentalV2ClientConnection,
+  params : ExperimentalV2AuthStatusParams,
+) -> ExperimentalV2AuthStatusResult raise ExperimentalV2ClientConnectionError {
+  match experimental_v2_client_connection_request(self, AuthStatus(params)) {
+    ReplyAuthStatus(result) => result
+    reply =>
+      raise ReplyMismatch(method_name="auth/status: " + reply.method_name())
+  }
+}
+
+///|
+/// Set a session's title (`session/set_title`).
+pub async fn ExperimentalV2ClientConnection::set_session_title(
+  self : ExperimentalV2ClientConnection,
+  params : ExperimentalV2SetSessionTitleParams,
+) -> ExperimentalV2SetSessionTitleResult raise ExperimentalV2ClientConnectionError {
+  match
+    experimental_v2_client_connection_request(self, SessionSetTitle(params)) {
+    ReplySetSessionTitle(result) => result
+    reply =>
+      raise ReplyMismatch(
+        method_name="session/set_title: " + reply.method_name(),
+      )
+  }
+}
+
+///|
+/// Cancel one cancellable tool call (`tool_call/cancel`).
+pub async fn ExperimentalV2ClientConnection::cancel_tool_call(
+  self : ExperimentalV2ClientConnection,
+  params : ExperimentalV2CancelToolCallParams,
+) -> ExperimentalV2CancelToolCallResult raise ExperimentalV2ClientConnectionError {
+  match
+    experimental_v2_client_connection_request(self, ToolCallCancel(params)) {
+    ReplyCancelToolCall(result) => result
+    reply =>
+      raise ReplyMismatch(
+        method_name="tool_call/cancel: " + reply.method_name(),
+      )
+  }
+}
+
+///|
+/// Cancel one cancellable terminal (`terminal/cancel`).
+pub async fn ExperimentalV2ClientConnection::cancel_terminal(
+  self : ExperimentalV2ClientConnection,
+  params : ExperimentalV2CancelTerminalParams,
+) -> ExperimentalV2CancelTerminalResult raise ExperimentalV2ClientConnectionError {
+  match
+    experimental_v2_client_connection_request(self, TerminalCancel(params)) {
+    ReplyCancelTerminal(result) => result
+    reply =>
+      raise ReplyMismatch(method_name="terminal/cancel: " + reply.method_name())
+  }
 }

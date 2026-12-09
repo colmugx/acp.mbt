@@ -147,7 +147,7 @@ test "elicitation accept content round trips and non-accept content fails" {
     catch {
       InvalidField(
         path="elicitation/create.content",
-        reason="decline and cancel must not carry content"
+        reason="decline and cancel must not carry content",
       ) => ()
       _ => fail("expected non-accept content rejection on decode")
     } noraise {
@@ -169,7 +169,7 @@ test "elicitation accept content round trips and non-accept content fails" {
     catch {
       InvalidField(
         path="content",
-        reason="decline and cancel must not carry content"
+        reason="decline and cancel must not carry content",
       ) => ()
       _ => fail("expected non-accept content rejection on encode")
     } noraise {
@@ -304,7 +304,7 @@ test "elicitation array integer validators preserve exact JSON numbers" {
     catch {
       InvalidField(
         path="elicitation/create.requestedSchema.properties.items.minItems",
-        reason=_
+        reason=_,
       ) => ()
       _ => fail("expected exact minItems rejection")
     } noraise {
@@ -322,7 +322,7 @@ test "elicitation array integer validators preserve exact JSON numbers" {
   catch {
     InvalidField(
       path="elicitation/create.requestedSchema.properties.items.minItems",
-      reason=_
+      reason=_,
     ) => ()
     _ => fail("expected imprecise repr-less minItems rejection")
   } noraise {
@@ -365,7 +365,7 @@ test "elicitation signed integer validators preserve exact boundaries" {
     catch {
       InvalidField(
         path="elicitation/create.requestedSchema.properties.count.minimum",
-        reason=_
+        reason=_,
       ) => ()
       _ => fail("expected exact integer minimum rejection")
     } noraise {

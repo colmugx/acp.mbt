@@ -4,11 +4,12 @@
 /// with its original JSON object; `Future` holds any other unknown tag the
 /// same way.  Extension and Future keep the raw object so proxies can replay
 /// it byte-faithfully instead of dropping or guessing at it.
+#derive(Eq, Debug)
 pub(all) enum ExperimentalV2Open[T] {
   Known(T)
   Extension(tag~ : String, raw~ : Json)
   Future(tag~ : String, raw~ : Json)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ExperimentalV2Open with Eq::{not_equal, equal}

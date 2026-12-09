@@ -151,7 +151,7 @@ fn client_service_test_elicitation() -> @client.ClientElicitationService {
 test "client services reject contradictory optional combinations" {
   try @client.client_file_system_service() catch {
     MissingRequiredService(
-      service_name="fs/read_text_file or fs/write_text_file"
+      service_name="fs/read_text_file or fs/write_text_file",
     ) => ()
     _ => fail("expected empty filesystem service to fail")
   } noraise {

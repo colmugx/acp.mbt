@@ -145,6 +145,14 @@ async fn client_connection_test_request_broker(
       } else {
         Err(client_connection_test_broker_failure("logout"))
       }
+    AuthStatus(_) =>
+      Ok(
+        ClientReplyAuthStatus({
+          state: Authenticated,
+          accounts: Omitted,
+          meta: Omitted,
+        }),
+      )
     SessionNew(params) =>
       if params == client_connection_test_new_session() {
         Ok(
@@ -212,6 +220,12 @@ async fn client_connection_test_request_broker(
         Ok(ClientReplyDeleteSession({ meta: Omitted, }))
       } else {
         Err(client_connection_test_broker_failure("session/delete"))
+      }
+    SessionSetTitle(params) =>
+      if params.session_id == "session" {
+        Ok(ClientReplySetSessionTitle({ title: "Updated", meta: Omitted, }))
+      } else {
+        Err(client_connection_test_broker_failure("session/set_title"))
       }
     SessionClose(params) =>
       if params == client_connection_test_close_session() {

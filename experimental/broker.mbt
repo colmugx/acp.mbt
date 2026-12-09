@@ -156,6 +156,10 @@ fn experimental_v2_broker_agent_notification_payload(
       experimental_v2_broker_encode("elicitation/complete", () => {
         experimental_v2_encode_complete_elicitation_notification(params)
       })
+    AuthStatusUpdate(params) =>
+      experimental_v2_broker_encode("auth/status_update", () => {
+        experimental_v2_encode_auth_status_update_notification(params)
+      })
   }
 }
 
@@ -167,7 +171,7 @@ fn experimental_v2_broker_agent_exception(
   method_name~ : String,
   error : Error,
 ) -> ExperimentalV2AgentContextError {
-  if @async.is_cancellation_error(error) {
+  if error is @async.WaitedTaskAlreadyCancelled {
     ContextCancelled(method_name~)
   } else {
     ContextBrokerFailure(method_name~)
@@ -365,6 +369,10 @@ fn experimental_v2_broker_client_request_payload(
       experimental_v2_broker_encode("auth/logout", () => {
         experimental_v2_encode_logout_params(params)
       })
+    AuthStatus(params) =>
+      experimental_v2_broker_encode("auth/status", () => {
+        experimental_v2_encode_auth_status_params(params)
+      })
     SessionNew(params) =>
       experimental_v2_broker_encode("session/new", () => {
         experimental_v2_encode_new_session_params(params)
@@ -381,6 +389,10 @@ fn experimental_v2_broker_client_request_payload(
       experimental_v2_broker_encode("session/delete", () => {
         experimental_v2_encode_delete_session_params(params)
       })
+    SessionSetTitle(params) =>
+      experimental_v2_broker_encode("session/set_title", () => {
+        experimental_v2_encode_set_session_title_params(params)
+      })
     SessionFork(params) =>
       experimental_v2_broker_encode("session/fork", () => {
         experimental_v2_encode_fork_session_params(params)
@@ -396,6 +408,14 @@ fn experimental_v2_broker_client_request_payload(
     SessionSetConfigOption(params) =>
       experimental_v2_broker_encode("session/set_config_option", () => {
         experimental_v2_encode_set_config_option(params)
+      })
+    ToolCallCancel(params) =>
+      experimental_v2_broker_encode("tool_call/cancel", () => {
+        experimental_v2_encode_cancel_tool_call_params(params)
+      })
+    TerminalCancel(params) =>
+      experimental_v2_broker_encode("terminal/cancel", () => {
+        experimental_v2_encode_cancel_terminal_params(params)
       })
   }
 }
@@ -426,7 +446,7 @@ fn experimental_v2_broker_client_exception(
   method_name~ : String,
   error : Error,
 ) -> ExperimentalV2ClientConnectionError {
-  if @async.is_cancellation_error(error) {
+  if @async.is_being_cancelled() {
     Cancelled(method_name~)
   } else {
     BrokerFailure(method_name~)
@@ -491,6 +511,8 @@ fn experimental_v2_broker_decode_client_reply(
     AuthLogin(_) => ReplyAuthLogin(experimental_v2_decode_login_result(value))
     AuthLogout(_) =>
       ReplyAuthLogout(experimental_v2_decode_logout_result(value))
+    AuthStatus(_) =>
+      ReplyAuthStatus(experimental_v2_decode_auth_status_result(value))
     SessionNew(_) =>
       ReplyNewSession(experimental_v2_decode_new_session_result(value))
     SessionList(_) =>
@@ -499,6 +521,10 @@ fn experimental_v2_broker_decode_client_reply(
       ReplyResumeSession(experimental_v2_decode_resume_session_result(value))
     SessionDelete(_) =>
       ReplyDeleteSession(experimental_v2_decode_delete_session_result(value))
+    SessionSetTitle(_) =>
+      ReplySetSessionTitle(
+        experimental_v2_decode_set_session_title_result(value),
+      )
     SessionFork(_) =>
       ReplyForkSession(experimental_v2_decode_fork_session_result(value))
     SessionClose(_) =>
@@ -508,5 +534,9 @@ fn experimental_v2_broker_decode_client_reply(
       ReplySetConfigOption(
         experimental_v2_decode_set_config_option_result(value),
       )
+    ToolCallCancel(_) =>
+      ReplyCancelToolCall(experimental_v2_decode_cancel_tool_call_result(value))
+    TerminalCancel(_) =>
+      ReplyCancelTerminal(experimental_v2_decode_cancel_terminal_result(value))
   }
 }

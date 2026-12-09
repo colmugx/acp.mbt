@@ -4,6 +4,7 @@ using @jsonrpc {type RequestId, jsonrpc_decode_int64}
 ///|
 using @protocol_data {
   type ElicitationCreateParams,
+  type AuthStatusUpdateParams,
   type ElicitationCompleteParams,
   type ProtocolDecodeError,
   type ReadTextFileParams,
@@ -14,6 +15,7 @@ using @protocol_data {
   type TerminalReleaseParams,
   type TerminalWaitForExitParams,
   type WriteTextFileParams,
+  auth_status_update_params_from_json,
   elicitation_complete_params_from_json,
   elicitation_create_params_from_json,
   protocol_reject_unknown,
@@ -41,6 +43,7 @@ using @session_protocol {
 /// Every variant contains a protocol-validated payload.  The closed union
 /// prevents Agent-to-Client dispatch from falling through to an untyped JSON
 /// handler.
+#derive(Eq, Debug)
 pub(all) enum ClientRequest {
   SessionRequestPermission(RequestPermissionRequest)
   FsReadTextFile(ReadTextFileParams)
@@ -51,7 +54,7 @@ pub(all) enum ClientRequest {
   TerminalKill(TerminalKillParams)
   TerminalRelease(TerminalReleaseParams)
   ElicitationCreate(ElicitationCreateParams)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientRequest with Eq::{not_equal, equal}
@@ -62,11 +65,13 @@ pub extend ClientRequest with @moonbitlang/core/debug.Debug::{to_repr}
 ///|
 /// Stable v1 notifications delivered to a Client, including the
 /// bidirectional JSON-RPC cancellation notification.
+#derive(Eq, Debug)
 pub(all) enum ClientNotification {
   SessionUpdate(SessionUpdateParams)
   ElicitationComplete(ElicitationCompleteParams)
+  AuthStatusUpdate(AuthStatusUpdateParams)
   CancelRequest(RequestId)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientNotification with Eq::{not_equal, equal}
@@ -77,12 +82,13 @@ pub extend ClientNotification with @moonbitlang/core/debug.Debug::{to_repr}
 ///|
 /// Errors raised while mapping a method and params value to the Client-side
 /// closed unions above.
+#derive(Eq, Debug)
 pub(all) suberror ClientMessageError {
   InvalidParams(method_name~ : String, cause~ : ProtocolDecodeError)
   UnknownMethod(method_name~ : String)
   WrongDirection(method_name~ : String)
   WrongKind(method_name~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientMessageError with Eq::{not_equal, equal}
@@ -112,6 +118,7 @@ pub fn ClientNotification::method_name(self : ClientNotification) -> String {
   match self {
     SessionUpdate(_) => "session/update"
     ElicitationComplete(_) => "elicitation/complete"
+    AuthStatusUpdate(_) => "auth/status_update"
     CancelRequest(_) => "$/cancel_request"
   }
 }
@@ -255,6 +262,12 @@ pub fn decode_client_notification(
       ElicitationComplete(
         client_decode_params(method_name, params, value => {
           elicitation_complete_params_from_json(value)
+        }),
+      )
+    "auth/status_update" =>
+      AuthStatusUpdate(
+        client_decode_params(method_name, params, value => {
+          auth_status_update_params_from_json(value)
         }),
       )
     "$/cancel_request" =>

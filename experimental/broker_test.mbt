@@ -252,7 +252,7 @@ async test "v2 client connection over channel maps an undecodable reply to a typ
         fail("expected a typed reply mismatch")
       } catch {
         @experimental.ExperimentalV2ClientConnectionError::ReplyMismatch(
-          method_name~
+          method_name~,
         ) => assert_eq(method_name, "session/prompt")
         _ => fail("expected a typed reply mismatch")
       }
@@ -308,7 +308,7 @@ async test "v2 client connection over channel classifies wire error codes" {
         fail("expected a typed cancellation")
       } catch {
         @experimental.ExperimentalV2ClientConnectionError::Cancelled(
-          method_name~
+          method_name~,
         ) => assert_eq(method_name, "session/new")
         _ => fail("expected a typed cancellation")
       }
@@ -317,7 +317,7 @@ async test "v2 client connection over channel classifies wire error codes" {
         fail("expected a typed broker failure")
       } catch {
         @experimental.ExperimentalV2ClientConnectionError::BrokerFailure(
-          method_name~
+          method_name~,
         ) => assert_eq(method_name, "session/new")
         _ => fail("expected a typed broker failure")
       }
@@ -440,7 +440,7 @@ async test "v2 client connection over channel maps closed notifications to typed
       fail("expected a typed unavailability")
     } catch {
       @experimental.ExperimentalV2ClientConnectionError::Unavailable(
-        method_name~
+        method_name~,
       ) => assert_eq(method_name, "session/cancel")
       _ => fail("expected a typed unavailability")
     }

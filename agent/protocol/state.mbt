@@ -21,10 +21,11 @@ using @protocol_data {
 
 ///|
 /// The phase of the Agent-side v1 protocol handshake.
+#derive(Eq, Debug)
 pub(all) enum AgentProtocolPhase {
   AwaitingInitialize
   Initialized
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentProtocolPhase with Eq::{not_equal, equal}
@@ -34,11 +35,12 @@ pub extend AgentProtocolPhase with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Authentication is explicit state, not an implicit capability fallback.
+#derive(Eq, Debug)
 pub(all) enum AgentAuthenticationState {
   NotRequired
   AwaitingAuthentication
   Authenticated
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentAuthenticationState with Eq::{not_equal, equal}
@@ -54,11 +56,12 @@ pub extend AgentAuthenticationState with @moonbitlang/core/debug.Debug::{
 /// `Omitted` and `Null` are preserved so that an endpoint can intentionally
 /// advertise that a capability or authentication list is unavailable.  Gate
 /// checks treat both forms as unsupported.
+#derive(Eq, Debug)
 pub(all) struct AgentProtocolConfig {
   agent_capabilities : ProtocolNullable[AgentCapabilities]
   auth_methods : ProtocolNullable[Array[AuthMethod]]
   agent_info : ProtocolNullable[Implementation]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentProtocolConfig with Eq::{not_equal, equal}
@@ -68,6 +71,7 @@ pub extend AgentProtocolConfig with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Immutable Agent-side protocol state.
+#derive(Eq, Debug)
 pub(all) struct AgentProtocolState {
   phase : AgentProtocolPhase
   protocol_version : ProtocolNullable[Int32]
@@ -75,7 +79,7 @@ pub(all) struct AgentProtocolState {
   client_info : ProtocolNullable[Implementation]
   authentication : AgentAuthenticationState
   config : AgentProtocolConfig
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentProtocolState with Eq::{not_equal, equal}
@@ -86,12 +90,13 @@ pub extend AgentProtocolState with @moonbitlang/core/debug.Debug::{to_repr}
 ///|
 /// Inputs accepted by the pure protocol reducer.  Runtime effects are
 /// represented by commands and completion events; this type performs no I/O.
+#derive(Eq, Debug)
 pub(all) enum AgentProtocolEvent {
   Request(AgentRequest)
   Notification(AgentNotification)
   AuthenticationSucceeded(method_id~ : String)
   LoggedOut
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentProtocolEvent with Eq::{not_equal, equal}
@@ -102,6 +107,7 @@ pub extend AgentProtocolEvent with @moonbitlang/core/debug.Debug::{to_repr}
 ///|
 /// Commands emitted by the pure reducer for a runtime or endpoint adapter.
 /// The reducer never executes these commands.
+#derive(Eq, Debug)
 pub(all) enum AgentProtocolCommand {
   SendInitialize(result~ : InitializeResult, accepted~ : Bool)
   DispatchRequest(AgentRequest)
@@ -110,7 +116,7 @@ pub(all) enum AgentProtocolCommand {
   Logout
   CancelSession(session_id~ : SessionId)
   CancelRequest(request_id~ : RequestId)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentProtocolCommand with Eq::{not_equal, equal}
@@ -120,10 +126,11 @@ pub extend AgentProtocolCommand with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// State and commands produced by one reducer step.
+#derive(Eq, Debug)
 pub(all) struct AgentProtocolStep {
   state : AgentProtocolState
   commands : Array[AgentProtocolCommand]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentProtocolStep with Eq::{not_equal, equal}
@@ -133,6 +140,7 @@ pub extend AgentProtocolStep with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Explicit failures from protocol phase and capability gates.
+#derive(Eq, Debug)
 pub(all) suberror AgentProtocolError {
   NotInitialized(method_name~ : String)
   AlreadyInitialized
@@ -143,7 +151,7 @@ pub(all) suberror AgentProtocolError {
   AlreadyAuthenticated
   NotAuthenticated
   InvalidEvent(reason~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentProtocolError with Eq::{not_equal, equal}
@@ -330,6 +338,38 @@ fn agent_delete_supported(state : AgentProtocolState) -> Bool {
       match capabilities.session_capabilities {
         Value(session) =>
           match session.delete {
+            Value(_) => true
+            Omitted | Null => false
+          }
+        Omitted | Null => false
+      }
+    Omitted | Null => false
+  }
+}
+
+///|
+fn agent_title_supported(state : AgentProtocolState) -> Bool {
+  match agent_capabilities(state) {
+    Value(capabilities) =>
+      match capabilities.session_capabilities {
+        Value(session) =>
+          match session.title {
+            Value(_) => true
+            Omitted | Null => false
+          }
+        Omitted | Null => false
+      }
+    Omitted | Null => false
+  }
+}
+
+///|
+fn agent_auth_status_supported(state : AgentProtocolState) -> Bool {
+  match agent_capabilities(state) {
+    Value(capabilities) =>
+      match capabilities.auth {
+        Value(auth) =>
+          match auth.status {
             Value(_) => true
             Omitted | Null => false
           }
@@ -620,6 +660,14 @@ fn agent_reduce_request_initialized(
     Initialize(_) => raise AlreadyInitialized
     Authenticate(params) => agent_reduce_authenticate(state, params)
     Logout(_) => agent_reduce_logout(state)
+    AuthStatus(_) => {
+      agent_require_capability(
+        agent_auth_status_supported(state),
+        "auth/status",
+        "auth.status",
+      )
+      { state, commands: [DispatchRequest(request)], }
+    }
     SessionNew(params) => {
       agent_require_authenticated(state, "session/new")
       agent_check_additional_directories(
@@ -698,6 +746,15 @@ fn agent_reduce_request_initialized(
         agent_delete_supported(state),
         "session/delete",
         "session.delete",
+      )
+      { state, commands: [DispatchRequest(request)], }
+    }
+    SessionSetTitle(_) => {
+      agent_require_authenticated(state, "session/set_title")
+      agent_require_capability(
+        agent_title_supported(state),
+        "session/set_title",
+        "session.title",
       )
       { state, commands: [DispatchRequest(request)], }
     }

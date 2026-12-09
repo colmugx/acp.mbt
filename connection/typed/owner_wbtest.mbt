@@ -1,4 +1,5 @@
 ///|
+#derive(Eq, Debug)
 struct TypedOwnerTestState {
   phase : String
   completed : Array[Int32]
@@ -11,7 +12,7 @@ struct TypedOwnerTestState {
   notification_completed : Int32
   notification_failed : Array[String]
   notification_cancelled : Int32
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend TypedOwnerTestState with Eq::{not_equal, equal}
@@ -20,11 +21,12 @@ pub extend TypedOwnerTestState with Eq::{not_equal, equal}
 pub extend TypedOwnerTestState with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
+#derive(Eq, Debug)
 enum TypedOwnerTestOutcome {
   TestSucceeded(Int32)
   TestFailed(String)
   TestCancelled
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend TypedOwnerTestOutcome with Eq::{not_equal, equal}
@@ -280,7 +282,7 @@ test "typed owner rejects mismatched request id without consuming task" {
   )
   match mismatch {
     Ignored(
-      reason=RequestIdMismatch(expected=Number(7), actual=String("wrong"))
+      reason=RequestIdMismatch(expected=Number(7), actual=String("wrong")),
     ) => ()
     _ => fail("mismatched id must be ignored")
   }

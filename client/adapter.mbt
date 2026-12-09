@@ -30,6 +30,9 @@ using @message {
 ///|
 using @protocol_data {
   type AuthenticateParams,
+  type AuthStatusParams,
+  type AuthStatusResult,
+  type AuthStatusUpdateParams,
   type AuthenticateResult,
   type CapabilityMarker,
   type ClientCapabilities,
@@ -81,6 +84,8 @@ using @session_protocol {
   type CloseSessionResult,
   type DeleteSessionParams,
   type DeleteSessionResult,
+  type SetSessionTitleParams,
+  type SetSessionTitleResult,
   type ForkSessionParams,
   type ForkSessionResult,
   type ListSessionsParams,
@@ -103,10 +108,11 @@ using @session_protocol {
 ///|
 /// Runtime intents emitted by the Client adapter.  These values are data
 /// only; cancellation itself is owned by the connection/reducer runtime.
+#derive(Eq, Debug)
 pub(all) enum ClientAdapterCommand {
   CancelRequest(request_id~ : RequestId)
   TraceError(method_name~ : String, error~ : JsonRpcError)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientAdapterCommand with Eq::{not_equal, equal}
@@ -116,10 +122,11 @@ pub extend ClientAdapterCommand with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Wire responses and runtime trace intents produced by one adapter step.
+#derive(Eq, Debug)
 pub(all) enum ClientAdapterOutput {
   Response(JsonRpcResponse)
   Command(ClientAdapterCommand)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientAdapterOutput with Eq::{not_equal, equal}
@@ -131,9 +138,10 @@ pub extend ClientAdapterOutput with @moonbitlang/core/debug.Debug::{to_repr}
 /// Adapter state contains only the protocol lifecycle and negotiated
 /// capabilities.  Request correlation and task tokens remain in the
 /// connection/reducer owner; the adapter does not mirror them.
+#derive(Eq, Debug)
 pub(all) struct ClientAdapterState {
   protocol : ClientProtocolState
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientAdapterState with Eq::{not_equal, equal}
@@ -157,10 +165,11 @@ pub fn ClientAdapterState::protocol(
 
 ///|
 /// The explicit state/output result of an admission or completion step.
+#derive(Eq, Debug)
 pub(all) struct ClientAdapterStep {
   state : ClientAdapterState
   outputs : Array[ClientAdapterOutput]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientAdapterStep with Eq::{not_equal, equal}
@@ -181,11 +190,12 @@ pub(all) enum ClientAdapterAdmission {
 /// Invalid adapter composition or a completion whose closed-union variant or
 /// request id does not match the admitted operation.  Duplicate/late task
 /// events are owned by the connection reducer and are not shadowed here.
+#derive(Eq, Debug)
 pub(all) suberror ClientAdapterError {
   EndpointMismatch(reason~ : String)
   UnexpectedMessage(kind~ : String)
   CompletionMismatch(method_name~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientAdapterError with Eq::{not_equal, equal}
@@ -383,7 +393,8 @@ async fn[T] client_adapter_call(
 ) -> Result[T, HandlerError] noraise {
   try handler() catch {
     error =>
-      if @async.is_cancellation_error(error) {
+      if @async.is_being_cancelled() ||
+        error is @async.WaitedTaskAlreadyCancelled {
         Err(Cancelled)
       } else {
         match error {
@@ -579,6 +590,16 @@ fn client_adapter_admit_notification(
             invocation=ElicitationCompleteInvocation(params~),
           )
       }
+    AuthStatusUpdate(params) =>
+      match client_adapter_reduce_notification(state, notification) {
+        Err(error) =>
+          Immediate(client_adapter_trace(state, "auth/status_update", error))
+        Ok(step) =>
+          Invoke(
+            state={ protocol: step.state, },
+            invocation=AuthStatusUpdateInvocation(params~),
+          )
+      }
     CancelRequest(request_id) =>
       match client_adapter_reduce_notification(state, notification) {
         Err(error) =>
@@ -732,6 +753,12 @@ pub async fn client_adapter_execute(
           endpoint.elicitation_complete(params)
         }),
       )
+    AuthStatusUpdateInvocation(params~) =>
+      AuthStatusUpdateCompleted(
+        result=client_adapter_call(async fn() {
+          endpoint.auth_status_update(params)
+        }),
+      )
   }
 }
 
@@ -844,6 +871,14 @@ pub fn client_adapter_complete(
             state, "elicitation/complete", result,
           )
         _ => raise CompletionMismatch(method_name="elicitation/complete")
+      }
+    AuthStatusUpdateInvocation(params=_) =>
+      match completion {
+        AuthStatusUpdateCompleted(result~) =>
+          client_adapter_complete_notification(
+            state, "auth/status_update", result,
+          )
+        _ => raise CompletionMismatch(method_name="auth/status_update")
       }
   }
 }

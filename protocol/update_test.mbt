@@ -317,7 +317,7 @@ test "session update nested values validate types and paths" {
   catch {
     InvalidDiscriminator(
       path="sessionUpdate.configOptions[0].type",
-      value="unknown"
+      value="unknown",
     ) => ()
     _ => fail("expected unknown config option discriminator")
   } noraise {

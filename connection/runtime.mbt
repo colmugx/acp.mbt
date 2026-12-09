@@ -32,7 +32,7 @@ using @transport {
 /// to an async task. The task never receives the owner.
 pub(all) enum RuntimeOwnerRequestAdmission[S, I, E] {
   RuntimeOwnerRequestImmediate(
-    completion~ : RuntimeOwnerRequestCompletion[S, E]
+    completion~ : RuntimeOwnerRequestCompletion[S, E],
   )
   RuntimeOwnerRequestInvoke(state~ : S, invocation~ : I)
 }
@@ -43,7 +43,7 @@ pub(all) enum RuntimeOwnerRequestAdmission[S, I, E] {
 /// state and effects synchronously.
 pub(all) enum RuntimeOwnerNotificationAdmission[S, I, E] {
   RuntimeOwnerNotificationImmediate(
-    completion~ : RuntimeOwnerNotificationCompletion[S, E]
+    completion~ : RuntimeOwnerNotificationCompletion[S, E],
   )
   RuntimeOwnerNotificationInvoke(state~ : S, invocation~ : I)
 }
@@ -73,10 +73,11 @@ pub struct RuntimeOwnerTask[I] {
 /// A connection-owned effect produced by a pure completion. Wire notifications
 /// are transport values; local effects are caller-defined data for the owner
 /// to interpret. Neither variant executes an effect here.
+#derive(Eq, Debug)
 pub(all) enum RuntimeOwnerEffect[E] {
   WireNotification(notification~ : JsonRpcNotification)
   Local(effect~ : E)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend RuntimeOwnerEffect with Eq::{not_equal, equal}
@@ -91,12 +92,13 @@ pub extend RuntimeOwnerEffect with @moonbitlang/core/debug.Debug::{to_repr}
 /// connection reducer's event and command constructors. The eventual owner
 /// interpreter supplies fixed trace fields from the method name; no arbitrary
 /// payload or trace text crosses this boundary.
+#derive(Eq, Debug)
 pub(all) enum RuntimeOwnerCommand {
   RuntimeOwnerWriteNotification(notification~ : JsonRpcNotification)
   RuntimeOwnerCancelInbound(request_id~ : RequestId)
   RuntimeOwnerTrace(method_name~ : String)
   RuntimeOwnerClose(reason~ : String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend RuntimeOwnerCommand with Eq::{not_equal, equal}
@@ -115,10 +117,11 @@ priv enum RuntimeOwnerCommandResult {
 /// intentional no-command plan; `RuntimeOwnerCommands` preserves every
 /// planned command in order. An empty commands array is still explicit, but
 /// callers should use `RuntimeOwnerNoCommands` when no command is intended.
+#derive(Eq, Debug)
 pub(all) enum RuntimeOwnerLocalPlan {
   RuntimeOwnerNoCommands
   RuntimeOwnerCommands(Array[RuntimeOwnerCommand])
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend RuntimeOwnerLocalPlan with Eq::{not_equal, equal}
@@ -215,6 +218,7 @@ pub struct RuntimeOwner[S, I] {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum RuntimeOwnerIgnore {
   Closed
   UnknownTask(token~ : Int32)
@@ -222,7 +226,7 @@ pub(all) enum RuntimeOwnerIgnore {
   AlreadyCancelled(id~ : RequestId)
   RequestIdMismatch(expected~ : RequestId, actual~ : RequestId)
   TaskKindMismatch(token~ : Int32)
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend RuntimeOwnerIgnore with Eq::{not_equal, equal}
@@ -239,7 +243,7 @@ pub(all) enum RuntimeOwnerRequestAction[S, I, E] {
 ///|
 pub(all) enum RuntimeOwnerNotificationAction[S, I, E] {
   RuntimeOwnerNotificationImmediate(
-    completion~ : RuntimeOwnerNotificationCompletion[S, E]
+    completion~ : RuntimeOwnerNotificationCompletion[S, E],
   )
   RuntimeOwnerNotificationInvoke(task~ : RuntimeOwnerTask[I])
 }
@@ -259,7 +263,7 @@ pub(all) enum RuntimeOwnerCancelResult[S, I, C] {
   RuntimeOwnerCancelRequested(
     owner~ : RuntimeOwner[S, I],
     task~ : RuntimeOwnerTask[I],
-    event~ : RuntimeOwnerEvent[C]
+    event~ : RuntimeOwnerEvent[C],
   )
   RuntimeOwnerCancelIgnored(reason~ : RuntimeOwnerIgnore)
 }
@@ -268,15 +272,16 @@ pub(all) enum RuntimeOwnerCancelResult[S, I, C] {
 pub(all) enum RuntimeOwnerCloseResult[S, I] {
   RuntimeOwnerClosed(
     owner~ : RuntimeOwner[S, I],
-    aborted~ : Array[RuntimeOwnerTask[I]]
+    aborted~ : Array[RuntimeOwnerTask[I]],
   )
   RuntimeOwnerAlreadyClosed(owner~ : RuntimeOwner[S, I])
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) suberror RuntimeOwnerError {
   Closed
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend RuntimeOwnerError with Eq::{not_equal, equal}
@@ -484,8 +489,8 @@ pub async fn[S, I, C, E] runtime_owner_execute(
 /// Start one immutable invocation in the caller's existing task group. The
 /// returned task is the only runtime cancellation handle; owner state remains
 /// with the caller, which must apply the resulting event serially.
-pub fn[G, S, I, C, E] runtime_owner_spawn(
-  group : @async.TaskGroup[G],
+pub fn[S, I, C, E] runtime_owner_spawn(
+  group : @async.TaskGroup,
   task : RuntimeOwnerTask[I],
   port : RuntimeOwnerPort[S, I, C, E],
 ) -> @async.Task[RuntimeOwnerEvent[C]] {
@@ -503,7 +508,7 @@ async fn[S, I, C, E] runtime_owner_execute_task(
 ) -> RuntimeOwnerTaskEventOf[C] {
   let completion = (port.execute)(task.invocation) catch {
     error => {
-      if @async.is_cancellation_error(error) {
+      if @async.is_being_cancelled() {
         raise error
       }
       return RuntimeOwnerTaskFailed(
@@ -720,12 +725,12 @@ priv enum RuntimeEventOf[C] {
   RuntimeOutboundRequestSubmitted(
     method_name~ : String,
     params~ : Json,
-    reply~ : @aqueue.Queue[RuntimeOutboundReply]
+    reply~ : @aqueue.Queue[RuntimeOutboundReply],
   )
   RuntimeOutboundNotificationSubmitted(
     method_name~ : String,
     params~ : Json,
-    ack~ : @aqueue.Queue[RuntimeOutboundAck]
+    ack~ : @aqueue.Queue[RuntimeOutboundAck],
   )
   /// Fire-and-forget outbound notification from a synchronous submitter: the
   /// submission's acceptance was already reported synchronously by the
@@ -965,7 +970,7 @@ priv enum RuntimeOwnerTaskEventOf[C] {
   RuntimeOwnerTaskFailed(
     token~ : Int32,
     request_id~ : RequestId?,
-    notification~ : Bool
+    notification~ : Bool,
   )
 }
 
@@ -1009,16 +1014,16 @@ priv enum RuntimeDispatchAction[D] {
   RuntimeDispatchSpawned(
     context~ : D,
     task~ : RuntimeTaskControl,
-    next_task_token~ : Int32
+    next_task_token~ : Int32,
   )
   RuntimeDispatchRequestImmediate(
     context~ : D,
     event~ : ConnectionEvent,
-    commands~ : Array[RuntimeOwnerCommand]
+    commands~ : Array[RuntimeOwnerCommand],
   )
   RuntimeDispatchNotificationImmediate(
     context~ : D,
-    commands~ : Array[RuntimeOwnerCommand]
+    commands~ : Array[RuntimeOwnerCommand],
   )
 }
 
@@ -1029,11 +1034,11 @@ priv enum RuntimeDispatchCancelResult[D] {
 }
 
 ///|
-priv struct RuntimeDispatchPort[G, D] {
-  request : (@async.TaskGroup[G], Int32, JsonRpcRequest, D) -> RuntimeDispatchAction[
+priv struct RuntimeDispatchPort[D] {
+  request : (@async.TaskGroup, Int32, JsonRpcRequest, D) -> RuntimeDispatchAction[
     D,
   ] raise RuntimeError
-  notification : (@async.TaskGroup[G], Int32, JsonRpcNotification, D) -> RuntimeDispatchAction[
+  notification : (@async.TaskGroup, Int32, JsonRpcNotification, D) -> RuntimeDispatchAction[
     D,
   ] raise RuntimeError
   cancel_inbound : (D, RequestId, Array[RuntimeTaskControl]) -> RuntimeDispatchCancelResult[
@@ -1058,24 +1063,23 @@ priv enum RuntimeOwnerTaskApply[D] {
     task_token~ : Int32,
     id~ : RequestId,
     result~ : RuntimeHandlerResult,
-    commands~ : Array[RuntimeOwnerCommand]
+    commands~ : Array[RuntimeOwnerCommand],
   )
   RuntimeOwnerNotificationCompletion(
     context~ : D,
     task_token~ : Int32,
-    commands~ : Array[RuntimeOwnerCommand]
+    commands~ : Array[RuntimeOwnerCommand],
   )
   RuntimeOwnerEventIgnored(
     context~ : D,
     task_token~ : Int32,
     request_id~ : RequestId?,
-    reason~ : RuntimeOwnerIgnore
+    reason~ : RuntimeOwnerIgnore,
   )
 }
 
 ///|
-fn[G, S, I, C, E] runtime_owner_dispatch_port() -> RuntimeDispatchPort[
-  G,
+fn[S, I, C, E] runtime_owner_dispatch_port() -> RuntimeDispatchPort[
   RuntimeOwnerDispatchContext[S, I, C, E],
 ] {
   {
@@ -1586,8 +1590,8 @@ async fn[C] runtime_reader_loop(
 ) -> Unit {
   for ;; {
     let chunk = (port.read)(read_chunk_bytes) catch {
-      error => {
-        if @async.is_cancellation_error(error) {
+      _ => {
+        if @async.is_being_cancelled() {
           return
         }
         runtime_event_put(events, RuntimeReaderFailed(ReaderFailed), limit)
@@ -1638,8 +1642,8 @@ async fn[C] runtime_writer_loop(
       RuntimeFrame(frame) => {
         trace(runtime_trace_event("outbound", "writer_dequeue", "", "", ""))
         (port.write)(frame) catch {
-          error => {
-            if @async.is_cancellation_error(error) {
+          _ => {
+            if @async.is_being_cancelled() {
               return
             }
             trace(
@@ -1665,10 +1669,24 @@ async fn[C] runtime_request_task(
   result_to_event : (RuntimeHandlerResult) -> C,
   limit : Int32,
 ) -> Unit {
-  let result = (handlers.request)(request) catch {
-    error => {
-      if @async.is_cancellation_error(error) {
-        if !shutdown.val {
+  let outcome = @async.handle_cancellation(() => (handlers.request)(request)) catch {
+    _ => {
+      if !shutdown.val {
+        @async.protect_from_cancel(() => {
+          runtime_event_put(
+            events,
+            RuntimeHandlerFailed(task_token, request.id),
+            limit,
+          )
+        })
+      }
+      return
+    }
+  }
+  match outcome {
+    None =>
+      if !shutdown.val {
+        @async.protect_from_cancel(() => {
           runtime_event_put(
             events,
             RuntimeHandlerCompleted(
@@ -1678,25 +1696,20 @@ async fn[C] runtime_request_task(
             ),
             limit,
           )
-        }
-        return
+        })
       }
+    Some(result) =>
       if !shutdown.val {
         runtime_event_put(
           events,
-          RuntimeHandlerFailed(task_token, request.id),
+          RuntimeHandlerCompleted(
+            task_token,
+            request.id,
+            result_to_event(result),
+          ),
           limit,
         )
       }
-      return
-    }
-  }
-  if !shutdown.val {
-    runtime_event_put(
-      events,
-      RuntimeHandlerCompleted(task_token, request.id, result_to_event(result)),
-      limit,
-    )
   }
 }
 
@@ -1709,32 +1722,47 @@ async fn[C] runtime_notification_task(
   events : @aqueue.Queue[RuntimeEventOf[C]],
   limit : Int32,
 ) -> Unit {
-  (handlers.notification)(notification) catch {
-    error => {
-      if @async.is_cancellation_error(error) {
-        if !shutdown.val {
+  let outcome = @async.handle_cancellation(() => {
+    (handlers.notification)(notification)
+  }) catch {
+    _ => {
+      if !shutdown.val {
+        @async.protect_from_cancel(() => {
+          runtime_event_put(
+            events,
+            RuntimeNotificationFailed(task_token),
+            limit,
+          )
+        })
+      }
+      return
+    }
+  }
+  match outcome {
+    None =>
+      if !shutdown.val {
+        @async.protect_from_cancel(() => {
           runtime_event_put(
             events,
             RuntimeNotificationCancelled(task_token),
             limit,
           )
-        }
-        return
+        })
       }
+    Some(_) =>
       if !shutdown.val {
-        runtime_event_put(events, RuntimeNotificationFailed(task_token), limit)
+        runtime_event_put(
+          events,
+          RuntimeNotificationCompleted(task_token),
+          limit,
+        )
       }
-      return
-    }
-  }
-  if !shutdown.val {
-    runtime_event_put(events, RuntimeNotificationCompleted(task_token), limit)
   }
 }
 
 ///|
-fn[G, C] runtime_spawn_legacy_request(
-  group : @async.TaskGroup[G],
+fn[C] runtime_spawn_legacy_request(
+  group : @async.TaskGroup,
   next_task_token : Int32,
   request : JsonRpcRequest,
   context : RuntimeLegacySpawnContext[C],
@@ -1762,8 +1790,8 @@ fn[G, C] runtime_spawn_legacy_request(
 }
 
 ///|
-fn[G, C] runtime_spawn_legacy_notification(
-  group : @async.TaskGroup[G],
+fn[C] runtime_spawn_legacy_notification(
+  group : @async.TaskGroup,
   next_task_token : Int32,
   notification : JsonRpcNotification,
   context : RuntimeLegacySpawnContext[C],
@@ -1790,8 +1818,7 @@ fn[G, C] runtime_spawn_legacy_notification(
 }
 
 ///|
-fn[G, C] runtime_legacy_dispatch_port() -> RuntimeDispatchPort[
-  G,
+fn[C] runtime_legacy_dispatch_port() -> RuntimeDispatchPort[
   RuntimeLegacySpawnContext[C],
 ] {
   {
@@ -2082,14 +2109,14 @@ async fn runtime_emit_command(
 // The dispatch/notification/command catch handlers below only trace the
 // error kind and re-raise; `errdefer` cannot inspect the error value.
 #warnings("-fragile_catch_all")
-async fn[G, D] runtime_apply_step(
-  group : @async.TaskGroup[G],
+async fn[D] runtime_apply_step(
+  group : @async.TaskGroup,
   step : ConnectionStep,
   state_ref : Ref[ConnectionState],
   writer_queue : @aqueue.Queue[RuntimeWriterItem],
   options : RuntimeOptions,
   ports : RuntimePorts,
-  dispatch : RuntimeDispatchPort[G, D],
+  dispatch : RuntimeDispatchPort[D],
   dispatch_context : D,
   tasks : Array[RuntimeTaskControl],
   next_task_token : Int32,
@@ -2258,15 +2285,15 @@ async fn[G, D] runtime_apply_step(
 /// the committed acceptance and settle that work exactly once instead of
 /// rolling it back silently. Every other step keeps the all-or-nothing frame
 /// rollback its callers already rely on.
-async fn[G, D] runtime_apply_message(
-  group : @async.TaskGroup[G],
+async fn[D] runtime_apply_message(
+  group : @async.TaskGroup,
   state : ConnectionState,
   committed_state : Ref[ConnectionState],
   frame : String,
   writer_queue : @aqueue.Queue[RuntimeWriterItem],
   options : RuntimeOptions,
   ports : RuntimePorts,
-  dispatch : RuntimeDispatchPort[G, D],
+  dispatch : RuntimeDispatchPort[D],
   dispatch_context : D,
   tasks : Array[RuntimeTaskControl],
   next_task_token : Int32,
@@ -2378,8 +2405,8 @@ async fn runtime_apply_close_step(
 // cleanup error (`runtime_close_cleanup_error`), which `errdefer` cannot
 // reference; the release order of the cleanup chain is load-bearing.
 #warnings("-fragile_catch_all")
-async fn[G, C, D] runtime_close_connection_of(
-  _group : @async.TaskGroup[G],
+async fn[C, D] runtime_close_connection_of(
+  _group : @async.TaskGroup,
   state : ConnectionState,
   reason : String,
   writer_queue : @aqueue.Queue[RuntimeWriterItem],
@@ -2434,8 +2461,8 @@ async fn[G, C, D] runtime_close_connection_of(
 /// Close after a primary runtime failure. A cleanup failure is represented as
 /// a category pair so neither the original failure nor cleanup failure is
 /// silently discarded, and no arbitrary error payload crosses the boundary.
-async fn[G, C, D, T] runtime_fail_and_close_of(
-  group : @async.TaskGroup[G],
+async fn[C, D, T] runtime_fail_and_close_of(
+  group : @async.TaskGroup,
   state : ConnectionState,
   reason : String,
   primary : RuntimeError,
@@ -2493,19 +2520,19 @@ fn[D] runtime_event_step(
 /// Apply one request completion after its runtime task control has been
 /// removed. `owner_commands` are deliberately interpreted only after the
 /// reducer's response command, preserving response-before-effects order.
-async fn[G, C, D] runtime_apply_request_completion(
+async fn[C, D] runtime_apply_request_completion(
   id : RequestId,
   result : RuntimeHandlerResult,
   owner_commands : Array[RuntimeOwnerCommand],
   late_phase : String,
   state : ConnectionState,
   decoder : FramingState,
-  group : @async.TaskGroup[G],
+  group : @async.TaskGroup,
   writer_queue : @aqueue.Queue[RuntimeWriterItem],
   options : RuntimeOptions,
   ports : RuntimePorts,
   events : @aqueue.Queue[RuntimeEventOf[C]],
-  dispatch : RuntimeDispatchPort[G, D],
+  dispatch : RuntimeDispatchPort[D],
   dispatch_context : D,
   remaining_tasks : Array[RuntimeTaskControl],
   next_task_token : Int32,
@@ -2701,16 +2728,16 @@ async fn[G, C, D] runtime_apply_request_completion(
 ///|
 /// Apply a notification completion and its effects through the same owner
 /// command interpreter. There is intentionally no reducer response step.
-async fn[G, C, D] runtime_apply_notification_completion(
+async fn[C, D] runtime_apply_notification_completion(
   owner_commands : Array[RuntimeOwnerCommand],
   state : ConnectionState,
   decoder : FramingState,
-  group : @async.TaskGroup[G],
+  group : @async.TaskGroup,
   writer_queue : @aqueue.Queue[RuntimeWriterItem],
   options : RuntimeOptions,
   ports : RuntimePorts,
   events : @aqueue.Queue[RuntimeEventOf[C]],
-  dispatch : RuntimeDispatchPort[G, D],
+  dispatch : RuntimeDispatchPort[D],
   dispatch_context : D,
   remaining_tasks : Array[RuntimeTaskControl],
   next_task_token : Int32,
@@ -2795,18 +2822,18 @@ async fn[G, C, D] runtime_apply_notification_completion(
 /// swallowed: every failure branch still closes the connection through the
 /// loop's fail-and-close semantics, which stays observable through the trace
 /// sink and the runner result.
-async fn[G, C, D] runtime_apply_outbound_notification(
+async fn[C, D] runtime_apply_outbound_notification(
   method_name~ : String,
   params~ : Json,
   ack~ : @aqueue.Queue[RuntimeOutboundAck]?,
   state : ConnectionState,
   decoder : FramingState,
-  group : @async.TaskGroup[G],
+  group : @async.TaskGroup,
   writer_queue : @aqueue.Queue[RuntimeWriterItem],
   options : RuntimeOptions,
   ports : RuntimePorts,
   events : @aqueue.Queue[RuntimeEventOf[C]],
-  dispatch : RuntimeDispatchPort[G, D],
+  dispatch : RuntimeDispatchPort[D],
   dispatch_context : D,
   tasks : Array[RuntimeTaskControl],
   next_task_token : Int32,
@@ -2955,17 +2982,17 @@ async fn[G, C, D] runtime_apply_outbound_notification(
 /// The single owner-loop event seam. Every reader, writer, handler, and
 /// notification event is admitted here; late task events are traced and
 /// ignored, while primary failures close through one typed path.
-async fn[G, C, D] runtime_apply_event_of(
+async fn[C, D] runtime_apply_event_of(
   event : RuntimeEventOf[C],
   state : ConnectionState,
   decoder : FramingState,
-  group : @async.TaskGroup[G],
+  group : @async.TaskGroup,
   writer_queue : @aqueue.Queue[RuntimeWriterItem],
   options : RuntimeOptions,
   ports : RuntimePorts,
   events : @aqueue.Queue[RuntimeEventOf[C]],
   event_to_result : (C) -> RuntimeHandlerResult,
-  dispatch : RuntimeDispatchPort[G, D],
+  dispatch : RuntimeDispatchPort[D],
   owner_event : (
     RuntimeOwnerTaskEventOf[C],
     ConnectionState,
@@ -3198,7 +3225,7 @@ async fn[G, C, D] runtime_apply_event_of(
           task_token~,
           id~,
           result~,
-          commands~
+          commands~,
         ) => {
           let (remaining_tasks, taken) = runtime_take_task(tasks, task_token)
           match taken {
@@ -3985,12 +4012,12 @@ async fn[G, C, D] runtime_apply_event_of(
 /// The factory runs only after all connection-local queues and shutdown state
 /// exist, so every dispatch closure is scoped to this connection and the
 /// task-group type is the same one used by the owner loop.
-async fn[G, C, D] runtime_connection_engine_with_dispatch_of(
-  group : @async.TaskGroup[G],
+async fn[C, D] runtime_connection_engine_with_dispatch_of(
+  group : @async.TaskGroup,
   ports : RuntimePorts,
   options : RuntimeOptions,
   dispatch_factory : (@aqueue.Queue[RuntimeEventOf[C]], Ref[Bool]) -> (
-    RuntimeDispatchPort[G, D],
+    RuntimeDispatchPort[D],
     D,
   ),
   event_to_result : (C) -> RuntimeHandlerResult,
@@ -4037,7 +4064,7 @@ async fn[G, C, D] runtime_connection_engine_with_dispatch_of(
   // queued behind it: they can never be admitted, so reply to them on the way
   // out. Submissions already admitted were released by the close-path sweep,
   // and release is exactly-once by registry removal.
-  defer runtime_outbound_drain_stranded(events)
+  defer @async.protect_from_cancel(() => runtime_outbound_drain_stranded(events))
   for ;; {
     // One registry snapshot per loop turn, mirroring `state_ref`: the
     // threaded state stays immutable while command interpretation releases
@@ -4084,12 +4111,12 @@ async fn[G, C, D] runtime_connection_engine_with_dispatch_of(
 ///|
 /// Compatibility wrapper for the legacy handler result queue. It keeps the
 /// existing test seam and legacy runner on the same single generic engine.
-async fn[G, D] runtime_connection_engine_with_dispatch(
-  group : @async.TaskGroup[G],
+async fn[D] runtime_connection_engine_with_dispatch(
+  group : @async.TaskGroup,
   ports : RuntimePorts,
   options : RuntimeOptions,
   dispatch_factory : (@aqueue.Queue[RuntimeEvent], Ref[Bool]) -> (
-    RuntimeDispatchPort[G, D],
+    RuntimeDispatchPort[D],
     D,
   ),
 ) -> D {
@@ -4106,8 +4133,8 @@ async fn runtime_connection_engine(
   options : RuntimeOptions,
 ) -> Unit {
   runtime_validate_options(options)
-  let _ = @async.with_task_group(group => {
-    runtime_connection_engine_with_dispatch(group, ports, options, (
+  @async.with_task_group(group => {
+    let _ = runtime_connection_engine_with_dispatch(group, ports, options, (
       events,
       shutdown,
     ) => {
@@ -4187,7 +4214,7 @@ pub async fn[C] RuntimeOutboundChannel::submit_request(
   )
   let answer = reply.get() catch {
     error => {
-      if @async.is_cancellation_error(error) {
+      if @async.is_being_cancelled() {
         raise error
       }
       raise @runtime.RuntimeError::EventQueueClosed
@@ -4220,7 +4247,7 @@ pub async fn[C] RuntimeOutboundChannel::submit_notification(
   )
   let answer = ack.get() catch {
     error => {
-      if @async.is_cancellation_error(error) {
+      if @async.is_being_cancelled() {
         raise error
       }
       raise @runtime.RuntimeError::EventQueueClosed

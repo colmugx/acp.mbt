@@ -4,10 +4,14 @@ import {
   "colmugx/acp/connection/broker",
   "colmugx/acp/protocol" @protocol_data,
   "colmugx/acp/protocol/session" @session_protocol,
-  "moonbitlang/async",
+  "moonbitlang/core/async",
   "moonbitlang/core/env",
 }
 
 supported_targets = "native"
 
 pkgtype(kind: "executable")
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/async" ],
+)

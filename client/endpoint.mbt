@@ -7,6 +7,7 @@ pub struct ClientEndpoint {
   file_system : ClientFileSystemService?
   terminal : ClientTerminalService?
   elicitation : ClientElicitationService?
+  auth_status_update_handler : ClientAuthStatusUpdateHandler?
   capabilities : ClientCapabilities
 }
 
@@ -85,6 +86,7 @@ fn client_endpoint_from_spec(spec : ClientSpec) -> ClientEndpoint {
     file_system: spec.file_system,
     terminal: spec.terminal,
     elicitation: spec.elicitation,
+    auth_status_update_handler: spec.auth_status_update,
     capabilities: client_endpoint_capabilities(spec),
   }
 }
@@ -105,7 +107,7 @@ pub fn ClientEndpoint::capabilities(
 
 ///|
 fn client_handler_error(method_name : String, error : Error) -> HandlerError {
-  if @async.is_cancellation_error(error) {
+  if @async.is_being_cancelled() || error is @async.WaitedTaskAlreadyCancelled {
     Cancelled
   } else {
     match error {
@@ -320,6 +322,19 @@ pub async fn ClientEndpoint::elicitation_complete(
         None => raise UnavailableOperation(method_name="elicitation/complete")
       }
     None => raise UnavailableOperation(method_name="elicitation/complete")
+  }
+}
+
+///|
+/// Observe `auth/status_update` notifications.
+pub async fn ClientEndpoint::auth_status_update(
+  self : ClientEndpoint,
+  params : AuthStatusUpdateParams,
+) -> Unit raise HandlerError {
+  match self.auth_status_update_handler {
+    Some(handler) =>
+      client_handler_call("auth/status_update", async fn() { handler(params) })
+    None => ()
   }
 }
 

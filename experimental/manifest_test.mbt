@@ -26,10 +26,11 @@ fn manifest_has_name(
 test "v2 manifest has the exact fixed method names" {
   let methods = @experimental.experimental_v2_method_manifest()
   assert_eq(manifest_method_names(methods), [
-    "initialize", "auth/login", "auth/logout", "session/new", "session/prompt", "session/list",
-    "session/delete", "session/resume", "session/close", "session/set_config_option",
-    "session/cancel", "session/request_permission", "elicitation/create", "session/update",
-    "elicitation/complete", "$/cancel_request",
+    "initialize", "auth/login", "auth/logout", "auth/status", "session/new", "session/prompt",
+    "session/list", "session/delete", "session/set_title", "session/resume", "session/close",
+    "session/set_config_option", "tool_call/cancel", "terminal/cancel", "session/cancel",
+    "session/request_permission", "elicitation/create", "session/update", "elicitation/complete",
+    "auth/status_update", "$/cancel_request",
   ])
 }
 
@@ -52,10 +53,10 @@ test "v2 manifest records request and notification directions" {
         fail("manifest contains an impossible request/notification direction")
     }
   }
-  assert_eq(client_requests, 10)
+  assert_eq(client_requests, 14)
   assert_eq(client_notifications, 1)
   assert_eq(agent_requests, 2)
-  assert_eq(agent_notifications, 2)
+  assert_eq(agent_notifications, 3)
   assert_eq(bidirectional_notifications, 1)
 }
 
@@ -188,13 +189,15 @@ fn pinned_v2_meta_rows(
       rows.push((name, direction))
     })
   }
-  let keys : Array[String] = []
-  fields.each((key, _value) => keys.push(key))
-  if keys.length() != 4 {
-    abort(
-      "pinned v2 meta.json has unexpected top-level keys; expected exactly version, agentMethods, clientMethods, protocolMethods",
-    )
-  }
+  fields.each((key, _value) => {
+    if key != "version" &&
+      key != "agentMethods" &&
+      key != "clientMethods" &&
+      key != "protocolMethods" &&
+      key != "proxyMethods" {
+      abort("pinned v2 meta.json has unexpected top-level key: " + key)
+    }
+  })
   rows
 }
 
@@ -340,8 +343,8 @@ fn pinned_v2_kind_from_count(
 /// the hand-written manifest, and both sources must agree with each other
 /// before the manifest comparison runs.
 async test "v2 manifest is the exact method set of the pinned v2 schema and meta bytes" {
-  let meta = @fs.read_file("spec/schema/v2/meta.json").json()
-  let schema = @fs.read_file("spec/schema/v2/schema.json").json()
+  let meta = @json.parse(@fs.read_text("spec/schema/v2/meta.json"))
+  let schema = @json.parse(@fs.read_text("spec/schema/v2/schema.json"))
   let meta_rows = pinned_v2_meta_rows(meta)
   let schema_rows = pinned_v2_schema_rows(schema)
   let schema_names = pinned_v2_unique_names(schema_rows)
@@ -398,7 +401,7 @@ async test "v2 manifest is the exact method set of the pinned v2 schema and meta
 /// manifest must keep excluding it.  Any shape deviation aborts instead of
 /// guessing, reusing the stable pinned-meta parser's defensive rules.
 async test "v2 unstable manifest is a deliberate session/fork subset of the pinned unstable meta bytes" {
-  let meta = @fs.read_file("spec/schema/v2/meta.unstable.json").json()
+  let meta = @json.parse(@fs.read_text("spec/schema/v2/meta.unstable.json"))
   let unstable_agent_names : Array[String] = []
   for row in pinned_v2_meta_rows(meta) {
     // The meta groups name the handler side, so `agentMethods` rows are the

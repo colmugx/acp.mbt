@@ -7,9 +7,17 @@ import {
   "colmugx/acp/protocol/session" @session_protocol,
   "colmugx/acp/runtime",
   "colmugx/reader",
-  "moonbitlang/async",
-  "moonbitlang/async/aqueue",
-  "moonbitlang/async/process",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/aqueue",
+  "moonbitlang/core/async/process",
 } for "test"
 
 supported_targets = "native"
+
+options(
+  "allow-experimental-packages": [
+    "moonbitlang/core/async",
+    "moonbitlang/core/async/aqueue",
+    "moonbitlang/core/async/process",
+  ],
+)

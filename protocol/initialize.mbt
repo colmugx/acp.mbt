@@ -1,11 +1,12 @@
 ///|
 /// Information identifying an ACP client or agent implementation.
+#derive(Eq, Debug)
 pub(all) struct Implementation {
   name : String
   title : ProtocolNullable[String]
   version : String
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend Implementation with Eq::{not_equal, equal}
@@ -18,9 +19,10 @@ pub extend Implementation with @moonbitlang/core/debug.Debug::{to_repr}
 ///
 /// The marker is distinct from an omitted or null capability.  `_meta` is the
 /// only extension accepted by the wire schema; all other fields are rejected.
+#derive(Eq, Debug)
 pub(all) struct CapabilityMarker {
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend CapabilityMarker with Eq::{not_equal, equal}
@@ -30,11 +32,12 @@ pub extend CapabilityMarker with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Client file-system capabilities.  Read and write are independent gates.
+#derive(Eq, Debug)
 pub(all) struct ClientFileSystemCapabilities {
   read_text_file : ProtocolNullable[Bool]
   write_text_file : ProtocolNullable[Bool]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientFileSystemCapabilities with Eq::{not_equal, equal}
@@ -46,11 +49,12 @@ pub extend ClientFileSystemCapabilities with @moonbitlang/core/debug.Debug::{
 
 ///|
 /// Client elicitation modes.  An empty outer object supports neither mode.
+#derive(Eq, Debug)
 pub(all) struct ClientElicitationCapabilities {
   form : ProtocolNullable[CapabilityMarker]
   url : ProtocolNullable[CapabilityMarker]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientElicitationCapabilities with Eq::{not_equal, equal}
@@ -62,10 +66,11 @@ pub extend ClientElicitationCapabilities with @moonbitlang/core/debug.Debug::{
 
 ///|
 /// Client-side config-option capabilities.
+#derive(Eq, Debug)
 pub(all) struct ClientConfigOptionCapabilities {
   boolean : ProtocolNullable[CapabilityMarker]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientConfigOptionCapabilities with Eq::{not_equal, equal}
@@ -79,10 +84,11 @@ pub extend ClientConfigOptionCapabilities with @moonbitlang/core/debug.Debug::{
 /// Client authentication capabilities (upstream unstable `auth` field): which
 /// authentication method types the client can handle. Decoded so editors that
 /// advertise it do not fail initialization.
+#derive(Eq, Debug)
 pub(all) struct ClientAuthCapabilities {
   terminal : ProtocolNullable[Bool]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientAuthCapabilities with Eq::{not_equal, equal}
@@ -92,10 +98,11 @@ pub extend ClientAuthCapabilities with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Client session capabilities advertised during initialization.
+#derive(Eq, Debug)
 pub(all) struct ClientSessionCapabilities {
   config_options : ProtocolNullable[ClientConfigOptionCapabilities]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientSessionCapabilities with Eq::{not_equal, equal}
@@ -107,6 +114,7 @@ pub extend ClientSessionCapabilities with @moonbitlang/core/debug.Debug::{
 
 ///|
 /// Capabilities advertised by the Client.
+#derive(Eq, Debug)
 pub(all) struct ClientCapabilities {
   fs : ProtocolNullable[ClientFileSystemCapabilities]
   terminal : ProtocolNullable[Bool]
@@ -117,7 +125,7 @@ pub(all) struct ClientCapabilities {
   /// Upstream unstable field; see `ClientAuthCapabilities`.
   auth : ProtocolNullable[ClientAuthCapabilities]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend ClientCapabilities with Eq::{not_equal, equal}
@@ -127,12 +135,13 @@ pub extend ClientCapabilities with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Agent prompt content capabilities.
+#derive(Eq, Debug)
 pub(all) struct AgentPromptCapabilities {
   image : ProtocolNullable[Bool]
   audio : ProtocolNullable[Bool]
   embedded_context : ProtocolNullable[Bool]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentPromptCapabilities with Eq::{not_equal, equal}
@@ -142,11 +151,12 @@ pub extend AgentPromptCapabilities with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// MCP transports supported by the Agent.
+#derive(Eq, Debug)
 pub(all) struct AgentMcpCapabilities {
   http : ProtocolNullable[Bool]
   sse : ProtocolNullable[Bool]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentMcpCapabilities with Eq::{not_equal, equal}
@@ -156,10 +166,12 @@ pub extend AgentMcpCapabilities with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Agent authentication capabilities.
+#derive(Eq, Debug)
 pub(all) struct AgentAuthCapabilities {
+  status : ProtocolNullable[CapabilityMarker]
   logout : ProtocolNullable[CapabilityMarker]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentAuthCapabilities with Eq::{not_equal, equal}
@@ -169,16 +181,18 @@ pub extend AgentAuthCapabilities with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Optional Agent session methods and workspace-root support.
+#derive(Eq, Debug)
 pub(all) struct AgentSessionCapabilities {
   list : ProtocolNullable[CapabilityMarker]
   delete : ProtocolNullable[CapabilityMarker]
+  title : ProtocolNullable[CapabilityMarker]
   resume_capability : ProtocolNullable[CapabilityMarker]
   close : ProtocolNullable[CapabilityMarker]
   additional_directories : ProtocolNullable[CapabilityMarker]
   /// Upstream unstable field (RFD session-fork, Draft).
   fork : ProtocolNullable[CapabilityMarker]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentSessionCapabilities with Eq::{not_equal, equal}
@@ -190,6 +204,7 @@ pub extend AgentSessionCapabilities with @moonbitlang/core/debug.Debug::{
 
 ///|
 /// Capabilities advertised by the Agent.
+#derive(Eq, Debug)
 pub(all) struct AgentCapabilities {
   load_session : ProtocolNullable[Bool]
   prompt_capabilities : ProtocolNullable[AgentPromptCapabilities]
@@ -197,7 +212,7 @@ pub(all) struct AgentCapabilities {
   auth : ProtocolNullable[AgentAuthCapabilities]
   session_capabilities : ProtocolNullable[AgentSessionCapabilities]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AgentCapabilities with Eq::{not_equal, equal}
@@ -207,12 +222,13 @@ pub extend AgentCapabilities with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Initialize request parameters sent by a Client.
+#derive(Eq, Debug)
 pub(all) struct InitializeParams {
   protocol_version : Int32
   client_capabilities : ProtocolNullable[ClientCapabilities]
   client_info : ProtocolNullable[Implementation]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend InitializeParams with Eq::{not_equal, equal}
@@ -222,13 +238,14 @@ pub extend InitializeParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Initialize response returned by an Agent.
+#derive(Eq, Debug)
 pub(all) struct InitializeResult {
   protocol_version : Int32
   agent_capabilities : ProtocolNullable[AgentCapabilities]
   auth_methods : ProtocolNullable[Array[AuthMethod]]
   agent_info : ProtocolNullable[Implementation]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend InitializeResult with Eq::{not_equal, equal}
@@ -238,12 +255,13 @@ pub extend InitializeResult with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// One authentication method advertised by an Agent.
+#derive(Eq, Debug)
 pub(all) struct AuthMethod {
   id : String
   name : String
   description : ProtocolNullable[String]
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AuthMethod with Eq::{not_equal, equal}
@@ -253,10 +271,11 @@ pub extend AuthMethod with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Authenticate request parameters.
+#derive(Eq, Debug)
 pub(all) struct AuthenticateParams {
   method_id : String
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AuthenticateParams with Eq::{not_equal, equal}
@@ -266,9 +285,10 @@ pub extend AuthenticateParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Authenticate response.  It carries only optional protocol metadata.
+#derive(Eq, Debug)
 pub(all) struct AuthenticateResult {
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend AuthenticateResult with Eq::{not_equal, equal}
@@ -278,9 +298,10 @@ pub extend AuthenticateResult with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Logout request parameters.
+#derive(Eq, Debug)
 pub(all) struct LogoutParams {
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend LogoutParams with Eq::{not_equal, equal}
@@ -290,15 +311,95 @@ pub extend LogoutParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// Logout response.
+#derive(Eq, Debug)
 pub(all) struct LogoutResult {
   meta : ProtocolNullable[Json]
-} derive(Eq, Debug)
+}
 
 ///|
 pub extend LogoutResult with Eq::{not_equal, equal}
 
 ///|
 pub extend LogoutResult with @moonbitlang/core/debug.Debug::{to_repr}
+
+///|
+/// Authentication state reported by `auth/status` and `auth/status_update`.
+#derive(Eq, Debug)
+pub(all) enum AuthState {
+  Authenticated
+  Unauthenticated
+  NotRequired
+  Unknown
+  Other(String)
+}
+
+///|
+pub extend AuthState with Eq::{not_equal, equal}
+
+///|
+pub extend AuthState with @moonbitlang/core/debug.Debug::{to_repr}
+
+///|
+/// One configured account or credential reported in authentication status.
+#derive(Eq, Debug)
+pub(all) struct AuthAccount {
+  label : String
+  description : ProtocolNullable[String]
+  active : ProtocolNullable[Bool]
+  name : ProtocolNullable[String]
+  email : ProtocolNullable[String]
+  organization : ProtocolNullable[String]
+  meta : ProtocolNullable[Json]
+}
+
+///|
+pub extend AuthAccount with Eq::{not_equal, equal}
+
+///|
+pub extend AuthAccount with @moonbitlang/core/debug.Debug::{to_repr}
+
+///|
+/// Parameters for `auth/status`.
+#derive(Eq, Debug)
+pub(all) struct AuthStatusParams {
+  meta : ProtocolNullable[Json]
+}
+
+///|
+pub extend AuthStatusParams with Eq::{not_equal, equal}
+
+///|
+pub extend AuthStatusParams with @moonbitlang/core/debug.Debug::{to_repr}
+
+///|
+/// Result of `auth/status`.
+#derive(Eq, Debug)
+pub(all) struct AuthStatusResult {
+  state : AuthState
+  accounts : ProtocolNullable[Array[AuthAccount]]
+  meta : ProtocolNullable[Json]
+}
+
+///|
+pub extend AuthStatusResult with Eq::{not_equal, equal}
+
+///|
+pub extend AuthStatusResult with @moonbitlang/core/debug.Debug::{to_repr}
+
+///|
+/// Parameters for the `auth/status_update` notification.
+#derive(Eq, Debug)
+pub(all) struct AuthStatusUpdateParams {
+  state : AuthState
+  accounts : ProtocolNullable[Array[AuthAccount]]
+  meta : ProtocolNullable[Json]
+}
+
+///|
+pub extend AuthStatusUpdateParams with Eq::{not_equal, equal}
+
+///|
+pub extend AuthStatusUpdateParams with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 fn init_decode_bool(
@@ -962,10 +1063,11 @@ fn decode_agent_auth_fields(
   fields : Map[String, Json],
   path~ : String,
 ) -> AgentAuthCapabilities raise ProtocolDecodeError {
-  protocol_reject_unknown(fields, ["_meta", "logout"], prefix=path)
+  protocol_reject_unknown(fields, ["_meta", "status", "logout"], prefix=path)
+  let status = init_nullable_marker(fields, "status", path=path + ".status")
   let logout = init_nullable_marker(fields, "logout", path=path + ".logout")
   let meta = protocol_meta(fields, path=path + "._meta")
-  { logout, meta, }
+  { status, logout, meta, }
 }
 
 ///|
@@ -984,6 +1086,7 @@ pub fn agent_auth_capabilities_to_json(
   value : AgentAuthCapabilities,
 ) -> Json raise ProtocolDecodeError {
   let fields : Map[String, Json] = Map([])
+  init_put_nullable(fields, "status", value.status, capability_marker_to_json)
   init_put_nullable(fields, "logout", value.logout, capability_marker_to_json)
   protocol_put_meta(fields, value.meta)
   Json::object(fields)
@@ -997,12 +1100,14 @@ fn decode_agent_session_fields(
   protocol_reject_unknown(
     fields,
     [
-      "_meta", "list", "delete", "resume", "close", "additionalDirectories", "fork",
+      "_meta", "list", "delete", "title", "resume", "close", "additionalDirectories",
+      "fork",
     ],
     prefix=path,
   )
   let list = init_nullable_marker(fields, "list", path=path + ".list")
   let delete = init_nullable_marker(fields, "delete", path=path + ".delete")
+  let title = init_nullable_marker(fields, "title", path=path + ".title")
   let resume_capability = init_nullable_marker(
     fields,
     "resume",
@@ -1019,6 +1124,7 @@ fn decode_agent_session_fields(
   {
     list,
     delete,
+    title,
     resume_capability,
     close,
     additional_directories,
@@ -1045,6 +1151,7 @@ pub fn agent_session_capabilities_to_json(
   let fields : Map[String, Json] = Map([])
   init_put_nullable(fields, "list", value.list, capability_marker_to_json)
   init_put_nullable(fields, "delete", value.delete, capability_marker_to_json)
+  init_put_nullable(fields, "title", value.title, capability_marker_to_json)
   init_put_nullable(
     fields,
     "resume",
@@ -1410,6 +1517,227 @@ pub fn logout_result_to_json(
   value : LogoutResult,
 ) -> Json raise ProtocolDecodeError {
   let fields : Map[String, Json] = Map([])
+  protocol_put_meta(fields, value.meta)
+  Json::object(fields)
+}
+
+///|
+/// Decode an `AuthState` string value.
+pub fn auth_state_from_json(
+  value : Json,
+  path~ : String = "state",
+) -> AuthState raise ProtocolDecodeError {
+  match protocol_decode_string(value, path~) {
+    "authenticated" => Authenticated
+    "unauthenticated" => Unauthenticated
+    "not_required" => NotRequired
+    "unknown" => Unknown
+    other => Other(other)
+  }
+}
+
+///|
+/// Encode an `AuthState` value.
+pub fn auth_state_to_json(value : AuthState) -> Json {
+  match value {
+    Authenticated => Json::string("authenticated")
+    Unauthenticated => Json::string("unauthenticated")
+    NotRequired => Json::string("not_required")
+    Unknown => Json::string("unknown")
+    Other(raw) => Json::string(raw)
+  }
+}
+
+///|
+/// Decode an `AuthAccount` object.
+
+///|
+fn init_nullable_string(
+  fields : Map[String, Json],
+  key : String,
+  path~ : String,
+) -> ProtocolNullable[String] raise ProtocolDecodeError {
+  match protocol_field(fields, key) {
+    Omitted => Omitted
+    Null => Null
+    Value(v) => Value(protocol_decode_string(v, path~))
+  }
+}
+
+///|
+fn init_put_nullable_string(
+  fields : Map[String, Json],
+  key : String,
+  value : ProtocolNullable[String],
+) -> Unit {
+  match value {
+    Omitted => ()
+    Null => fields[key] = Json::null()
+    Value(v) => fields[key] = Json::string(v)
+  }
+}
+
+///|
+pub fn auth_account_from_json(
+  value : Json,
+  path~ : String = "account",
+) -> AuthAccount raise ProtocolDecodeError {
+  let fields = protocol_require_object(value, path~)
+  protocol_reject_unknown(
+    fields,
+    ["label", "description", "active", "name", "email", "organization", "_meta"],
+    prefix=path,
+  )
+  let label = protocol_required_string(fields, "label", path=path + ".label")
+  let description = init_nullable_string(
+    fields,
+    "description",
+    path=path + ".description",
+  )
+  let active = match protocol_field(fields, "active") {
+    Omitted => Omitted
+    Null => Null
+    Value(v) => Value(init_decode_bool(v, path=path + ".active"))
+  }
+  let name = init_nullable_string(fields, "name", path=path + ".name")
+  let email = init_nullable_string(fields, "email", path=path + ".email")
+  let organization = init_nullable_string(
+    fields,
+    "organization",
+    path=path + ".organization",
+  )
+  let meta = protocol_meta(fields, path=path + "._meta")
+  { label, description, active, name, email, organization, meta, }
+}
+
+///|
+/// Encode an `AuthAccount` object.
+pub fn auth_account_to_json(
+  value : AuthAccount,
+) -> Json raise ProtocolDecodeError {
+  let fields : Map[String, Json] = Map([])
+  fields["label"] = Json::string(value.label)
+  init_put_nullable_string(fields, "description", value.description)
+  init_put_nullable(fields, "active", value.active, b => Json::boolean(b))
+  init_put_nullable_string(fields, "name", value.name)
+  init_put_nullable_string(fields, "email", value.email)
+  init_put_nullable_string(fields, "organization", value.organization)
+  protocol_put_meta(fields, value.meta)
+  Json::object(fields)
+}
+
+///|
+fn decode_auth_accounts(
+  fields : Map[String, Json],
+  path~ : String,
+) -> ProtocolNullable[Array[AuthAccount]] raise ProtocolDecodeError {
+  match protocol_field(fields, "accounts") {
+    Omitted => Omitted
+    Null => Null
+    Value(v) => {
+      let arr = protocol_require_array(v, path~)
+      let out : Array[AuthAccount] = []
+      for i, item in arr {
+        out.push(
+          auth_account_from_json(item, path=path + "[" + i.to_string() + "]"),
+        )
+      }
+      Value(out)
+    }
+  }
+}
+
+///|
+fn encode_auth_accounts(
+  fields : Map[String, Json],
+  accounts : ProtocolNullable[Array[AuthAccount]],
+) -> Unit raise ProtocolDecodeError {
+  match accounts {
+    Omitted => ()
+    Null => fields["accounts"] = Json::null()
+    Value(items) => {
+      let out : Array[Json] = []
+      for item in items {
+        out.push(auth_account_to_json(item))
+      }
+      fields["accounts"] = Json::array(out)
+    }
+  }
+}
+
+///|
+/// Decode `auth/status` request parameters.
+pub fn auth_status_params_from_json(
+  value : Json,
+  path~ : String = "auth/status",
+) -> AuthStatusParams raise ProtocolDecodeError {
+  { meta: decode_meta_only(value, path~), }
+}
+
+///|
+/// Encode `auth/status` request parameters.
+pub fn auth_status_params_to_json(
+  value : AuthStatusParams,
+) -> Json raise ProtocolDecodeError {
+  let fields : Map[String, Json] = Map([])
+  protocol_put_meta(fields, value.meta)
+  Json::object(fields)
+}
+
+///|
+/// Decode `auth/status` response data.
+pub fn auth_status_result_from_json(
+  value : Json,
+  path~ : String = "auth/status",
+) -> AuthStatusResult raise ProtocolDecodeError {
+  let fields = protocol_require_object(value, path~)
+  protocol_reject_unknown(fields, ["state", "accounts", "_meta"], prefix=path)
+  let state = auth_state_from_json(
+    protocol_required(fields, "state", path=path + ".state"),
+    path=path + ".state",
+  )
+  let accounts = decode_auth_accounts(fields, path=path + ".accounts")
+  let meta = protocol_meta(fields, path=path + "._meta")
+  { state, accounts, meta, }
+}
+
+///|
+/// Encode `auth/status` response data.
+pub fn auth_status_result_to_json(
+  value : AuthStatusResult,
+) -> Json raise ProtocolDecodeError {
+  let fields : Map[String, Json] = Map([])
+  fields["state"] = auth_state_to_json(value.state)
+  encode_auth_accounts(fields, value.accounts)
+  protocol_put_meta(fields, value.meta)
+  Json::object(fields)
+}
+
+///|
+/// Decode `auth/status_update` notification parameters.
+pub fn auth_status_update_params_from_json(
+  value : Json,
+  path~ : String = "auth/status_update",
+) -> AuthStatusUpdateParams raise ProtocolDecodeError {
+  let fields = protocol_require_object(value, path~)
+  protocol_reject_unknown(fields, ["state", "accounts", "_meta"], prefix=path)
+  let state = auth_state_from_json(
+    protocol_required(fields, "state", path=path + ".state"),
+    path=path + ".state",
+  )
+  let accounts = decode_auth_accounts(fields, path=path + ".accounts")
+  let meta = protocol_meta(fields, path=path + "._meta")
+  { state, accounts, meta, }
+}
+
+///|
+/// Encode `auth/status_update` notification parameters.
+pub fn auth_status_update_params_to_json(
+  value : AuthStatusUpdateParams,
+) -> Json raise ProtocolDecodeError {
+  let fields : Map[String, Json] = Map([])
+  fields["state"] = auth_state_to_json(value.state)
+  encode_auth_accounts(fields, value.accounts)
   protocol_put_meta(fields, value.meta)
   Json::object(fields)
 }

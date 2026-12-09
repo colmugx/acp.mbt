@@ -23,6 +23,9 @@ using @protocol_data {
   initialize_result_from_json,
   authenticate_params_to_json,
   authenticate_result_from_json,
+  auth_status_params_to_json,
+  auth_status_result_from_json,
+  auth_status_update_params_to_json,
   logout_params_to_json,
   logout_result_from_json,
   read_text_file_params_to_json,
@@ -50,6 +53,8 @@ using @session_protocol {
   close_session_result_from_json,
   delete_session_params_to_json,
   delete_session_result_from_json,
+  set_session_title_params_to_json,
+  set_session_title_result_from_json,
   fork_session_params_to_json,
   fork_session_result_from_json,
   list_sessions_params_to_json,
@@ -83,24 +88,26 @@ priv struct BrokerWirePayload {
 ///|
 /// The static phase identifies which typed payload failed.  The underlying
 /// protocol error remains attached so callers can trace the exact wire path.
+#derive(Eq, Debug)
 #warnings("-unused_value")
 priv enum BrokerCodecPhase {
   Params
   Result
-} derive(Eq, Debug)
+}
 
 ///|
 /// Failures from a typed broker conversion.  There is no stringification or
 /// fallback variant: every failure retains its phase, method, and original
 /// protocol decoder error.
+#derive(Eq, Debug)
 #warnings("-unused_value")
 priv suberror BrokerCodecError {
   InvalidPayload(
     phase~ : BrokerCodecPhase,
     method_name~ : String,
-    cause~ : ProtocolDecodeError
+    cause~ : ProtocolDecodeError,
   )
-} derive(Eq, Debug)
+}
 
 ///|
 fn broker_encode_params(
@@ -201,6 +208,10 @@ fn broker_client_notification_payload(
       broker_encode_params("elicitation/complete", () => {
         elicitation_complete_params_to_json(value)
       })
+    AuthStatusUpdate(value) =>
+      broker_encode_params("auth/status_update", () => {
+        auth_status_update_params_to_json(value)
+      })
     CancelRequest(value) =>
       {
         method_name: "$/cancel_request",
@@ -290,6 +301,10 @@ fn broker_agent_request_payload(
       })
     Logout(value) =>
       broker_encode_params("logout", () => logout_params_to_json(value))
+    AuthStatus(value) =>
+      broker_encode_params("auth/status", () => {
+        auth_status_params_to_json(value)
+      })
     SessionNew(value) =>
       broker_encode_params("session/new", () => {
         new_session_params_to_json(value)
@@ -313,6 +328,10 @@ fn broker_agent_request_payload(
     SessionDelete(value) =>
       broker_encode_params("session/delete", () => {
         delete_session_params_to_json(value)
+      })
+    SessionSetTitle(value) =>
+      broker_encode_params("session/set_title", () => {
+        set_session_title_params_to_json(value)
       })
     SessionClose(value) =>
       broker_encode_params("session/close", () => {
@@ -374,6 +393,12 @@ fn broker_decode_agent_request_result(
           logout_result_from_json(value)
         }),
       )
+    AuthStatus(_) =>
+      ClientReplyAuthStatus(
+        broker_decode_result("auth/status", result, value => {
+          auth_status_result_from_json(value)
+        }),
+      )
     SessionNew(_) =>
       ClientReplyNewSession(
         broker_decode_result("session/new", result, value => {
@@ -408,6 +433,12 @@ fn broker_decode_agent_request_result(
       ClientReplyDeleteSession(
         broker_decode_result("session/delete", result, value => {
           delete_session_result_from_json(value)
+        }),
+      )
+    SessionSetTitle(_) =>
+      ClientReplySetSessionTitle(
+        broker_decode_result("session/set_title", result, value => {
+          set_session_title_result_from_json(value)
         }),
       )
     SessionClose(_) =>
