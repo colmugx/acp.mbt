@@ -71,7 +71,7 @@ fn make_agent() {
     },
     sessions=sessions,
     support=@acp.agent_support(),
-  ).unwrap()
+  )
   @acp.agent_endpoint_from_spec(spec)
 }
 ```
@@ -84,7 +84,7 @@ endpoint handler/error 边界见 [`agent/endpoint_test.mbt`](../../agent/endpoin
 
 ## 错误边界
 
-`agent_spec` 会拒绝空 implementation；`agent_auth_service` 会拒绝空或重复 auth
+`agent_spec` 以 `raise AgentCompositionError` 拒绝空 implementation；`agent_auth_service` 会拒绝空或重复 auth
 method；缺少 optional handler 时 endpoint 抛出 `UnavailableOperation`，不会静默
 降级。handler 的普通异常在 endpoint 边界归一为 `HandlerError`。
 

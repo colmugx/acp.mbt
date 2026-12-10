@@ -33,23 +33,23 @@ struct Environment {
 
 fn client_program_for(environment : Environment) {
   @acp.client_program_from(fn(env : Environment) {
-    Ok(env.client_spec)
+    env.client_spec
   })
 }
 
 async fn request_broker(
   request : @acp.ClientRequest,
-) -> Result[@acp.AgentOutboundReply, @acp.AgentContextError] {
+) -> @acp.AgentOutboundReply raise @acp.AgentContextError {
   // 在 composition root 注入 caller-owned typed transport。
-  Err(@acp.AgentContextError::AgentContextUnavailable(
+  raise @acp.AgentContextError::AgentContextUnavailable(
     method_name=request.method_name(),
-  ))
+  )
 }
 
 async fn notification_broker(
   _notification : @acp.ClientNotification,
-) -> Result[Unit, @acp.AgentContextError] {
-  Ok(())
+) -> Unit raise @acp.AgentContextError {
+  ()
 }
 
 fn context_for_invocation() {

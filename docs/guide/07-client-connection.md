@@ -30,25 +30,25 @@ import {
 ```mbt nocheck
 async fn request_broker(
   request : @acp.AgentRequest,
-) -> Result[@acp.ClientReply, @acp.ClientConnectionError] {
+) -> @acp.ClientReply raise @acp.ClientConnectionError {
   match request {
-    @acp.AgentRequest::Initialize(_) => Ok(@acp.ClientReply::ClientReplyInitialize({
+    @acp.AgentRequest::Initialize(_) => @acp.ClientReply::ClientReplyInitialize({
       protocol_version: 1,
       agent_capabilities: @acp.ProtocolNullable::Omitted,
       auth_methods: @acp.ProtocolNullable::Omitted,
       agent_info: @acp.ProtocolNullable::Omitted,
       meta: @acp.ProtocolNullable::Omitted,
-    }))
-    _ => Err(@acp.ClientConnectionError::ClientConnectionUnavailable(
+    })
+    _ => raise @acp.ClientConnectionError::ClientConnectionUnavailable(
       method_name=request.method_name(),
-    ))
+    )
   }
 }
 
 fn notification_broker(
   _notification : @acp.AgentNotification,
-) -> Result[Unit, @acp.ClientConnectionError] {
-  Ok(())
+) -> Unit raise @acp.ClientConnectionError {
+  ()
 }
 
 fn make_connection() {

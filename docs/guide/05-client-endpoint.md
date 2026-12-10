@@ -51,8 +51,8 @@ fn make_client() {
       meta: @acp.ProtocolNullable::Omitted,
     },
     session=session,
-  ).unwrap()
-  @acp.client_program_from(fn(_env : Unit) { Ok(spec) })
+  )
+  @acp.client_program_from(fn(_env : Unit) { spec })
 }
 ```
 
