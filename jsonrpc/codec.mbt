@@ -22,25 +22,7 @@ pub fn jsonrpc_decode_json(
 
 ///|
 fn write_json_str(buf : StringBuilder, s : String) -> Unit {
-  // Fast path: check if any char needs escaping (< 0x20, '"', '\\')
-  let len = s.length()
-  let mut needs_escape = false
-  let mut i = 0
-  while i < len {
-    let c = s.code_unit_at(i).to_int()
-    if c < 0x20 || c == 0x22 || c == 0x5C {
-      needs_escape = true
-      break
-    }
-    i = i + 1
-  }
-  if !needs_escape {
-    buf.write_char('"')
-    buf.write_string(s)
-    buf.write_char('"')
-  } else {
-    buf.write_string(Json::string(s).stringify())
-  }
+  @wire.write_json_str(buf, s)
 }
 
 ///|
@@ -305,192 +287,7 @@ fn decode_id(value : Json) -> JsonRpcId raise JsonRpcCodecError {
 }
 
 ///|
-priv enum JsonRpcInt64NumberError {
-  Malformed
-  NonFinite
-  Fractional
-  OutOfRange
-  PrecisionUnavailable
-}
-
-///|
-fn jsonrpc_int64_number(
-  value : Double,
-  repr : String?,
-) -> Result[Int64, JsonRpcInt64NumberError] {
-  match repr {
-    Some(text) => jsonrpc_parse_int64_repr(text)
-    None =>
-      if value.is_nan() || value.is_inf() {
-        Err(NonFinite)
-      } else if value != value.floor() {
-        Err(Fractional)
-      } else if value.abs() > 9007199254740991.0 {
-        Err(PrecisionUnavailable)
-      } else {
-        Ok(value.to_int64())
-      }
-  }
-}
-
-///|
-fn jsonrpc_parse_int64_repr(
-  text : String,
-) -> Result[Int64, JsonRpcInt64NumberError] {
-  let len = text.length()
-  if len == 0 {
-    return Err(Malformed)
-  }
-  let mut i = 0
-  let negative = text.code_unit_at(0) == 0x2D // '-'
-  if negative {
-    i = 1
-    if i == len {
-      return Err(Malformed)
-    }
-  }
-  let int_start = i
-  let c0 = text.code_unit_at(i).to_int()
-  if c0 == 0x30 {
-    i = i + 1
-    if i < len {
-      let c1 = text.code_unit_at(i).to_int()
-      if c1 >= 0x30 && c1 <= 0x39 {
-        return Err(Malformed)
-      }
-    }
-  } else if c0 >= 0x31 && c0 <= 0x39 {
-    i = i + 1
-    while i < len {
-      let c = text.code_unit_at(i).to_int()
-      if c >= 0x30 && c <= 0x39 {
-        i = i + 1
-      } else {
-        break
-      }
-    }
-  } else {
-    return Err(Malformed)
-  }
-  let int_end = i
-  let mut frac_start = i
-  let mut frac_end = i
-  if i < len && text.code_unit_at(i) == 0x2E { // '.'
-    i = i + 1
-    frac_start = i
-    while i < len {
-      let c = text.code_unit_at(i).to_int()
-      if c >= 0x30 && c <= 0x39 {
-        i = i + 1
-      } else {
-        break
-      }
-    }
-    frac_end = i
-    if frac_end == frac_start {
-      return Err(Malformed)
-    }
-  }
-  let mut exp : Int32 = 0
-  let mut exp_neg = false
-  let mut exp_huge = false
-  if i < len && (text.code_unit_at(i) == 0x65 || text.code_unit_at(i) == 0x45) {
-    i = i + 1
-    if i < len && (text.code_unit_at(i) == 0x2B || text.code_unit_at(i) == 0x2D) {
-      exp_neg = text.code_unit_at(i) == 0x2D
-      i = i + 1
-    }
-    let exp_start = i
-    while i < len {
-      let c = text.code_unit_at(i).to_int()
-      if c >= 0x30 && c <= 0x39 {
-        if !exp_huge {
-          let d = c - 0x30
-          if exp > 10000 || exp * 10 > 100000 - d {
-            exp_huge = true
-          } else {
-            exp = exp * 10 + d
-          }
-        }
-        i = i + 1
-      } else {
-        break
-      }
-    }
-    if i == exp_start {
-      return Err(Malformed)
-    }
-  }
-  if i != len {
-    return Err(Malformed)
-  }
-  // Collect significant digits from int + frac parts, tracking leading/trailing zeros
-  let sig : Array[Int32] = []
-  let mut first_nz = -1
-  let mut last_nz = -1
-  let int_len = int_end - int_start
-  let frac_len = frac_end - frac_start
-  for k in 0..<int_len {
-    let d = text.code_unit_at(int_start + k).to_int() - 0x30
-    if d != 0 && first_nz < 0 {
-      first_nz = k
-    }
-    if d != 0 {
-      last_nz = k
-    }
-    sig.push(d)
-  }
-  for k in 0..<frac_len {
-    let d = text.code_unit_at(frac_start + k).to_int() - 0x30
-    let pos = int_len + k
-    if d != 0 && first_nz < 0 {
-      first_nz = pos
-    }
-    if d != 0 {
-      last_nz = pos
-    }
-    sig.push(d)
-  }
-  if first_nz < 0 {
-    return Ok(0L)
-  }
-  let signed_exp = if exp_neg { -exp } else { exp }
-  if exp_huge {
-    return if exp_neg { Err(Fractional) } else { Err(OutOfRange) }
-  }
-  let sig_len = last_nz - first_nz + 1
-  // Decimal point is after index `int_len - 1`, shifted by `signed_exp`.
-  // Last non-zero digit is at `last_nz`; trailing zeros after it = (int_len + signed_exp) - (last_nz + 1).
-  let trailing = int_len + signed_exp - (last_nz + 1)
-  if trailing < 0 {
-    return Err(Fractional)
-  }
-  if sig_len + trailing > 19 {
-    return Err(OutOfRange)
-  }
-  let min_v : Int64 = -9223372036854775808L
-  let max_v : Int64 = 9223372036854775807L
-  let mut acc : Int64 = 0L
-  let total_digits = sig_len + trailing
-  for k in 0..<total_digits {
-    let d64 = (if k < sig_len { sig[first_nz + k] } else { 0 }).to_int64()
-    if negative {
-      if acc < min_v / 10L || (acc == min_v / 10L && d64 > 8L) {
-        return Err(OutOfRange)
-      }
-      acc = acc * 10L - d64
-    } else {
-      if acc > max_v / 10L || (acc == max_v / 10L && d64 > 7L) {
-        return Err(OutOfRange)
-      }
-      acc = acc * 10L + d64
-    }
-  }
-  Ok(acc)
-}
-
-///|
-fn jsonrpc_int64_error_reason(error : JsonRpcInt64NumberError) -> String {
+fn jsonrpc_int64_error_reason(error : @wire.WireIntError) -> String {
   match error {
     Malformed => "must be a valid JSON number"
     NonFinite => "must be a finite integer"
@@ -506,7 +303,7 @@ fn decode_request_integer(
   value : Double,
   repr : String?,
 ) -> Int64 raise JsonRpcCodecError {
-  match jsonrpc_int64_number(value, repr) {
+  match @wire.decode_int64_number(value, repr) {
     Ok(v) => v
     Err(e) => raise InvalidId(reason=jsonrpc_int64_error_reason(e))
   }
@@ -518,7 +315,7 @@ pub fn jsonrpc_decode_int64(
   repr : String?,
   path~ : String,
 ) -> Int64 raise JsonRpcCodecError {
-  match jsonrpc_int64_number(value, repr) {
+  match @wire.decode_int64_number(value, repr) {
     Ok(v) => v
     Err(e) => raise InvalidInteger(path~, reason=jsonrpc_int64_error_reason(e))
   }
