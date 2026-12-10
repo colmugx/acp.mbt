@@ -1,0 +1,29 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "colmugx/acp/internal/wire"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn decode_int64_number(Double, String?) -> Result[Int64, WireIntError]
+
+pub fn decode_uint64_number(Double, String?) -> Result[UInt64, WireIntError]
+
+pub fn write_json_str(StringBuilder, String) -> Unit
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum WireIntError {
+  Malformed
+  NonFinite
+  Fractional
+  OutOfRange
+  PrecisionUnavailable
+}
+
+// Type aliases
+
+// Traits
