@@ -1,9 +1,5 @@
 ///|
 /// Decode one complete JSON-RPC message from JSON text.
-///
-/// This function parses exactly one JSON value and then validates its complete
-/// envelope.  It does not implement line framing; callers that use stdio must
-/// split frames before calling it.
 pub fn jsonrpc_decode(
   source : String,
 ) -> JsonRpcMessage raise JsonRpcCodecError {
@@ -25,14 +21,107 @@ pub fn jsonrpc_decode_json(
 }
 
 ///|
-/// Encode one JSON-RPC message as compact JSON text.
-///
-/// The returned text contains no framing newline.  Newline-delimited stdio is
-/// a runtime concern and must append its own delimiter.
+fn write_json_str(buf : StringBuilder, s : String) -> Unit {
+  // Fast path: check if any char needs escaping (< 0x20, '"', '\\')
+  let len = s.length()
+  let mut needs_escape = false
+  let mut i = 0
+  while i < len {
+    let c = s.code_unit_at(i).to_int()
+    if c < 0x20 || c == 0x22 || c == 0x5C {
+      needs_escape = true
+      break
+    }
+    i = i + 1
+  }
+  if !needs_escape {
+    buf.write_char('"')
+    buf.write_string(s)
+    buf.write_char('"')
+  } else {
+    buf.write_string(Json::string(s).stringify())
+  }
+}
+
+///|
+fn write_request_id(buf : StringBuilder, id : RequestId) -> Unit {
+  match id {
+    String(v) => write_json_str(buf, v)
+    Number(v) => buf.write_string(v.to_string())
+    Null => buf.write_string("null")
+  }
+}
+
+///|
+fn write_rpc_id(buf : StringBuilder, id : JsonRpcId) -> Unit {
+  match id {
+    String(v) => write_json_str(buf, v)
+    Number(v) => buf.write_string(v.to_string())
+    Null => buf.write_string("null")
+  }
+}
+
+///|
+/// Encode one JSON-RPC message directly as compact JSON text without
+/// allocating an intermediate envelope `Map`.
 pub fn jsonrpc_encode(
   message : JsonRpcMessage,
 ) -> String raise JsonRpcCodecError {
-  jsonrpc_to_json(message).stringify()
+  let buf = StringBuilder(capacity=128)
+  buf.write_string("{\"jsonrpc\":\"2.0\"")
+  match message {
+    Request(req) => {
+      validate_params(req.params)
+      buf.write_string(",\"id\":")
+      write_request_id(buf, req.id)
+      buf.write_string(",\"method\":")
+      write_json_str(buf, req.method_name)
+      match req.params {
+        None => ()
+        Some(p) => {
+          buf.write_string(",\"params\":")
+          buf.write_string(p.stringify())
+        }
+      }
+    }
+    Notification(notif) => {
+      validate_params(notif.params)
+      buf.write_string(",\"method\":")
+      write_json_str(buf, notif.method_name)
+      match notif.params {
+        None => ()
+        Some(p) => {
+          buf.write_string(",\"params\":")
+          buf.write_string(p.stringify())
+        }
+      }
+    }
+    Response(Success(ok)) => {
+      buf.write_string(",\"id\":")
+      write_request_id(buf, ok.id)
+      buf.write_string(",\"result\":")
+      buf.write_string(ok.result.stringify())
+    }
+    Response(Error(fail)) => {
+      validate_error_code(fail.error.code)
+      buf.write_string(",\"id\":")
+      write_rpc_id(buf, fail.id)
+      buf.write_string(",\"error\":{\"code\":")
+      buf.write_string(fail.error.code.to_int().to_string())
+      buf.write_string(",\"message\":")
+      write_json_str(buf, fail.error.message)
+      match fail.error.data {
+        None => ()
+        Some(d) => {
+          buf.write_string(",\"data\":")
+          buf.write_string(d.stringify())
+        }
+      }
+      buf.write_char('}')
+    }
+  }
+  buf.write_char('}')
+  buf.to_string()
 }
 
 ///|
@@ -40,69 +129,43 @@ pub fn jsonrpc_encode(
 pub fn jsonrpc_to_json(
   message : JsonRpcMessage,
 ) -> Json raise JsonRpcCodecError {
+  let fields : Map[String, Json] = Map([], capacity=4)
+  fields["jsonrpc"] = Json::string(JSON_RPC_VERSION)
   match message {
-    Request(request) => request_to_json(request)
-    Notification(notification) => notification_to_json(notification)
-    Response(response) => response_to_json(response)
-  }
-}
-
-///|
-fn request_to_json(request : JsonRpcRequest) -> Json raise JsonRpcCodecError {
-  validate_params(request.params)
-  let fields : Map[String, Json] = Map([])
-  fields["jsonrpc"] = Json::string(JSON_RPC_VERSION)
-  fields["id"] = encode_request_id(request.id)
-  fields["method"] = Json::string(request.method_name)
-  match request.params {
-    None => ()
-    Some(params) => fields["params"] = params
-  }
-  Json::object(fields)
-}
-
-///|
-fn notification_to_json(
-  notification : JsonRpcNotification,
-) -> Json raise JsonRpcCodecError {
-  validate_params(notification.params)
-  let fields : Map[String, Json] = Map([])
-  fields["jsonrpc"] = Json::string(JSON_RPC_VERSION)
-  fields["method"] = Json::string(notification.method_name)
-  match notification.params {
-    None => ()
-    Some(params) => fields["params"] = params
-  }
-  Json::object(fields)
-}
-
-///|
-fn response_to_json(response : JsonRpcResponse) -> Json raise JsonRpcCodecError {
-  let fields : Map[String, Json] = Map([])
-  fields["jsonrpc"] = Json::string(JSON_RPC_VERSION)
-  match response {
-    Success(success) => {
-      fields["id"] = encode_request_id(success.id)
-      fields["result"] = success.result
+    Request(req) => {
+      validate_params(req.params)
+      fields["id"] = encode_request_id(req.id)
+      fields["method"] = Json::string(req.method_name)
+      match req.params {
+        None => ()
+        Some(p) => fields["params"] = p
+      }
     }
-    Error(failure) => {
-      fields["id"] = encode_id(failure.id)
-      fields["error"] = error_to_json(failure.error)
+    Notification(notif) => {
+      validate_params(notif.params)
+      fields["method"] = Json::string(notif.method_name)
+      match notif.params {
+        None => ()
+        Some(p) => fields["params"] = p
+      }
     }
-  }
-  Json::object(fields)
-}
-
-///|
-fn error_to_json(error : JsonRpcError) -> Json raise JsonRpcCodecError {
-  let fields : Map[String, Json] = Map([])
-  validate_error_code(error.code)
-  let code = error.code.to_int()
-  fields["code"] = Json::number(code.to_double(), repr=code.to_string())
-  fields["message"] = Json::string(error.message)
-  match error.data {
-    None => ()
-    Some(data) => fields["data"] = data
+    Response(Success(ok)) => {
+      fields["id"] = encode_request_id(ok.id)
+      fields["result"] = ok.result
+    }
+    Response(Error(fail)) => {
+      fields["id"] = encode_id(fail.id)
+      validate_error_code(fail.error.code)
+      let err_fields : Map[String, Json] = Map([], capacity=3)
+      let code = fail.error.code.to_int()
+      err_fields["code"] = Json::number(code.to_double(), repr=code.to_string())
+      err_fields["message"] = Json::string(fail.error.message)
+      match fail.error.data {
+        None => ()
+        Some(d) => err_fields["data"] = d
+      }
+      fields["error"] = Json::object(err_fields)
+    }
   }
   Json::object(fields)
 }
@@ -110,8 +173,8 @@ fn error_to_json(error : JsonRpcError) -> Json raise JsonRpcCodecError {
 ///|
 fn encode_id(id : JsonRpcId) -> Json {
   match id {
-    String(value) => Json::string(value)
-    Number(value) => Json::number(value.to_double(), repr=value.to_string())
+    String(v) => Json::string(v)
+    Number(v) => Json::number(v.to_double(), repr=v.to_string())
     Null => Json::null()
   }
 }
@@ -119,8 +182,8 @@ fn encode_id(id : JsonRpcId) -> Json {
 ///|
 fn encode_request_id(id : RequestId) -> Json {
   match id {
-    String(value) => Json::string(value)
-    Number(value) => Json::number(value.to_double(), repr=value.to_string())
+    String(v) => Json::string(v)
+    Number(v) => Json::number(v.to_double(), repr=v.to_string())
     Null => Json::null()
   }
 }
@@ -128,13 +191,9 @@ fn encode_request_id(id : RequestId) -> Json {
 ///|
 fn validate_params(params : Json?) -> Unit raise JsonRpcCodecError {
   match params {
-    None => ()
-    Some(value) =>
-      match value {
-        Array(_) | Object(_) | Null => ()
-        _ =>
-          raise InvalidParams(reason="params must be an object, array, or null")
-      }
+    None | Some(Array(_) | Object(_) | Null) => ()
+    Some(_) =>
+      raise InvalidParams(reason="params must be an object, array, or null")
   }
 }
 
@@ -142,117 +201,105 @@ fn validate_params(params : Json?) -> Unit raise JsonRpcCodecError {
 fn decode_message_object(
   fields : Map[String, Json],
 ) -> JsonRpcMessage raise JsonRpcCodecError {
-  decode_version(fields)
-  let has_id = fields.contains("id")
-  let has_method = fields.contains("method")
-  let has_params = fields.contains("params")
-  let has_result = fields.contains("result")
-  let has_error = fields.contains("error")
-  if has_method {
-    if has_result || has_error {
-      raise InvalidRequest(
-        reason="method envelope cannot contain result or error",
-      )
-    }
-    let method_name = decode_method_name(fields.get("method"), path="method")
-    let params = decode_params(fields.get("params"))
-    if has_id {
-      let id = decode_request_id(fields.get("id"))
-      Request({ id, method_name, params, })
-    } else {
-      Notification({ method_name, params, })
-    }
-  } else if has_result || has_error {
-    if has_params {
-      raise InvalidRequest(reason="response envelope cannot contain params")
-    }
-    if !has_id {
-      raise MissingField(path="id")
-    }
-    if has_result && has_error {
-      raise ConflictingFields(path="result,error")
-    }
-    if has_result {
-      let id = decode_request_id(fields.get("id"))
-      let result = match fields.get("result") {
-        Some(value) => value
-        None => raise MissingField(path="result")
-      }
-      Response(Success({ id, result, }))
-    } else {
-      let id = decode_id(fields.get("id"))
-      let error_value = match fields.get("error") {
-        Some(value) => value
-        None => raise MissingField(path="error")
-      }
-      let error = decode_error(error_value)
-      Response(Error({ id, error, }))
-    }
-  } else {
-    raise InvalidRequest(reason="message must contain method or result/error")
-  }
-}
-
-///|
-fn decode_version(fields : Map[String, Json]) -> Unit raise JsonRpcCodecError {
-  let value = match fields.get("jsonrpc") {
-    Some(value) => value
-    None => raise MissingField(path="jsonrpc")
-  }
-  match value {
-    String(version) =>
-      if version != JSON_RPC_VERSION {
+  match fields.get("jsonrpc") {
+    Some(String(v)) =>
+      if v != JSON_RPC_VERSION {
         raise InvalidField(path="jsonrpc", reason="must be exactly \"2.0\"")
       }
-    _ => raise InvalidField(path="jsonrpc", reason="must be a string")
+    Some(_) => raise InvalidField(path="jsonrpc", reason="must be a string")
+    None => raise MissingField(path="jsonrpc")
   }
-}
-
-///|
-fn decode_method_name(
-  value : Json?,
-  path~ : String,
-) -> String raise JsonRpcCodecError {
-  match value {
-    Some(String(method_name)) => method_name
-    Some(_) => raise InvalidField(path~, reason="must be a string")
-    None => raise MissingField(path~)
-  }
-}
-
-///|
-fn decode_params(value : Json?) -> Json? raise JsonRpcCodecError {
-  match value {
-    None => None
-    Some(params) =>
-      match params {
-        Array(_) | Object(_) | Null => Some(params)
-        _ =>
-          raise InvalidParams(reason="params must be an object, array, or null")
+  let method_val = fields.get("method")
+  let result_val = fields.get("result")
+  let error_val = fields.get("error")
+  let id_val = fields.get("id")
+  let params_val = fields.get("params")
+  match method_val {
+    Some(m) => {
+      if result_val is Some(_) || error_val is Some(_) {
+        raise InvalidRequest(
+          reason="method envelope cannot contain result or error",
+        )
+      }
+      let method_name = match m {
+        String(s) => s
+        _ => raise InvalidField(path="method", reason="must be a string")
+      }
+      validate_params(params_val)
+      match id_val {
+        Some(id_json) =>
+          Request({
+            id: decode_request_id(id_json),
+            method_name,
+            params: params_val,
+          })
+        None => Notification({ method_name, params: params_val, })
+      }
+    }
+    None =>
+      match (result_val, error_val) {
+        (None, None) =>
+          raise InvalidRequest(
+            reason="message must contain method or result/error",
+          )
+        (Some(_), Some(_)) => {
+          if params_val is Some(_) {
+            raise InvalidRequest(
+              reason="response envelope cannot contain params",
+            )
+          }
+          if id_val is None {
+            raise MissingField(path="id")
+          }
+          raise ConflictingFields(path="result,error")
+        }
+        (Some(result), None) => {
+          if params_val is Some(_) {
+            raise InvalidRequest(
+              reason="response envelope cannot contain params",
+            )
+          }
+          match id_val {
+            None => raise MissingField(path="id")
+            Some(id_json) =>
+              Response(Success({ id: decode_request_id(id_json), result, }))
+          }
+        }
+        (None, Some(err_json)) => {
+          if params_val is Some(_) {
+            raise InvalidRequest(
+              reason="response envelope cannot contain params",
+            )
+          }
+          match id_val {
+            None => raise MissingField(path="id")
+            Some(id_json) =>
+              Response(
+                Error({ id: decode_id(id_json), error: decode_error(err_json), }),
+              )
+          }
+        }
       }
   }
 }
 
 ///|
-fn decode_request_id(value : Json?) -> RequestId raise JsonRpcCodecError {
+fn decode_request_id(value : Json) -> RequestId raise JsonRpcCodecError {
   match value {
-    None => raise MissingField(path="id")
-    Some(String(value)) => String(value)
-    Some(Number(value, repr~)) => Number(decode_request_integer(value, repr))
-    Some(Null) => Null
-    Some(_) =>
-      raise InvalidId(reason="request id must be a string, integer, or null")
+    String(v) => String(v)
+    Number(v, repr~) => Number(decode_request_integer(v, repr))
+    Null => Null
+    _ => raise InvalidId(reason="request id must be a string, integer, or null")
   }
 }
 
 ///|
-fn decode_id(value : Json?) -> JsonRpcId raise JsonRpcCodecError {
+fn decode_id(value : Json) -> JsonRpcId raise JsonRpcCodecError {
   match value {
-    None => raise MissingField(path="id")
-    Some(String(value)) => String(value)
-    Some(Null) => Null
-    Some(Number(value, repr~)) => Number(decode_request_integer(value, repr))
-    Some(_) =>
+    String(v) => String(v)
+    Number(v, repr~) => Number(decode_request_integer(v, repr))
+    Null => Null
+    _ =>
       raise InvalidId(reason="response id must be a string, integer, or null")
   }
 }
@@ -267,13 +314,6 @@ priv enum JsonRpcInt64NumberError {
 }
 
 ///|
-/// Decode an integer-valued JSON number without trusting a rounded `Double`.
-///
-/// The core JSON parser retains the original number text in `repr` whenever a
-/// literal cannot be represented by a finite, lossless `Double`.  For those
-/// values this function parses the retained decimal text directly.  A finite
-/// number without `repr` is accepted only inside the exact binary-integer
-/// range; larger values are rejected rather than silently rounded.
 fn jsonrpc_int64_number(
   value : Double,
   repr : String?,
@@ -297,237 +337,156 @@ fn jsonrpc_int64_number(
 fn jsonrpc_parse_int64_repr(
   text : String,
 ) -> Result[Int64, JsonRpcInt64NumberError] {
-  let chars = text.to_array()
-  let length = chars.length()
-  if length == 0 {
+  let len = text.length()
+  if len == 0 {
     return Err(Malformed)
   }
-  let mut index = 0
-  if chars[index] == '-' {
-    index += 1
-    if index == length {
+  let mut i = 0
+  let negative = text.code_unit_at(0) == 0x2D // '-'
+  if negative {
+    i = 1
+    if i == len {
       return Err(Malformed)
     }
   }
-  let start = index
-  if chars[index] == '0' {
-    index += 1
-    if index < length && jsonrpc_is_digit(chars[index]) {
-      return Err(Malformed)
-    }
-  } else if jsonrpc_is_digit(chars[index]) {
-    index += 1
-    while index < length && jsonrpc_is_digit(chars[index]) {
-      index += 1
-    }
-  } else {
-    return Err(Malformed)
-  }
-  let decimal_index : Int32? = if index < length && chars[index] == '.' {
-    let decimal = index
-    index += 1
-    let fraction_start = index
-    while index < length && jsonrpc_is_digit(chars[index]) {
-      index += 1
-    }
-    if index == fraction_start {
-      return Err(Malformed)
-    }
-    Some(decimal)
-  } else {
-    None
-  }
-  let exponent_index : Int32? = if index < length &&
-    (chars[index] == 'e' || chars[index] == 'E') {
-    let exponent = index
-    index += 1
-    if index < length && (chars[index] == '+' || chars[index] == '-') {
-      index += 1
-    }
-    let exponent_start = index
-    while index < length && jsonrpc_is_digit(chars[index]) {
-      index += 1
-    }
-    if index == exponent_start {
-      return Err(Malformed)
-    }
-    Some(exponent)
-  } else {
-    None
-  }
-  if index != length {
-    return Err(Malformed)
-  }
-  match (decimal_index, exponent_index) {
-    (None, None) => jsonrpc_parse_int64_text(text)
-    _ =>
-      jsonrpc_parse_int64_decimal(chars, start, decimal_index, exponent_index)
-  }
-}
-
-///|
-fn jsonrpc_is_digit(value : Char) -> Bool {
-  let digit = value.to_int() - '0'
-  digit >= 0 && digit <= 9
-}
-
-///|
-fn jsonrpc_parse_int64_text(
-  text : String,
-) -> Result[Int64, JsonRpcInt64NumberError] {
-  let chars = text.to_array()
-  let length = chars.length()
-  if length == 0 {
-    return Err(OutOfRange)
-  }
-  let negative = chars[0] == '-'
-  let start = if negative { 1 } else { 0 }
-  if start == length {
-    return Err(OutOfRange)
-  }
-  let min_value : Int64 = -9223372036854775808L
-  let max_value : Int64 = 9223372036854775807L
-  let mut value : Int64 = 0L
-  for index in start..<length {
-    let digit = chars[index].to_int() - '0'
-    if digit < 0 || digit > 9 {
-      return Err(OutOfRange)
-    }
-    let digit64 = digit.to_int64()
-    if negative {
-      if value < min_value / 10L || (value == min_value / 10L && digit64 > 8L) {
-        return Err(OutOfRange)
+  let int_start = i
+  let c0 = text.code_unit_at(i).to_int()
+  if c0 == 0x30 {
+    i = i + 1
+    if i < len {
+      let c1 = text.code_unit_at(i).to_int()
+      if c1 >= 0x30 && c1 <= 0x39 {
+        return Err(Malformed)
       }
-      value = value * 10L - digit64
-    } else {
-      if value > max_value / 10L || (value == max_value / 10L && digit64 > 7L) {
-        return Err(OutOfRange)
-      }
-      value = value * 10L + digit64
     }
-  }
-  Ok(value)
-}
-
-///|
-priv enum JsonRpcDecimalShift {
-  Finite(negative~ : Bool, magnitude~ : Int32)
-  Huge(negative~ : Bool)
-}
-
-///|
-fn jsonrpc_decimal_shift(
-  chars : Array[Char],
-  start : Int32,
-  end : Int32,
-) -> JsonRpcDecimalShift {
-  let negative = chars[start] == '-'
-  let digit_start = if negative || chars[start] == '+' {
-    start + 1
-  } else {
-    start
-  }
-  let mut magnitude = 0
-  let mut huge = false
-  for index in digit_start..<end {
-    if !huge {
-      let digit = chars[index].to_int() - '0'
-      if magnitude > 100000 / 10 || magnitude * 10 > 100000 - digit {
-        huge = true
+  } else if c0 >= 0x31 && c0 <= 0x39 {
+    i = i + 1
+    while i < len {
+      let c = text.code_unit_at(i).to_int()
+      if c >= 0x30 && c <= 0x39 {
+        i = i + 1
       } else {
-        magnitude = magnitude * 10 + digit
+        break
       }
     }
-  }
-  if huge {
-    Huge(negative~)
   } else {
-    Finite(negative~, magnitude~)
+    return Err(Malformed)
   }
-}
-
-///|
-fn jsonrpc_trim_leading_zeroes(text : String) -> String {
-  let chars = text.to_array()
-  let mut first = 0
-  for index in 0..<chars.length() {
-    if chars[index] != '0' {
-      first = index
-      break
-    }
-    first = index + 1
-  }
-  if first == chars.length() {
-    "0"
-  } else {
-    text.exact_view(start=first).to_owned()
-  }
-}
-
-///|
-fn jsonrpc_parse_int64_decimal(
-  chars : Array[Char],
-  start : Int32,
-  decimal_index : Int32?,
-  exponent_index : Int32?,
-) -> Result[Int64, JsonRpcInt64NumberError] {
-  let mantissa_end = match exponent_index {
-    Some(index) => index
-    None => chars.length()
-  }
-  let fractional_digits = match decimal_index {
-    Some(index) => mantissa_end - index - 1
-    None => 0
-  }
-  let digits_builder = StringBuilder(capacity=mantissa_end - start)
-  let mut nonzero = false
-  for index in start..<mantissa_end {
-    let digit = chars[index]
-    if digit != '.' {
-      digits_builder.write_char(digit)
-      if digit != '0' {
-        nonzero = true
+  let int_end = i
+  let mut frac_start = i
+  let mut frac_end = i
+  if i < len && text.code_unit_at(i) == 0x2E { // '.'
+    i = i + 1
+    frac_start = i
+    while i < len {
+      let c = text.code_unit_at(i).to_int()
+      if c >= 0x30 && c <= 0x39 {
+        i = i + 1
+      } else {
+        break
       }
     }
+    frac_end = i
+    if frac_end == frac_start {
+      return Err(Malformed)
+    }
   }
-  if !nonzero {
+  let mut exp : Int32 = 0
+  let mut exp_neg = false
+  let mut exp_huge = false
+  if i < len && (text.code_unit_at(i) == 0x65 || text.code_unit_at(i) == 0x45) {
+    i = i + 1
+    if i < len && (text.code_unit_at(i) == 0x2B || text.code_unit_at(i) == 0x2D) {
+      exp_neg = text.code_unit_at(i) == 0x2D
+      i = i + 1
+    }
+    let exp_start = i
+    while i < len {
+      let c = text.code_unit_at(i).to_int()
+      if c >= 0x30 && c <= 0x39 {
+        if !exp_huge {
+          let d = c - 0x30
+          if exp > 10000 || exp * 10 > 100000 - d {
+            exp_huge = true
+          } else {
+            exp = exp * 10 + d
+          }
+        }
+        i = i + 1
+      } else {
+        break
+      }
+    }
+    if i == exp_start {
+      return Err(Malformed)
+    }
+  }
+  if i != len {
+    return Err(Malformed)
+  }
+  // Collect significant digits from int + frac parts, tracking leading/trailing zeros
+  let sig : Array[Int32] = []
+  let mut first_nz = -1
+  let mut last_nz = -1
+  let int_len = int_end - int_start
+  let frac_len = frac_end - frac_start
+  for k = 0; k < int_len; k = k + 1 {
+    let d = text.code_unit_at(int_start + k).to_int() - 0x30
+    if d != 0 && first_nz < 0 {
+      first_nz = k
+    }
+    if d != 0 {
+      last_nz = k
+    }
+    sig.push(d)
+  }
+  for k = 0; k < frac_len; k = k + 1 {
+    let d = text.code_unit_at(frac_start + k).to_int() - 0x30
+    let pos = int_len + k
+    if d != 0 && first_nz < 0 {
+      first_nz = pos
+    }
+    if d != 0 {
+      last_nz = pos
+    }
+    sig.push(d)
+  }
+  if first_nz < 0 {
     return Ok(0L)
   }
-  let digits = jsonrpc_trim_leading_zeroes(digits_builder.to_string())
-  let shift = match exponent_index {
-    Some(index) => jsonrpc_decimal_shift(chars, index + 1, chars.length())
-    None => Finite(negative=false, magnitude=0)
+  let signed_exp = if exp_neg { -exp } else { exp }
+  if exp_huge {
+    return if exp_neg { Err(Fractional) } else { Err(OutOfRange) }
   }
-  let scale = match shift {
-    Finite(negative=true, magnitude~) => -magnitude - fractional_digits
-    Finite(negative=false, magnitude~) => magnitude - fractional_digits
-    Huge(negative=true) => return Err(Fractional)
-    Huge(negative=false) => return Err(OutOfRange)
+  let sig_len = last_nz - first_nz + 1
+  // Decimal point is after index `int_len - 1`, shifted by `signed_exp`.
+  // Last non-zero digit is at `last_nz`; trailing zeros after it = (int_len + signed_exp) - (last_nz + 1).
+  let trailing = int_len + signed_exp - (last_nz + 1)
+  if trailing < 0 {
+    return Err(Fractional)
   }
-  if scale < 0 {
-    let remove = -scale
-    if remove >= digits.length() {
-      return Err(Fractional)
-    }
-    let digit_chars = digits.to_array()
-    for index in (digits.length() - remove)..<digits.length() {
-      if digit_chars[index] != '0' {
-        return Err(Fractional)
+  if sig_len + trailing > 19 {
+    return Err(OutOfRange)
+  }
+  let min_v : Int64 = -9223372036854775808L
+  let max_v : Int64 = 9223372036854775807L
+  let mut acc : Int64 = 0L
+  let total_digits = sig_len + trailing
+  for k = 0; k < total_digits; k = k + 1 {
+    let d64 = (if k < sig_len { sig[first_nz + k] } else { 0 }).to_int64()
+    if negative {
+      if acc < min_v / 10L || (acc == min_v / 10L && d64 > 8L) {
+        return Err(OutOfRange)
       }
+      acc = acc * 10L - d64
+    } else {
+      if acc > max_v / 10L || (acc == max_v / 10L && d64 > 7L) {
+        return Err(OutOfRange)
+      }
+      acc = acc * 10L + d64
     }
-    let integer_digits = digits
-      .exact_view(end=digits.length() - remove)
-      .to_owned()
-    let sign = if start == 1 { "-" } else { "" }
-    jsonrpc_parse_int64_text(sign + integer_digits)
-  } else {
-    if digits.length() + scale > 19 {
-      return Err(OutOfRange)
-    }
-    let zeros = "0".repeat(scale)
-    let sign = if start == 1 { "-" } else { "" }
-    jsonrpc_parse_int64_text(sign + digits + zeros)
   }
+  Ok(acc)
 }
 
 ///|
@@ -548,8 +507,8 @@ fn decode_request_integer(
   repr : String?,
 ) -> Int64 raise JsonRpcCodecError {
   match jsonrpc_int64_number(value, repr) {
-    Ok(integer) => integer
-    Err(error) => raise InvalidId(reason=jsonrpc_int64_error_reason(error))
+    Ok(v) => v
+    Err(e) => raise InvalidId(reason=jsonrpc_int64_error_reason(e))
   }
 }
 
@@ -560,9 +519,8 @@ pub fn jsonrpc_decode_int64(
   path~ : String,
 ) -> Int64 raise JsonRpcCodecError {
   match jsonrpc_int64_number(value, repr) {
-    Ok(integer) => integer
-    Err(error) =>
-      raise InvalidInteger(path~, reason=jsonrpc_int64_error_reason(error))
+    Ok(v) => v
+    Err(e) => raise InvalidInteger(path~, reason=jsonrpc_int64_error_reason(e))
   }
 }
 
@@ -584,25 +542,25 @@ fn decode_integer(value : Double) -> Int32 raise JsonRpcCodecError {
 fn decode_error(value : Json) -> JsonRpcError raise JsonRpcCodecError {
   match value {
     Object(fields) => {
-      let code_value = match fields.get("code") {
-        Some(value) => value
-        None => raise InvalidError(reason="error.code is required")
-      }
-      let code = match code_value {
-        Number(value, ..) =>
-          decode_integer(value) catch {
+      let code = match fields.get("code") {
+        Some(Number(v, ..)) =>
+          decode_integer(v) catch {
             _ =>
               raise InvalidError(reason="error.code must be a finite integer")
           }
-        _ => raise InvalidError(reason="error.code must be a number")
+        Some(_) => raise InvalidError(reason="error.code must be a number")
+        None => raise InvalidError(reason="error.code is required")
       }
       let message = match fields.get("message") {
-        Some(String(value)) => value
+        Some(String(v)) => v
         Some(_) => raise InvalidError(reason="error.message must be a string")
         None => raise InvalidError(reason="error.message is required")
       }
-      let data = fields.get("data")
-      { code: JsonRpcErrorCode::from_int(code), message, data, }
+      {
+        code: JsonRpcErrorCode::from_int(code),
+        message,
+        data: fields.get("data"),
+      }
     }
     _ => raise InvalidError(reason="error must be an object")
   }

@@ -150,7 +150,7 @@ pub fn JsonRpcSuccess::equal(Self, Self) -> Bool
 pub fn JsonRpcSuccess::not_equal(Self, Self) -> Bool
 pub fn JsonRpcSuccess::to_repr(Self) -> @debug.Repr
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum RequestId {
   String(String)
   Number(Int64)

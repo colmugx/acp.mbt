@@ -27,7 +27,7 @@ pub extend JsonRpcId with @moonbitlang/core/debug.Debug::{to_repr}
 /// ACP's pinned v1 schema permits JSON null as a request identifier.  It is a
 /// real identifier value, distinct from an omitted `id` field (which denotes a
 /// notification), and therefore remains in the typed correlation domain.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 pub(all) enum RequestId {
   String(String)
   Number(Int64)
