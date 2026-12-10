@@ -1,0 +1,9 @@
+import {
+  "colmugx/acp/transport",
+  "colmugx/acp/jsonrpc",
+  "colmugx/acp/protocol",
+  "colmugx/acp/experimental",
+  "moonbitlang/core/json",
+} for "test"
+
+supported_targets = "native"
