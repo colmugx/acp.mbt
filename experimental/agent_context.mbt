@@ -93,14 +93,14 @@ pub extend ExperimentalV2AgentContextError with @moonbitlang/core/debug.Debug::{
 /// a mutable registry.
 pub type ExperimentalV2AgentRequestBroker = async (
   ExperimentalV2AgentOutboundRequest,
-) -> Result[ExperimentalV2AgentOutboundReply, ExperimentalV2AgentContextError]
+) -> ExperimentalV2AgentOutboundReply raise ExperimentalV2AgentContextError
 
 ///|
 /// The notification-side composition seam.  Notifications carry no response
 /// value, so success is `Unit`.
 pub type ExperimentalV2AgentNotificationBroker = async (
   ExperimentalV2AgentOutboundNotification,
-) -> Result[Unit, ExperimentalV2AgentContextError]
+) -> Unit raise ExperimentalV2AgentContextError
 
 ///|
 /// Opaque typed outbound context supplied to one v2 Agent invocation.  It
@@ -133,21 +133,42 @@ fn experimental_v2_agent_context_exception(
 }
 
 ///|
+
+///|
+/// Normalize one port exception into this facade's typed surface.  `None` means
+/// the port already raised a typed `ExperimentalV2AgentContextError`, which the
+/// caller re-raises unchanged; every foreign exception is classified here.
+fn experimental_v2_agent_context_exception_of(
+  method_name~ : String,
+  error : Error,
+) -> ExperimentalV2AgentContextError? {
+  match error {
+    ContextUnavailable(_)
+    | ContextCancelled(_)
+    | ContextBrokerFailure(_)
+    | ContextReplyMismatch(_) => None
+    _ => Some(experimental_v2_agent_context_exception(method_name~, error))
+  }
+}
+
+///|
 async fn experimental_v2_agent_context_request(
   context : ExperimentalV2AgentContext,
   request : ExperimentalV2AgentOutboundRequest,
 ) -> ExperimentalV2AgentOutboundReply raise ExperimentalV2AgentContextError {
   let method_name = request.method_name()
-  let result = try (context.request_broker)(request) catch {
-    error => Err(experimental_v2_agent_context_exception(method_name~, error))
+  try (context.request_broker)(request) catch {
+    error =>
+      match experimental_v2_agent_context_exception_of(method_name~, error) {
+        Some(mapped) => raise mapped
+        None => raise error
+      }
   } noraise {
-    value => value
-  }
-  match result {
-    Ok(reply) => reply
-    Err(error) => raise error
+    reply => reply
   }
 }
+
+///|
 
 ///|
 async fn experimental_v2_agent_context_notification(
@@ -155,14 +176,14 @@ async fn experimental_v2_agent_context_notification(
   notification : ExperimentalV2AgentOutboundNotification,
 ) -> Unit raise ExperimentalV2AgentContextError {
   let method_name = notification.method_name()
-  let result = try (context.notification_broker)(notification) catch {
-    error => Err(experimental_v2_agent_context_exception(method_name~, error))
+  try (context.notification_broker)(notification) catch {
+    error =>
+      match experimental_v2_agent_context_exception_of(method_name~, error) {
+        Some(mapped) => raise mapped
+        None => raise error
+      }
   } noraise {
-    value => value
-  }
-  match result {
-    Ok(_) => ()
-    Err(error) => raise error
+    _ => ()
   }
 }
 
@@ -235,8 +256,10 @@ pub async fn ExperimentalV2AgentContext::auth_status_update(
 // the async broker type.
 #warnings("-unused_async")
 pub fn experimental_v2_agent_fail_fast_request_broker() -> ExperimentalV2AgentRequestBroker {
-  async fn(request) {
-    Err(ContextUnavailable(method_name=request.method_name()))
+  async fn(
+    request,
+  ) -> ExperimentalV2AgentOutboundReply raise ExperimentalV2AgentContextError {
+    raise ContextUnavailable(method_name=request.method_name())
   }
 }
 
@@ -245,8 +268,8 @@ pub fn experimental_v2_agent_fail_fast_request_broker() -> ExperimentalV2AgentRe
 /// `ContextUnavailable`.
 #warnings("-unused_async")
 pub fn experimental_v2_agent_fail_fast_notification_broker() -> ExperimentalV2AgentNotificationBroker {
-  async fn(notification) {
-    Err(ContextUnavailable(method_name=notification.method_name()))
+  async fn(notification) -> Unit raise ExperimentalV2AgentContextError {
+    raise ContextUnavailable(method_name=notification.method_name())
   }
 }
 

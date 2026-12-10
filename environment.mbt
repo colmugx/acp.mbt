@@ -24,9 +24,18 @@ pub fn[Env] agent_program(
 
 ///|
 /// Convenience composition boundary for an arbitrary caller-owned Env.  The
-/// projection is evaluated only when the returned Reader is run.
+/// projection is evaluated only when the returned Reader is run, and its
+/// typed composition failure becomes the Reader program's error value.
 pub fn[Env] agent_program_from(
-  project : (Env) -> Result[@agent.AgentSpec, @acp_error.AgentCompositionError],
+  project : (Env) -> @agent.AgentSpec raise @acp_error.AgentCompositionError,
 ) -> AgentProgram[Env] {
-  agent_program(@reader.asks(project))
+  agent_program(
+    @reader.asks(fn(env) {
+      try project(env) catch {
+        (error : @acp_error.AgentCompositionError) => Err(error)
+      } noraise {
+        spec => Ok(spec)
+      }
+    }),
+  )
 }

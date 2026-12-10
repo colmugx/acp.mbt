@@ -5158,7 +5158,7 @@ async test "runtime outbound sync notification reaches the wire without parking"
     })
     let submitter = group.spawn(() => {
       let channel = captured.get()
-      let notification = channel.submit_notification_sync(
+      channel.submit_notification_sync(
         method_name="session/cancel",
         params=Json::null(),
       )
@@ -5171,7 +5171,7 @@ async test "runtime outbound sync notification reaches the wire without parking"
         method_name="ask",
         params=Json::null(),
       )
-      (notification, response)
+      response
     })
     written.get()
     match jsonrpc_decode(@utf8.decode(output[0].exact_view())) {
@@ -5183,8 +5183,7 @@ async test "runtime outbound sync notification reaches the wire without parking"
     input.put(
       Some(@utf8.encode("{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"done\"}\n")),
     )
-    let (notification, response) = submitter.wait()
-    assert_true(notification is Ok(_))
+    let response = submitter.wait()
     match response {
       Success(success) => assert_eq(success.result, Json::string("done"))
       Error(_) => fail("the loop must keep serving after a sync notification")
@@ -5199,12 +5198,15 @@ async test "runtime outbound sync notification reaches the wire without parking"
     // Engine-level guard: after the graceful EOF close the same channel
     // rejects a sync submission without enqueueing anything.
     let channel = captured.get()
-    match
+    try
       channel.submit_notification_sync(
         method_name="session/cancel",
         params=Json::null(),
-      ) {
-      Err(EventQueueClosed) => ()
+      )
+    catch {
+      EventQueueClosed => ()
+      _ => fail("post-close sync submission must fail with the closed error")
+    } noraise {
       _ => fail("post-close sync submission must fail with the closed error")
     }
   })
@@ -5216,12 +5218,15 @@ async test "runtime outbound sync notification rejects a full event queue" {
   events.put(RuntimeEof)
   let shutdown : Ref[Bool] = Ref(false)
   let channel : RuntimeOutboundChannel[Unit] = { events, shutdown, limit: 1, }
-  match
+  try
     channel.submit_notification_sync(
       method_name="session/cancel",
       params=Json::null(),
-    ) {
-    Err(EventQueueBackpressure(limit~)) => assert_eq(limit, 1)
+    )
+  catch {
+    EventQueueBackpressure(limit~) => assert_eq(limit, 1)
+    _ => fail("a full event queue must surface typed backpressure")
+  } noraise {
     _ => fail("a full event queue must surface typed backpressure")
   }
   // The rejected submission never entered the queue: the sentinel event is
@@ -5232,14 +5237,10 @@ async test "runtime outbound sync notification rejects a full event queue" {
   }
   // With capacity available again, the same channel accepts the next sync
   // submission and queues exactly its fire-and-forget event.
-  match
-    channel.submit_notification_sync(
-      method_name="session/cancel",
-      params=Json::null(),
-    ) {
-    Ok(_) => ()
-    _ => fail("the channel must accept a sync submission once capacity frees")
-  }
+  channel.submit_notification_sync(
+    method_name="session/cancel",
+    params=Json::null(),
+  )
   match (events.try_get() catch { _ => None }) {
     Some(RuntimeOutboundNotificationEnqueued(method_name~, ..)) =>
       assert_eq(method_name, "session/cancel")
@@ -5257,12 +5258,15 @@ async test "runtime outbound sync notification after shutdown fails closed" {
   let shutdown : Ref[Bool] = Ref(false)
   shutdown.val = true
   let channel : RuntimeOutboundChannel[Unit] = { events, shutdown, limit: 1, }
-  match
+  try
     channel.submit_notification_sync(
       method_name="session/cancel",
       params=Json::null(),
-    ) {
-    Err(EventQueueClosed) => ()
+    )
+  catch {
+    EventQueueClosed => ()
+    _ => fail("post-shutdown sync submission must fail with the closed error")
+  } noraise {
     _ => fail("post-shutdown sync submission must fail with the closed error")
   }
   match (events.try_get() catch { _ => None }) {

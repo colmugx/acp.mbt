@@ -33,10 +33,14 @@ pub fn[C] experimental_v2_agent_context_over_channel(
   channel~ : @connection.RuntimeOutboundChannel[C],
 ) -> ExperimentalV2AgentContext {
   experimental_v2_agent_context(
-    request_broker=async fn(request) {
+    request_broker=async fn(
+      request,
+    ) -> ExperimentalV2AgentOutboundReply raise ExperimentalV2AgentContextError {
       experimental_v2_broker_agent_request(channel, request)
     },
-    notification_broker=async fn(notification) {
+    notification_broker=async fn(
+      notification,
+    ) -> Unit raise ExperimentalV2AgentContextError {
       experimental_v2_broker_agent_notification(channel, notification)
     },
   )
@@ -60,36 +64,26 @@ pub fn[C] experimental_v2_agent_context_over_channel(
 async fn[C] experimental_v2_broker_agent_request(
   channel : @connection.RuntimeOutboundChannel[C],
   request : ExperimentalV2AgentOutboundRequest,
-) -> Result[ExperimentalV2AgentOutboundReply, ExperimentalV2AgentContextError] {
+) -> ExperimentalV2AgentOutboundReply raise ExperimentalV2AgentContextError {
   let method_name = request.method_name()
   let payload = try
     experimental_v2_broker_agent_request_payload(request)
   catch {
-    _ => None
+    _ => raise ContextBrokerFailure(method_name~)
   } noraise {
-    payload => Some(payload)
+    payload => payload
   }
-  match payload {
-    None => Err(ContextBrokerFailure(method_name~))
-    Some(payload) => {
-      let response = try
-        channel.submit_request(
-          method_name=payload.method_name,
-          params=payload.params,
-        )
-      catch {
-        error =>
-          Err(experimental_v2_broker_agent_exception(method_name~, error))
-      } noraise {
-        response => Ok(response)
-      }
-      match response {
-        Err(error) => Err(error)
-        Ok(response) =>
-          experimental_v2_broker_agent_reply(request, response, method_name~)
-      }
-    }
+  let response = try
+    channel.submit_request(
+      method_name=payload.method_name,
+      params=payload.params,
+    )
+  catch {
+    error => raise experimental_v2_broker_agent_exception(method_name~, error)
+  } noraise {
+    response => response
   }
+  experimental_v2_broker_agent_reply(request, response, method_name~)
 }
 
 ///|
@@ -102,28 +96,24 @@ async fn[C] experimental_v2_broker_agent_request(
 async fn[C] experimental_v2_broker_agent_notification(
   channel : @connection.RuntimeOutboundChannel[C],
   notification : ExperimentalV2AgentOutboundNotification,
-) -> Result[Unit, ExperimentalV2AgentContextError] {
+) -> Unit raise ExperimentalV2AgentContextError {
   let method_name = notification.method_name()
   let payload = try
     experimental_v2_broker_agent_notification_payload(notification)
   catch {
-    _ => None
+    _ => raise ContextBrokerFailure(method_name~)
   } noraise {
-    payload => Some(payload)
+    payload => payload
   }
-  match payload {
-    None => Err(ContextBrokerFailure(method_name~))
-    Some(payload) =>
-      try {
-        channel.submit_notification(
-          method_name=payload.method_name,
-          params=payload.params,
-        )
-        Ok(())
-      } catch {
-        error =>
-          Err(experimental_v2_broker_agent_exception(method_name~, error))
-      }
+  try
+    channel.submit_notification(
+      method_name=payload.method_name,
+      params=payload.params,
+    )
+  catch {
+    error => raise experimental_v2_broker_agent_exception(method_name~, error)
+  } noraise {
+    _ => ()
   }
 }
 
@@ -188,26 +178,21 @@ fn experimental_v2_broker_agent_reply(
   request : ExperimentalV2AgentOutboundRequest,
   response : @jsonrpc.JsonRpcResponse,
   method_name~ : String,
-) -> Result[ExperimentalV2AgentOutboundReply, ExperimentalV2AgentContextError] {
+) -> ExperimentalV2AgentOutboundReply raise ExperimentalV2AgentContextError {
   match response {
-    Success(success) => {
-      let decoded = try
+    Success(success) =>
+      try
         experimental_v2_broker_decode_agent_reply(request, success.result)
       catch {
-        _ => None
+        _ => raise ContextReplyMismatch(method_name~)
       } noraise {
-        reply => Some(reply)
+        reply => reply
       }
-      match decoded {
-        None => Err(ContextReplyMismatch(method_name~))
-        Some(reply) => Ok(reply)
-      }
-    }
     Error(failure) =>
       if failure.error.code == RequestCancelled {
-        Err(ContextCancelled(method_name~))
+        raise ContextCancelled(method_name~)
       } else {
-        Err(ContextBrokerFailure(method_name~))
+        raise ContextBrokerFailure(method_name~)
       }
   }
 }
@@ -247,10 +232,14 @@ pub fn[C] experimental_v2_client_connection_over_channel(
   channel~ : @connection.RuntimeOutboundChannel[C],
 ) -> ExperimentalV2ClientConnection {
   experimental_v2_client_connection(
-    request_broker=async fn(request) {
+    request_broker=async fn(
+      request,
+    ) -> ExperimentalV2ClientForwardReply raise ExperimentalV2ClientConnectionError {
       experimental_v2_broker_client_request(channel, request)
     },
-    notification_broker=notification => {
+    notification_broker=fn(
+      notification,
+    ) -> Unit raise ExperimentalV2ClientConnectionError {
       experimental_v2_broker_client_notification(channel, notification)
     },
   )
@@ -275,39 +264,26 @@ pub fn[C] experimental_v2_client_connection_over_channel(
 async fn[C] experimental_v2_broker_client_request(
   channel : @connection.RuntimeOutboundChannel[C],
   request : ExperimentalV2ClientForwardRequest,
-) -> Result[
-  ExperimentalV2ClientForwardReply,
-  ExperimentalV2ClientConnectionError,
-] {
+) -> ExperimentalV2ClientForwardReply raise ExperimentalV2ClientConnectionError {
   let method_name = request.method_name()
   let payload = try
     experimental_v2_broker_client_request_payload(request)
   catch {
-    _ => None
+    _ => raise BrokerFailure(method_name~)
   } noraise {
-    payload => Some(payload)
+    payload => payload
   }
-  match payload {
-    None => Err(BrokerFailure(method_name~))
-    Some(payload) => {
-      let response = try
-        channel.submit_request(
-          method_name=payload.method_name,
-          params=payload.params,
-        )
-      catch {
-        error =>
-          Err(experimental_v2_broker_client_exception(method_name~, error))
-      } noraise {
-        response => Ok(response)
-      }
-      match response {
-        Err(error) => Err(error)
-        Ok(response) =>
-          experimental_v2_broker_client_reply(request, response, method_name~)
-      }
-    }
+  let response = try
+    channel.submit_request(
+      method_name=payload.method_name,
+      params=payload.params,
+    )
+  catch {
+    error => raise experimental_v2_broker_client_exception(method_name~, error)
+  } noraise {
+    response => response
   }
+  experimental_v2_broker_client_reply(request, response, method_name~)
 }
 
 ///|
@@ -327,28 +303,25 @@ async fn[C] experimental_v2_broker_client_request(
 fn[C] experimental_v2_broker_client_notification(
   channel : @connection.RuntimeOutboundChannel[C],
   notification : ExperimentalV2ClientForwardNotification,
-) -> Result[Unit, ExperimentalV2ClientConnectionError] {
+) -> Unit raise ExperimentalV2ClientConnectionError {
   let method_name = notification.method_name()
   let payload = try
     experimental_v2_broker_client_notification_payload(notification)
   catch {
-    _ => None
+    _ => raise BrokerFailure(method_name~)
   } noraise {
-    payload => Some(payload)
+    payload => payload
   }
-  match payload {
-    None => Err(BrokerFailure(method_name~))
-    Some(payload) =>
-      match
-        channel.submit_notification_sync(
-          method_name=payload.method_name,
-          params=payload.params,
-        ) {
-        Ok(_) => Ok(())
-        Err(EventQueueClosed) => Err(Unavailable(method_name~))
-        Err(EventQueueBackpressure(_)) | Err(_) =>
-          Err(BrokerFailure(method_name~))
-      }
+  try
+    channel.submit_notification_sync(
+      method_name=payload.method_name,
+      params=payload.params,
+    )
+  catch {
+    EventQueueClosed => raise Unavailable(method_name~)
+    _ => raise BrokerFailure(method_name~)
+  } noraise {
+    _ => ()
   }
 }
 
@@ -446,7 +419,7 @@ fn experimental_v2_broker_client_exception(
   method_name~ : String,
   error : Error,
 ) -> ExperimentalV2ClientConnectionError {
-  if @async.is_being_cancelled() {
+  if @async.is_being_cancelled() || error is @async.WaitedTaskAlreadyCancelled {
     Cancelled(method_name~)
   } else {
     BrokerFailure(method_name~)
@@ -465,37 +438,34 @@ fn experimental_v2_broker_client_reply(
   request : ExperimentalV2ClientForwardRequest,
   response : @jsonrpc.JsonRpcResponse,
   method_name~ : String,
-) -> Result[
-  ExperimentalV2ClientForwardReply,
-  ExperimentalV2ClientConnectionError,
-] {
+) -> ExperimentalV2ClientForwardReply raise ExperimentalV2ClientConnectionError {
   match response {
     Success(success) => {
-      let decoded = try
+      let reply = try
         experimental_v2_broker_decode_client_reply(request, success.result)
       catch {
-        _ => None
+        _ => raise ReplyMismatch(method_name~)
       } noraise {
-        reply => Some(reply)
+        reply => reply
       }
-      match decoded {
-        None => Err(ReplyMismatch(method_name~))
-        Some(ReplyInitialize(result)) =>
+      match reply {
+        ReplyInitialize(result) =>
           if result.protocol_version == experimental_v2_protocol_version {
-            Ok(ReplyInitialize(result))
+            ReplyInitialize(result)
           } else {
-            Err(
-              UnsupportedVersion(method_name~, offered=result.protocol_version),
+            raise UnsupportedVersion(
+              method_name~,
+              offered=result.protocol_version,
             )
           }
-        Some(reply) => Ok(reply)
+        reply => reply
       }
     }
     Error(failure) =>
       if failure.error.code == RequestCancelled {
-        Err(Cancelled(method_name~))
+        raise Cancelled(method_name~)
       } else {
-        Err(BrokerFailure(method_name~))
+        raise BrokerFailure(method_name~)
       }
   }
 }

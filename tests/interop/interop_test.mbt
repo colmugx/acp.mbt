@@ -92,7 +92,7 @@ fn interop_client_handlers(
 fn interop_client_endpoint(
   recordings : InteropClientRecordings,
 ) -> @client.ClientEndpoint {
-  let spec = @client.client_spec(
+  let spec = try! @client.client_spec(
     info={
       name: "interop-client",
       title: Omitted,
@@ -125,7 +125,10 @@ fn interop_client_endpoint(
       recordings.auth_updates.push(params)
     },
   )
-  @reader.Reader::run(@client.client_program(@reader.Reader::pure(spec)), ()).unwrap()
+  @reader.Reader::run(
+    @client.client_program(@reader.Reader::pure(Ok(spec))),
+    (),
+  ).unwrap()
 }
 
 ///|
@@ -161,10 +164,10 @@ fn interop_client_new_session_params() -> @session_protocol.NewSessionParams {
 /// test on any typed rejection instead of silently skipping an update.
 fn interop_client_fold(
   recordings : InteropClientRecordings,
-) -> @protocol_data.SessionUpdateFold {
+) -> @protocol_data.SessionUpdateFold raise @protocol_data.SessionUpdateFoldError {
   let mut folded = @protocol_data.session_update_fold(known_modes=[])
   for update in recordings.updates {
-    folded = @protocol_data.session_update_apply(folded, update.update).unwrap()
+    folded = @protocol_data.session_update_apply(folded, update.update)
   }
   folded
 }

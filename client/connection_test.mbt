@@ -116,140 +116,126 @@ fn client_connection_test_broker_failure(
 ///|
 async fn client_connection_test_request_broker(
   request : AgentRequest,
-) -> Result[@client.ClientReply, @client.ClientConnectionError] {
+) -> @client.ClientReply raise @client.ClientConnectionError {
   @async.pause()
   match request {
     Initialize(params) =>
       if params == client_connection_test_initialize() {
-        Ok(
-          ClientReplyInitialize({
-            protocol_version: 1,
-            agent_capabilities: Omitted,
-            auth_methods: Omitted,
-            agent_info: Omitted,
-            meta: Omitted,
-          }),
-        )
+        ClientReplyInitialize({
+          protocol_version: 1,
+          agent_capabilities: Omitted,
+          auth_methods: Omitted,
+          agent_info: Omitted,
+          meta: Omitted,
+        })
       } else {
-        Err(client_connection_test_broker_failure("initialize"))
+        raise client_connection_test_broker_failure("initialize")
       }
     Authenticate(params) =>
       if params == client_connection_test_authenticate() {
-        Ok(ClientReplyAuthenticate({ meta: Omitted, }))
+        ClientReplyAuthenticate({ meta: Omitted, })
       } else {
-        Err(client_connection_test_broker_failure("authenticate"))
+        raise client_connection_test_broker_failure("authenticate")
       }
     Logout(params) =>
       if params == client_connection_test_logout() {
-        Ok(ClientReplyLogout({ meta: Omitted, }))
+        ClientReplyLogout({ meta: Omitted, })
       } else {
-        Err(client_connection_test_broker_failure("logout"))
+        raise client_connection_test_broker_failure("logout")
       }
     AuthStatus(_) =>
-      Ok(
-        ClientReplyAuthStatus({
-          state: Authenticated,
-          accounts: Omitted,
-          meta: Omitted,
-        }),
-      )
+      ClientReplyAuthStatus({
+        state: Authenticated,
+        accounts: Omitted,
+        meta: Omitted,
+      })
     SessionNew(params) =>
       if params == client_connection_test_new_session() {
-        Ok(
-          ClientReplyNewSession({
-            session_id: "new-session",
-            modes: Omitted,
-            config_options: Omitted,
-            meta: Omitted,
-          }),
-        )
+        ClientReplyNewSession({
+          session_id: "new-session",
+          modes: Omitted,
+          config_options: Omitted,
+          meta: Omitted,
+        })
       } else {
-        Err(client_connection_test_broker_failure("session/new"))
+        raise client_connection_test_broker_failure("session/new")
       }
     SessionLoad(params) =>
       if params == client_connection_test_load_session() {
-        Ok(
-          ClientReplyLoadSession({
-            modes: Omitted,
-            config_options: Omitted,
-            meta: Omitted,
-          }),
-        )
+        ClientReplyLoadSession({
+          modes: Omitted,
+          config_options: Omitted,
+          meta: Omitted,
+        })
       } else {
-        Err(client_connection_test_broker_failure("session/load"))
+        raise client_connection_test_broker_failure("session/load")
       }
     SessionResume(params) =>
       if params == client_connection_test_resume_session() {
-        Ok(
-          ClientReplyResumeSession({
-            modes: Omitted,
-            config_options: Omitted,
-            meta: Omitted,
-          }),
-        )
+        ClientReplyResumeSession({
+          modes: Omitted,
+          config_options: Omitted,
+          meta: Omitted,
+        })
       } else {
-        Err(client_connection_test_broker_failure("session/resume"))
+        raise client_connection_test_broker_failure("session/resume")
       }
     SessionFork(params) =>
       if params == client_connection_test_fork_session() {
-        Ok(
-          ClientReplyForkSession({
-            session_id: "forked-session",
-            modes: Omitted,
-            config_options: Omitted,
-            meta: Omitted,
-          }),
-        )
+        ClientReplyForkSession({
+          session_id: "forked-session",
+          modes: Omitted,
+          config_options: Omitted,
+          meta: Omitted,
+        })
       } else {
-        Err(client_connection_test_broker_failure("session/fork"))
+        raise client_connection_test_broker_failure("session/fork")
       }
     SessionList(params) =>
       if params == client_connection_test_list_sessions() {
-        Ok(
-          ClientReplyListSessions({
-            sessions: [],
-            next_cursor: Omitted,
-            meta: Omitted,
-          }),
-        )
+        ClientReplyListSessions({
+          sessions: [],
+          next_cursor: Omitted,
+          meta: Omitted,
+        })
       } else {
-        Err(client_connection_test_broker_failure("session/list"))
+        raise client_connection_test_broker_failure("session/list")
       }
     SessionDelete(params) =>
       if params == client_connection_test_delete_session() {
-        Ok(ClientReplyDeleteSession({ meta: Omitted, }))
+        ClientReplyDeleteSession({ meta: Omitted, })
       } else {
-        Err(client_connection_test_broker_failure("session/delete"))
+        raise client_connection_test_broker_failure("session/delete")
       }
     SessionSetTitle(params) =>
       if params.session_id == "session" {
-        Ok(ClientReplySetSessionTitle({ title: "Updated", meta: Omitted, }))
+        ClientReplySetSessionTitle({ title: "Updated", meta: Omitted, })
       } else {
-        Err(client_connection_test_broker_failure("session/set_title"))
+        raise client_connection_test_broker_failure("session/set_title")
       }
     SessionClose(params) =>
       if params == client_connection_test_close_session() {
-        Ok(ClientReplyCloseSession({ meta: Omitted, }))
+        ClientReplyCloseSession({ meta: Omitted, })
       } else {
-        Err(client_connection_test_broker_failure("session/close"))
+        raise client_connection_test_broker_failure("session/close")
       }
     SessionSetMode(params) =>
       if params == client_connection_test_set_mode() {
-        Ok(ClientReplySetMode({ meta: Omitted, }))
+        ClientReplySetMode({ meta: Omitted, })
       } else {
-        Err(client_connection_test_broker_failure("session/set_mode"))
+        raise client_connection_test_broker_failure("session/set_mode")
       }
     SessionSetConfigOption(params) =>
       if params == client_connection_test_set_config_option() {
-        Ok(ClientReplySetConfigOption({ config_options: [], meta: Omitted, }))
+        ClientReplySetConfigOption({ config_options: [], meta: Omitted, })
       } else {
-        Err(client_connection_test_broker_failure("session/set_config_option"))
+        raise client_connection_test_broker_failure("session/set_config_option")
       }
     SessionPrompt(params) =>
       if params == client_connection_test_prompt() {
-        Ok(ClientReplyPrompt({ stop_reason: EndTurn, meta: Omitted, }))
+        ClientReplyPrompt({ stop_reason: EndTurn, meta: Omitted, })
       } else {
-        Err(client_connection_test_broker_failure("session/prompt"))
+        raise client_connection_test_broker_failure("session/prompt")
       }
   }
 }
@@ -257,19 +243,19 @@ async fn client_connection_test_request_broker(
 ///|
 fn client_connection_test_notification_broker(
   notification : AgentNotification,
-) -> Result[Unit, @client.ClientConnectionError] {
+) -> Unit raise @client.ClientConnectionError {
   match notification {
     SessionCancel(params) =>
       if params == { session_id: "session", meta: Omitted, } {
-        Ok(())
+        ()
       } else {
-        Err(client_connection_test_broker_failure("session/cancel"))
+        raise client_connection_test_broker_failure("session/cancel")
       }
     CancelRequest(request_id) =>
       if request_id == String("cancel") || request_id == Number(7) {
-        Ok(())
+        ()
       } else {
-        Err(client_connection_test_broker_failure("$/cancel_request"))
+        raise client_connection_test_broker_failure("$/cancel_request")
       }
   }
 }
@@ -326,17 +312,18 @@ test "ClientConnection emits typed cancellation notifications" {
 }
 
 ///|
-async fn client_connection_test_mismatch_broker(
-  _request : AgentRequest,
-) -> Result[@client.ClientReply, @client.ClientConnectionError] {
-  @async.pause()
-  Ok(ClientReplyLogout({ meta: Omitted, }))
-}
-
-///|
 async test "ClientConnection rejects mismatched replies" {
   let connection = @client.client_connection(
-    request_broker=client_connection_test_mismatch_broker,
+    request_broker=async fn(
+      request,
+    ) -> @client.ClientReply raise @client.ClientConnectionError {
+      @async.pause()
+      match request {
+        Initialize(_) => ClientReplyLogout({ meta: Omitted, })
+        other =>
+          raise ClientConnectionBrokerFailure(method_name=other.method_name())
+      }
+    },
     notification_broker=client_connection_test_notification_broker,
   )
   let error = try
@@ -357,17 +344,18 @@ async test "ClientConnection rejects mismatched replies" {
 }
 
 ///|
-async fn client_connection_test_fork_mismatch_broker(
-  _request : AgentRequest,
-) -> Result[@client.ClientReply, @client.ClientConnectionError] {
-  @async.pause()
-  Ok(ClientReplyDeleteSession({ meta: Omitted, }))
-}
-
-///|
 async test "ClientConnection rejects a fork reply carrying another method" {
   let connection = @client.client_connection(
-    request_broker=client_connection_test_fork_mismatch_broker,
+    request_broker=async fn(
+      request,
+    ) -> @client.ClientReply raise @client.ClientConnectionError {
+      @async.pause()
+      match request {
+        SessionFork(_) => ClientReplyDeleteSession({ meta: Omitted, })
+        other =>
+          raise ClientConnectionBrokerFailure(method_name=other.method_name())
+      }
+    },
     notification_broker=client_connection_test_notification_broker,
   )
   let error = try
@@ -390,49 +378,25 @@ async test "ClientConnection rejects a fork reply carrying another method" {
 ///|
 async fn client_connection_test_unavailable_broker(
   _request : AgentRequest,
-) -> Result[@client.ClientReply, @client.ClientConnectionError] {
+) -> @client.ClientReply raise @client.ClientConnectionError {
   @async.pause()
-  Err(ClientConnectionUnavailable(method_name="session/new"))
+  raise ClientConnectionUnavailable(method_name="session/new")
 }
 
 ///|
 async fn client_connection_test_cancelled_broker(
   _request : AgentRequest,
-) -> Result[@client.ClientReply, @client.ClientConnectionError] {
+) -> @client.ClientReply raise @client.ClientConnectionError {
   @async.pause()
-  Err(ClientConnectionCancelled(method_name="initialize"))
+  raise ClientConnectionCancelled(method_name="initialize")
 }
 
 ///|
 async fn client_connection_test_failed_broker(
   _request : AgentRequest,
-) -> Result[@client.ClientReply, @client.ClientConnectionError] {
+) -> @client.ClientReply raise @client.ClientConnectionError {
   @async.pause()
-  Err(ClientConnectionBrokerFailure(method_name="initialize"))
-}
-
-///|
-async fn client_connection_test_thrown_cancel(
-  _request : AgentRequest,
-) -> Result[@client.ClientReply, @client.ClientConnectionError] {
-  @async.with_task_group(group => {
-    let task = group.spawn(() => {
-      @async.sleep(1000)
-      ()
-    })
-    @async.pause()
-    task.cancel()
-    task.wait()
-  })
-  Err(ClientConnectionBrokerFailure(method_name="initialize"))
-}
-
-///|
-async fn client_connection_test_thrown_failure(
-  _request : AgentRequest,
-) -> Result[@client.ClientReply, @client.ClientConnectionError] {
-  @async.pause()
-  raise Failure("transport detail must not cross the facade")
+  raise ClientConnectionBrokerFailure(method_name="initialize")
 }
 
 ///|
@@ -441,139 +405,103 @@ async test "ClientConnection preserves explicit broker failures" {
     request_broker=client_connection_test_unavailable_broker,
     notification_broker=client_connection_test_notification_broker,
   )
-  let unavailable_error = try
-    unavailable.new_session(client_connection_test_new_session())
-  catch {
-    error => error
+  try unavailable.new_session(client_connection_test_new_session()) catch {
+    ClientConnectionUnavailable(method_name="session/new") => ()
+    _ => fail("unavailable broker result must stay typed")
   } noraise {
     _ => fail("unavailable broker result must be raised")
   }
-  assert_true(
-    unavailable_error is ClientConnectionUnavailable(method_name="session/new"),
-  )
-
   let cancelled = @client.client_connection(
     request_broker=client_connection_test_cancelled_broker,
     notification_broker=client_connection_test_notification_broker,
   )
-  let cancelled_error = try
-    cancelled.initialize(client_connection_test_initialize())
-  catch {
-    error => error
+  try cancelled.initialize(client_connection_test_initialize()) catch {
+    ClientConnectionCancelled(method_name="initialize") => ()
+    _ => fail("cancelled broker result must stay typed")
   } noraise {
     _ => fail("cancelled broker result must be raised")
   }
-  assert_true(
-    cancelled_error is ClientConnectionCancelled(method_name="initialize"),
-  )
-
   let failed = @client.client_connection(
     request_broker=client_connection_test_failed_broker,
     notification_broker=client_connection_test_notification_broker,
   )
-  let failed_error = try
-    failed.initialize(client_connection_test_initialize())
-  catch {
-    error => error
+  try failed.initialize(client_connection_test_initialize()) catch {
+    ClientConnectionBrokerFailure(method_name="initialize") => ()
+    _ => fail("broker failure result must stay typed")
   } noraise {
     _ => fail("broker failure result must be raised")
   }
-  assert_true(
-    failed_error is ClientConnectionBrokerFailure(method_name="initialize"),
-  )
-}
-
-///|
-async test "ClientConnection maps thrown cancellation and failure explicitly" {
-  let cancelled = @client.client_connection(
-    request_broker=client_connection_test_thrown_cancel,
-    notification_broker=client_connection_test_notification_broker,
-  )
-  let cancelled_error = try
-    cancelled.initialize(client_connection_test_initialize())
-  catch {
-    error => error
-  } noraise {
-    _ => fail("thrown cancellation must be observable")
-  }
-  assert_true(
-    cancelled_error is ClientConnectionCancelled(method_name="initialize"),
-  )
-
-  let failed = @client.client_connection(
-    request_broker=client_connection_test_thrown_failure,
-    notification_broker=client_connection_test_notification_broker,
-  )
-  let failed_error = try
-    failed.initialize(client_connection_test_initialize())
-  catch {
-    error => error
-  } noraise {
-    _ => fail("thrown broker failure must be observable")
-  }
-  assert_true(
-    failed_error is ClientConnectionBrokerFailure(method_name="initialize"),
-  )
 }
 
 ///|
 async fn client_connection_test_initialize_v1(
-  _request : AgentRequest,
-) -> Result[@client.ClientReply, @client.ClientConnectionError] {
+  request : AgentRequest,
+) -> @client.ClientReply raise @client.ClientConnectionError {
   @async.pause()
-  Ok(
-    ClientReplyInitialize({
-      protocol_version: 1,
-      agent_capabilities: Omitted,
-      auth_methods: Omitted,
-      agent_info: Omitted,
-      meta: Omitted,
-    }),
-  )
+  match request {
+    Initialize(_) =>
+      ClientReplyInitialize({
+        protocol_version: 1,
+        agent_capabilities: Omitted,
+        auth_methods: Omitted,
+        agent_info: Omitted,
+        meta: Omitted,
+      })
+    other =>
+      raise ClientConnectionBrokerFailure(method_name=other.method_name())
+  }
 }
 
 ///|
 async fn client_connection_test_initialize_invalid_result(
-  _request : AgentRequest,
-) -> Result[@client.ClientReply, @client.ClientConnectionError] {
+  request : AgentRequest,
+) -> @client.ClientReply raise @client.ClientConnectionError {
   @async.pause()
-  Ok(
-    ClientReplyInitialize({
-      protocol_version: 2,
-      agent_capabilities: Omitted,
-      auth_methods: Omitted,
-      agent_info: Omitted,
-      meta: Omitted,
-    }),
-  )
+  match request {
+    Initialize(_) =>
+      ClientReplyInitialize({
+        protocol_version: 2,
+        agent_capabilities: Omitted,
+        auth_methods: Omitted,
+        agent_info: Omitted,
+        meta: Omitted,
+      })
+    other =>
+      raise ClientConnectionBrokerFailure(method_name=other.method_name())
+  }
 }
 
 ///|
 async fn client_connection_test_initialize_v1_other_info(
-  _request : AgentRequest,
-) -> Result[@client.ClientReply, @client.ClientConnectionError] {
+  request : AgentRequest,
+) -> @client.ClientReply raise @client.ClientConnectionError {
   @async.pause()
-  Ok(
-    ClientReplyInitialize({
-      protocol_version: 1,
-      agent_capabilities: Omitted,
-      auth_methods: Omitted,
-      agent_info: Value({
-        name: "other-agent",
-        title: Omitted,
-        version: "test",
+  match request {
+    Initialize(_) =>
+      ClientReplyInitialize({
+        protocol_version: 1,
+        agent_capabilities: Omitted,
+        auth_methods: Omitted,
+        agent_info: Value({
+          name: "other-agent",
+          title: Omitted,
+          version: "test",
+          meta: Omitted,
+        }),
         meta: Omitted,
-      }),
-      meta: Omitted,
-    }),
-  )
+      })
+    other =>
+      raise ClientConnectionBrokerFailure(method_name=other.method_name())
+  }
 }
 
 ///|
+/// This fixture connection has no notification channel: every notification is
+/// an unavailable operation, never a silent success.
 fn client_connection_test_noop_notification(
-  _notification : AgentNotification,
-) -> Result[Unit, @client.ClientConnectionError] {
-  Ok(())
+  notification : AgentNotification,
+) -> Unit raise @client.ClientConnectionError {
+  raise ClientConnectionUnavailable(method_name=notification.method_name())
 }
 
 ///|
@@ -614,7 +542,6 @@ async test "ClientConnection rejects non-v1 initialize request and result" {
       ()
     _ => fail("wrong error for non-v1 initialize request")
   }
-
   let result_version = @client.client_connection(
     request_broker=client_connection_test_initialize_invalid_result,
     notification_broker=client_connection_test_noop_notification,

@@ -222,12 +222,12 @@ pub fn agent_spec(
   sessions~ : AgentSessionService,
   support~ : AgentSupport,
   auth? : AgentAuthService,
-) -> Result[AgentSpec, AgentCompositionError] {
-  if info.name.length() == 0 {
-    Err(InvalidImplementation(reason="agent name must not be empty"))
-  } else if info.version.length() == 0 {
-    Err(InvalidImplementation(reason="agent version must not be empty"))
-  } else {
-    Ok({ info, sessions, support, auth, })
+) -> AgentSpec raise AgentCompositionError {
+  if info.name == "" {
+    raise InvalidImplementation(reason="agent name must not be empty")
   }
+  if info.version == "" {
+    raise InvalidImplementation(reason="agent version must not be empty")
+  }
+  { info, sessions, support, auth, }
 }

@@ -35,7 +35,7 @@ pub fn agent_capabilities_from_json(@json.Json, path? : String) -> @colmugx/acp/
 
 pub fn agent_capabilities_to_json(@colmugx/acp/protocol.AgentCapabilities) -> @json.Json raise @colmugx/acp/protocol.ProtocolDecodeError
 
-pub fn agent_context(request_broker~ : async (@colmugx/acp/client/message.ClientRequest) -> Result[@agent.AgentOutboundReply, @agent.AgentContextError], notification_broker~ : async (@colmugx/acp/client/message.ClientNotification) -> Result[Unit, @agent.AgentContextError], client_info? : () -> @colmugx/acp/protocol.ProtocolNullable[@colmugx/acp/protocol.Implementation]) -> @agent.AgentContext
+pub fn agent_context(request_broker~ : async (@colmugx/acp/client/message.ClientRequest) -> @agent.AgentOutboundReply raise @agent.AgentContextError, notification_broker~ : async (@colmugx/acp/client/message.ClientNotification) -> Unit raise @agent.AgentContextError, client_info? : () -> @colmugx/acp/protocol.ProtocolNullable[@colmugx/acp/protocol.Implementation]) -> @agent.AgentContext
 
 pub fn[C] agent_context_over_channel(channel~ : @connection.RuntimeOutboundChannel[C]) -> @agent.AgentContext
 
@@ -47,7 +47,7 @@ pub fn agent_mcp_capabilities_to_json(@colmugx/acp/protocol.AgentMcpCapabilities
 
 pub fn[Env] agent_program(@reader.Reader[Env, Result[@agent.AgentSpec, @error.AgentCompositionError]]) -> @reader.Reader[Env, Result[@agent.AgentEndpoint, @error.AgentCompositionError]]
 
-pub fn[Env] agent_program_from((Env) -> Result[@agent.AgentSpec, @error.AgentCompositionError]) -> @reader.Reader[Env, Result[@agent.AgentEndpoint, @error.AgentCompositionError]]
+pub fn[Env] agent_program_from((Env) -> @agent.AgentSpec raise @error.AgentCompositionError) -> @reader.Reader[Env, Result[@agent.AgentEndpoint, @error.AgentCompositionError]]
 
 pub fn agent_prompt_capabilities_from_json(@json.Json, path? : String) -> @colmugx/acp/protocol.AgentPromptCapabilities raise @colmugx/acp/protocol.ProtocolDecodeError
 
@@ -69,7 +69,7 @@ pub fn agent_session_capabilities_to_json(@colmugx/acp/protocol.AgentSessionCapa
 
 pub fn agent_session_service(new_session~ : async (@agent.AgentContext, @session.NewSessionParams) -> @session.NewSessionResult, prompt~ : async (@agent.AgentContext, @session.PromptParams) -> @session.PromptResult, cancel~ : async (@agent.AgentContext, @session.CancelParams) -> Unit, load? : async (@agent.AgentContext, @session.LoadSessionParams) -> @session.LoadSessionResult, resume_session? : async (@agent.AgentContext, @session.ResumeSessionParams) -> @session.ResumeSessionResult, fork_session? : async (@agent.AgentContext, @session.ForkSessionParams) -> @session.ForkSessionResult, list? : async (@agent.AgentContext, @session.ListSessionsParams) -> @session.ListSessionsResult, delete? : async (@agent.AgentContext, @session.DeleteSessionParams) -> @session.DeleteSessionResult, set_title? : async (@agent.AgentContext, @session.SetSessionTitleParams) -> @session.SetSessionTitleResult, close? : async (@agent.AgentContext, @session.CloseSessionParams) -> @session.CloseSessionResult, set_mode? : async (@agent.AgentContext, @session.SetSessionModeParams) -> @session.SetSessionModeResult, set_config_option? : async (@agent.AgentContext, @session.SetSessionConfigOptionParams) -> @session.SetSessionConfigOptionResult) -> @agent.AgentSessionService
 
-pub fn agent_spec(info~ : @colmugx/acp/protocol.Implementation, sessions~ : @agent.AgentSessionService, support~ : @agent.AgentSupport, auth? : @agent.AgentAuthService) -> Result[@agent.AgentSpec, @error.AgentCompositionError]
+pub fn agent_spec(info~ : @colmugx/acp/protocol.Implementation, sessions~ : @agent.AgentSessionService, support~ : @agent.AgentSupport, auth? : @agent.AgentAuthService) -> @agent.AgentSpec raise @error.AgentCompositionError
 
 pub fn agent_support(prompt_image? : Bool, prompt_audio? : Bool, prompt_embedded_context? : Bool, mcp_http? : Bool, mcp_sse? : Bool, additional_directories? : Bool) -> @agent.AgentSupport
 
@@ -145,7 +145,7 @@ pub fn client_config_option_capabilities_to_json(@colmugx/acp/protocol.ClientCon
 
 pub async fn client_connect_process(endpoint_factory~ : (@connection.RuntimeOutboundChannel[@client.ClientAdapterCompletion]) -> @client.ClientEndpoint, initial_state~ : @client.ClientAdapterState, handlers~ : @runtime.RuntimeHandlerPort, command~ : String, args? : Array[String], extra_env? : Map[String, String], inherit_env? : Bool, spawned? : (@runtime.RuntimeProcessPorts) -> Unit, options? : @runtime.RuntimeOptions, trace? : (@runtime.RuntimeTraceEvent) -> Unit) -> Unit
 
-pub fn client_connection(request_broker~ : async (@colmugx/acp/agent/message.AgentRequest) -> Result[@client.ClientReply, @client.ClientConnectionError], notification_broker~ : (@colmugx/acp/agent/message.AgentNotification) -> Result[Unit, @client.ClientConnectionError]) -> @client.ClientConnection
+pub fn client_connection(request_broker~ : async (@colmugx/acp/agent/message.AgentRequest) -> @client.ClientReply raise @client.ClientConnectionError, notification_broker~ : (@colmugx/acp/agent/message.AgentNotification) -> Unit raise @client.ClientConnectionError) -> @client.ClientConnection
 
 pub fn[C] client_connection_over_channel(channel~ : @connection.RuntimeOutboundChannel[C]) -> @client.ClientConnection
 
@@ -163,7 +163,7 @@ pub fn client_file_system_service(read? : async (@colmugx/acp/protocol.ReadTextF
 
 pub fn[Env] client_program(@reader.Reader[Env, Result[@client.ClientSpec, @error.ClientCompositionError]]) -> @reader.Reader[Env, Result[@client.ClientEndpoint, @error.ClientCompositionError]]
 
-pub fn[Env] client_program_from((Env) -> Result[@client.ClientSpec, @error.ClientCompositionError]) -> @reader.Reader[Env, Result[@client.ClientEndpoint, @error.ClientCompositionError]]
+pub fn[Env] client_program_from((Env) -> @client.ClientSpec raise @error.ClientCompositionError) -> @reader.Reader[Env, Result[@client.ClientEndpoint, @error.ClientCompositionError]]
 
 pub fn client_protocol_state_new(capabilities~ : @colmugx/acp/protocol.ProtocolNullable[@colmugx/acp/protocol.ClientCapabilities]) -> @colmugx/acp/client/protocol.ClientProtocolState
 
@@ -179,7 +179,7 @@ pub fn client_session_capabilities_to_json(@colmugx/acp/protocol.ClientSessionCa
 
 pub fn client_session_service(session_update~ : async (@session.SessionUpdateParams) -> Unit, request_permission~ : async (@colmugx/acp/protocol.RequestPermissionRequest) -> @colmugx/acp/protocol.RequestPermissionResponse) -> @client.ClientSessionService
 
-pub fn client_spec(info~ : @colmugx/acp/protocol.Implementation, session~ : @client.ClientSessionService, file_system? : @client.ClientFileSystemService, terminal? : @client.ClientTerminalService, elicitation? : @client.ClientElicitationService, auth_status_update? : async (@colmugx/acp/protocol.AuthStatusUpdateParams) -> Unit) -> Result[@client.ClientSpec, @error.ClientCompositionError]
+pub fn client_spec(info~ : @colmugx/acp/protocol.Implementation, session~ : @client.ClientSessionService, file_system? : @client.ClientFileSystemService, terminal? : @client.ClientTerminalService, elicitation? : @client.ClientElicitationService, auth_status_update? : async (@colmugx/acp/protocol.AuthStatusUpdateParams) -> Unit) -> @client.ClientSpec raise @error.ClientCompositionError
 
 pub fn client_terminal_service(create~ : async (@colmugx/acp/protocol.TerminalCreateParams) -> @colmugx/acp/protocol.TerminalCreateResult, output~ : async (@colmugx/acp/protocol.TerminalOutputParams) -> @colmugx/acp/protocol.TerminalOutputResult, wait_for_exit~ : async (@colmugx/acp/protocol.TerminalWaitForExitParams) -> @colmugx/acp/protocol.TerminalWaitForExitResult, kill~ : async (@colmugx/acp/protocol.TerminalKillParams) -> @colmugx/acp/protocol.TerminalKillResult, release~ : async (@colmugx/acp/protocol.TerminalReleaseParams) -> @colmugx/acp/protocol.TerminalReleaseResult) -> @client.ClientTerminalService
 
@@ -592,9 +592,9 @@ pub using @agent {type AgentContext}
 
 pub using @agent {type AgentContextError}
 
-pub type AgentContextNotificationBroker = async (@colmugx/acp/client/message.ClientNotification) -> Result[Unit, @agent.AgentContextError]
+pub type AgentContextNotificationBroker = async (@colmugx/acp/client/message.ClientNotification) -> Unit raise @agent.AgentContextError
 
-pub type AgentContextRequestBroker = async (@colmugx/acp/client/message.ClientRequest) -> Result[@agent.AgentOutboundReply, @agent.AgentContextError]
+pub type AgentContextRequestBroker = async (@colmugx/acp/client/message.ClientRequest) -> @agent.AgentOutboundReply raise @agent.AgentContextError
 
 pub type AgentDeleteSessionHandler = async (@agent.AgentContext, @session.DeleteSessionParams) -> @session.DeleteSessionResult
 
@@ -714,7 +714,7 @@ pub using @colmugx/acp/client/message {type ClientMessageError}
 
 pub using @colmugx/acp/client/message {type ClientNotification}
 
-pub type ClientNotificationBroker = (@colmugx/acp/agent/message.AgentNotification) -> Result[Unit, @client.ClientConnectionError]
+pub type ClientNotificationBroker = (@colmugx/acp/agent/message.AgentNotification) -> Unit raise @client.ClientConnectionError
 
 pub type ClientProgram[Env] = @reader.Reader[Env, Result[@client.ClientEndpoint, @error.ClientCompositionError]]
 
@@ -726,7 +726,7 @@ pub using @client {type ClientReply}
 
 pub using @colmugx/acp/client/message {type ClientRequest}
 
-pub type ClientRequestBroker = async (@colmugx/acp/agent/message.AgentRequest) -> Result[@client.ClientReply, @client.ClientConnectionError]
+pub type ClientRequestBroker = async (@colmugx/acp/agent/message.AgentRequest) -> @client.ClientReply raise @client.ClientConnectionError
 
 pub type ClientRequestPermissionHandler = async (@colmugx/acp/protocol.RequestPermissionRequest) -> @colmugx/acp/protocol.RequestPermissionResponse
 

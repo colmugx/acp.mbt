@@ -388,30 +388,36 @@ fn client_adapter_reduce_notification(
 /// Handler-authored messages pass through verbatim (they are the
 /// host-sanitized channel); an unexpected exception names itself with the
 /// error's display text so the peer can report it to a developer.
-async fn[T] client_adapter_call(
+fn client_adapter_exception(error : Error) -> HandlerError {
+  if @async.is_being_cancelled() || error is @async.WaitedTaskAlreadyCancelled {
+    Cancelled
+  } else {
+    match error {
+      HandlerError::Application(message~) => Application(message~)
+      HandlerError::InvalidParams(message~) => InvalidParams(message~)
+      HandlerError::Cancelled => Cancelled
+      HandlerError::UnavailableOperation(method_name~) =>
+        UnavailableOperation(method_name~)
+      _ => Application(message="client handler failed: " + error.to_string())
+    }
+  }
+}
+
+///|
+/// Run one handler call and hand its outcome to `complete`, which builds the
+/// arm-specific completion.  The completion enum carries the outcome as data
+/// for the owner loop, so this is the single place a handler exception becomes
+/// a `HandlerError` value.
+async fn[T] client_adapter_capture(
   handler : async () -> T,
-) -> Result[T, HandlerError] noraise {
-  try handler() catch {
-    error =>
-      if @async.is_being_cancelled() ||
-        error is @async.WaitedTaskAlreadyCancelled {
-        Err(Cancelled)
-      } else {
-        match error {
-          HandlerError::Application(message~) => Err(Application(message~))
-          HandlerError::InvalidParams(message~) => Err(InvalidParams(message~))
-          HandlerError::Cancelled => Err(Cancelled)
-          HandlerError::UnavailableOperation(method_name~) =>
-            Err(UnavailableOperation(method_name~))
-          _ =>
-            Err(
-              Application(message="client handler failed: " + error.to_string()),
-            )
-        }
-      }
+  complete : (Result[T, HandlerError]) -> ClientAdapterCompletion,
+) -> ClientAdapterCompletion noraise {
+  let outcome : Result[T, HandlerError] = try handler() catch {
+    error => Err(client_adapter_exception(error))
   } noraise {
     value => Ok(value)
   }
+  complete(outcome)
 }
 
 ///|
@@ -671,93 +677,65 @@ pub async fn client_adapter_execute(
 ) -> ClientAdapterCompletion noraise {
   match invocation {
     RequestPermissionInvocation(id~, params~) =>
-      RequestPermissionCompleted(
-        id~,
-        result=client_adapter_call(async fn() {
-          endpoint.request_permission(params)
-        }),
+      client_adapter_capture(
+        async fn() { endpoint.request_permission(params) },
+        result => RequestPermissionCompleted(id~, result~),
       )
     FsReadTextFileInvocation(id~, params~) =>
-      FsReadTextFileCompleted(
-        id~,
-        result=client_adapter_call(async fn() {
-          endpoint.read_text_file(params)
-        }),
-      )
+      client_adapter_capture(async fn() { endpoint.read_text_file(params) }, result => {
+        FsReadTextFileCompleted(id~, result~)
+      })
     FsWriteTextFileInvocation(id~, params~) =>
-      FsWriteTextFileCompleted(
-        id~,
-        result=client_adapter_call(async fn() {
-          endpoint.write_text_file(params)
-        }),
-      )
+      client_adapter_capture(async fn() { endpoint.write_text_file(params) }, result => {
+        FsWriteTextFileCompleted(id~, result~)
+      })
     TerminalCreateInvocation(id~, params~) =>
-      TerminalCreateCompleted(
-        id~,
-        result=client_adapter_call(async fn() {
-          endpoint.terminal_create(params)
-        }),
-      )
+      client_adapter_capture(async fn() { endpoint.terminal_create(params) }, result => {
+        TerminalCreateCompleted(id~, result~)
+      })
     TerminalOutputInvocation(id~, params~) =>
-      TerminalOutputCompleted(
-        id~,
-        result=client_adapter_call(async fn() {
-          endpoint.terminal_output(params)
-        }),
-      )
+      client_adapter_capture(async fn() { endpoint.terminal_output(params) }, result => {
+        TerminalOutputCompleted(id~, result~)
+      })
     TerminalWaitForExitInvocation(id~, params~) =>
-      TerminalWaitForExitCompleted(
-        id~,
-        result=client_adapter_call(async fn() {
-          endpoint.terminal_wait_for_exit(params)
-        }),
+      client_adapter_capture(
+        async fn() { endpoint.terminal_wait_for_exit(params) },
+        result => TerminalWaitForExitCompleted(id~, result~),
       )
     TerminalKillInvocation(id~, params~) =>
-      TerminalKillCompleted(
-        id~,
-        result=client_adapter_call(async fn() { endpoint.terminal_kill(params) }),
-      )
+      client_adapter_capture(async fn() { endpoint.terminal_kill(params) }, result => {
+        TerminalKillCompleted(id~, result~)
+      })
     TerminalReleaseInvocation(id~, params~) =>
-      TerminalReleaseCompleted(
-        id~,
-        result=client_adapter_call(async fn() {
-          endpoint.terminal_release(params)
-        }),
-      )
+      client_adapter_capture(async fn() { endpoint.terminal_release(params) }, result => {
+        TerminalReleaseCompleted(id~, result~)
+      })
     ElicitationCreateInvocation(id~, params~) =>
       match params {
         Form(params) =>
-          ElicitationCreateCompleted(
-            id~,
-            result=client_adapter_call(async fn() {
-              endpoint.elicitation_form(params)
-            }),
+          client_adapter_capture(
+            async fn() { endpoint.elicitation_form(params) },
+            result => ElicitationCreateCompleted(id~, result~),
           )
         Url(params) =>
-          ElicitationCreateCompleted(
-            id~,
-            result=client_adapter_call(async fn() {
-              endpoint.elicitation_url(params)
-            }),
+          client_adapter_capture(
+            async fn() { endpoint.elicitation_url(params) },
+            result => ElicitationCreateCompleted(id~, result~),
           )
       }
     SessionUpdateInvocation(params~) =>
-      SessionUpdateCompleted(
-        result=client_adapter_call(async fn() {
-          endpoint.session_update(params)
-        }),
-      )
+      client_adapter_capture(async fn() { endpoint.session_update(params) }, result => {
+        SessionUpdateCompleted(result~)
+      })
     ElicitationCompleteInvocation(params~) =>
-      ElicitationCompleteCompleted(
-        result=client_adapter_call(async fn() {
-          endpoint.elicitation_complete(params)
-        }),
+      client_adapter_capture(
+        async fn() { endpoint.elicitation_complete(params) },
+        result => ElicitationCompleteCompleted(result~),
       )
     AuthStatusUpdateInvocation(params~) =>
-      AuthStatusUpdateCompleted(
-        result=client_adapter_call(async fn() {
-          endpoint.auth_status_update(params)
-        }),
+      client_adapter_capture(
+        async fn() { endpoint.auth_status_update(params) },
+        result => AuthStatusUpdateCompleted(result~),
       )
   }
 }

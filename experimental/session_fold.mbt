@@ -385,6 +385,7 @@ fn FoldBatch::apply_msg_chunk(
       self.owned_blocks[(bucket.to_int64() << 32) | i.to_int64()] = true
     }
   }
+  { ..state, terminals, }
 }
 
 ///|

@@ -13,15 +13,30 @@ fn experimental_v2_client_connection_test_broker(
   ],
 ) -> @experimental.ExperimentalV2ClientForwardRequestBroker {
   let cursor : Ref[Int32] = { val: 0, }
-  async fn(request) {
+  async fn(
+    request,
+  ) -> @experimental.ExperimentalV2ClientForwardReply raise @experimental.ExperimentalV2ClientConnectionError {
     submitted.push(request)
     if cursor.val >= replies.length() {
-      return Err(BrokerFailure(method_name=request.method_name()))
+      raise BrokerFailure(method_name=request.method_name())
     }
     let reply = replies[cursor.val]
     cursor.val += 1
-    reply
+    match reply {
+      Ok(value) => value
+      Err(error) => raise error
+    }
   }
+}
+
+///|
+/// This fixture connection discards notifications.  The `raise` annotation is
+/// required by the port contract, not by this body.
+#warnings("-unused_error_type")
+fn experimental_v2_client_connection_test_noop_notification(
+  _notification : @experimental.ExperimentalV2ClientForwardNotification,
+) -> Unit raise @experimental.ExperimentalV2ClientConnectionError {
+  ()
 }
 
 ///|
@@ -52,7 +67,7 @@ async test "v2 client connection forwards initialize and pins version 2" {
         }),
       ),
     ]),
-    notification_broker=_notification => Ok(()),
+    notification_broker=experimental_v2_client_connection_test_noop_notification,
   )
   let result = connection.initialize({
     protocol_version: 2,
@@ -81,7 +96,7 @@ async test "v2 client connection forwards initialize and pins version 2" {
         }),
       ),
     ]),
-    notification_broker=_notification => Ok(()),
+    notification_broker=experimental_v2_client_connection_test_noop_notification,
   )
   try
     rejected.initialize({
@@ -126,7 +141,7 @@ async test "v2 client connection reports mismatched replies typed" {
     request_broker=experimental_v2_client_connection_test_broker(submitted, [
       Ok(ReplyCloseSession({ meta: None, })),
     ]),
-    notification_broker=_notification => Ok(()),
+    notification_broker=experimental_v2_client_connection_test_noop_notification,
   )
   try
     connection.prompt({ session_id: "session", prompt: [], meta: None, })
@@ -147,7 +162,7 @@ async test "v2 client connection classifies broker failures and cancels" {
     request_broker=experimental_v2_client_connection_test_broker(submitted, [
       Err(Cancelled(method_name="session/new")),
     ]),
-    notification_broker=_notification => Ok(()),
+    notification_broker=experimental_v2_client_connection_test_noop_notification,
   )
   try
     cancelled.new_session({
@@ -162,23 +177,19 @@ async test "v2 client connection classifies broker failures and cancels" {
   } noraise {
     _ => fail("expected a typed cancellation")
   }
-  // A broker that raises a foreign exception is classified as a broker
-  // failure, never a success.
-  let defect = @experimental.experimental_v2_client_connection(
-    request_broker=async fn(request) {
-      ignore(request)
-      @async.pause()
-      raise @experimental.ExperimentalV2ClientHandlerError::Application(
-        message="defect",
-      )
-    },
-    notification_broker=_notification => Ok(()),
-  )
-  try defect.list_sessions({ cwd: None, cursor: None, meta: None, }) catch {
-    BrokerFailure(method_name~) => assert_eq(method_name, "session/list")
-    _ => fail("expected a typed broker failure")
-  } noraise {
-    _ => fail("expected a typed broker failure")
+}
+
+///|
+/// Record every submitted notification.  The `raise` annotation is required by
+/// the port contract, not by this body.
+#warnings("-unused_error_type")
+fn experimental_v2_client_connection_test_record_notification(
+  notifications : Array[@experimental.ExperimentalV2ClientForwardNotification],
+) -> @experimental.ExperimentalV2ClientForwardNotificationBroker {
+  fn(
+    notification,
+  ) -> Unit raise @experimental.ExperimentalV2ClientConnectionError {
+    notifications.push(notification)
   }
 }
 
@@ -189,10 +200,9 @@ async test "v2 client connection submits notifications synchronously" {
   ] = []
   let connection = @experimental.experimental_v2_client_connection(
     request_broker=experimental_v2_client_connection_test_broker([], []),
-    notification_broker=notification => {
-      notifications.push(notification)
-      Ok(())
-    },
+    notification_broker=experimental_v2_client_connection_test_record_notification(
+      notifications,
+    ),
   )
   connection.cancel_session({ session_id: "session", meta: None, })
   connection.cancel_request(RequestIdNumber(7))
@@ -217,7 +227,7 @@ async test "v2 client connection forwards session fork typed" {
         }),
       ),
     ]),
-    notification_broker=_notification => Ok(()),
+    notification_broker=experimental_v2_client_connection_test_noop_notification,
   )
   let forked = connection.fork_session({
     session_id: "session",
@@ -233,7 +243,7 @@ async test "v2 client connection forwards session fork typed" {
     request_broker=experimental_v2_client_connection_test_broker(submitted, [
       Ok(ReplyDeleteSession({ meta: None, })),
     ]),
-    notification_broker=_notification => Ok(()),
+    notification_broker=experimental_v2_client_connection_test_noop_notification,
   )
   try
     mismatch.fork_session({

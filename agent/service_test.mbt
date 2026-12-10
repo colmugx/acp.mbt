@@ -87,21 +87,27 @@ async fn agent_service_test_logout(
 ///|
 async fn agent_service_test_request_broker(
   request : ClientRequest,
-) -> Result[@agent.AgentOutboundReply, @agent.AgentContextError] {
+) -> @agent.AgentOutboundReply raise @agent.AgentContextError {
   @async.pause()
   match request {
     SessionRequestPermission(_) =>
-      Ok(AgentReplyRequestPermission({ outcome: Cancelled, meta: Omitted, }))
-    other => Err(AgentContextUnavailable(method_name=other.method_name()))
+      AgentReplyRequestPermission({ outcome: Cancelled, meta: Omitted, })
+    other => raise AgentContextUnavailable(method_name=other.method_name())
   }
 }
 
 ///|
+
+///|
+/// The fixture context has no cancellation channel: a cancellation notification
+/// is an unavailable operation instead of a silent success.
 async fn agent_service_test_notification_broker(
-  _notification : ClientNotification,
-) -> Result[Unit, @agent.AgentContextError] {
+  notification : ClientNotification,
+) -> Unit raise @agent.AgentContextError {
   @async.pause()
-  Ok(())
+  if notification is CancelRequest(_) {
+    raise AgentContextUnavailable(method_name="session/cancel")
+  }
 }
 
 ///|
@@ -138,7 +144,7 @@ fn agent_service_test_spec(
   name : String,
   image : Bool,
   with_optional : Bool,
-) -> Result[@agent.AgentSpec, AgentCompositionError] {
+) -> @agent.AgentSpec raise AgentCompositionError {
   @agent.agent_spec(
     info=agent_service_test_info(name),
     sessions=agent_service_test_sessions(with_optional),
@@ -154,7 +160,7 @@ test "agent service constructor keeps required callbacks typed" {
     sessions=service,
     support=@agent.agent_support(),
   )
-  assert_true(spec is Ok(_))
+  assert_eq(spec.info.name, "required")
 }
 
 ///|
@@ -166,11 +172,11 @@ test "agent service constructor accepts an optional typed fork handler" {
     fork_session=agent_service_test_fork,
   )
   let with_fork_capabilities = @agent.agent_endpoint_from_spec(
-    @agent.agent_spec(
+    try! @agent.agent_spec(
       info=agent_service_test_info("with-fork"),
       sessions=with_fork,
       support=@agent.agent_support(),
-    ).unwrap(),
+    ),
   ).capabilities()
   match with_fork_capabilities.session_capabilities {
     Value(session) => assert_true(session.fork is Value(_))
@@ -178,11 +184,11 @@ test "agent service constructor accepts an optional typed fork handler" {
   }
   let without_fork = agent_service_test_sessions(true)
   let without_fork_capabilities = @agent.agent_endpoint_from_spec(
-    @agent.agent_spec(
+    try! @agent.agent_spec(
       info=agent_service_test_info("without-fork"),
       sessions=without_fork,
       support=@agent.agent_support(),
-    ).unwrap(),
+    ),
   ).capabilities()
   match without_fork_capabilities.session_capabilities {
     Value(session) => assert_eq(session.fork, Omitted)
@@ -224,17 +230,18 @@ test "auth construction fails for missing or duplicate methods" {
 
 ///|
 test "agent spec rejects incomplete implementation before endpoint exists" {
-  let result = agent_service_test_spec("", false, false)
-  match result {
-    Err(InvalidImplementation(reason=_)) => ()
+  try agent_service_test_spec("", false, false) catch {
+    InvalidImplementation(reason=_) => ()
+    _ => fail("expected invalid implementation")
+  } noraise {
     _ => fail("expected invalid implementation")
   }
 }
 
 ///|
 test "two caller environments produce isolated endpoint programs" {
-  let first_spec = agent_service_test_spec("first", true, false).unwrap()
-  let second_spec = agent_service_test_spec("second", false, false).unwrap()
+  let first_spec = try! agent_service_test_spec("first", true, false)
+  let second_spec = try! agent_service_test_spec("second", false, false)
   let first_endpoint = @agent.agent_endpoint_from_spec(first_spec)
   let second_endpoint = @agent.agent_endpoint_from_spec(second_spec)
   assert_eq(first_endpoint.info().name, "first")
@@ -262,13 +269,13 @@ test "capabilities derive from optional services and support values" {
     authenticate=agent_service_test_authenticate,
     logout=agent_service_test_logout,
   )
-  let spec = @agent.agent_spec(
+  let spec = try! @agent.agent_spec(
     info=agent_service_test_info("capabilities"),
     sessions=agent_service_test_sessions(true),
     support=@agent.agent_support(prompt_image=true, mcp_http=true),
     auth~,
   )
-  let endpoint = @agent.agent_endpoint_from_spec(spec.unwrap())
+  let endpoint = @agent.agent_endpoint_from_spec(spec)
   let capabilities = endpoint.capabilities()
   assert_eq(capabilities.load_session, Value(true))
   match capabilities.session_capabilities {

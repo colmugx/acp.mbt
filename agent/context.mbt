@@ -43,18 +43,12 @@ pub extend AgentContextError with @moonbitlang/core/debug.Debug::{to_repr}
 ///|
 /// The request-side composition seam.  It is a one-shot broker, not a queue
 /// or a mutable registry; connection state remains owned by the runtime.
-pub type AgentContextRequestBroker = async (ClientRequest) -> Result[
-  AgentOutboundReply,
-  AgentContextError,
-]
+pub type AgentContextRequestBroker = async (ClientRequest) -> AgentOutboundReply raise AgentContextError
 
 ///|
 /// The notification-side composition seam.  Notifications have no response
 /// value, so success is represented only by `Unit`.
-pub type AgentContextNotificationBroker = async (ClientNotification) -> Result[
-  Unit,
-  AgentContextError,
-]
+pub type AgentContextNotificationBroker = async (ClientNotification) -> Unit raise AgentContextError
 
 ///|
 /// Opaque typed outbound context supplied to one Agent invocation.  It owns
@@ -93,19 +87,36 @@ fn agent_context_exception(
 }
 
 ///|
+/// Normalize one port exception into this facade's typed surface.  `None` means
+/// the port already raised a typed `AgentContextError`, which the caller
+/// re-raises unchanged; every foreign exception is classified here.
+fn agent_context_exception_of(
+  method_name~ : String,
+  error : Error,
+) -> AgentContextError? {
+  match error {
+    AgentContextUnavailable(_)
+    | AgentContextCancelled(_)
+    | AgentContextBrokerFailure(_)
+    | AgentContextReplyMismatch(_) => None
+    _ => Some(agent_context_exception(method_name~, error))
+  }
+}
+
+///|
 async fn agent_context_request(
   context : AgentContext,
   request : ClientRequest,
 ) -> AgentOutboundReply raise AgentContextError {
   let method_name = request.method_name()
-  let result = try (context.request_broker)(request) catch {
-    error => Err(agent_context_exception(method_name~, error))
+  try (context.request_broker)(request) catch {
+    error =>
+      match agent_context_exception_of(method_name~, error) {
+        Some(mapped) => raise mapped
+        None => raise error
+      }
   } noraise {
-    value => value
-  }
-  match result {
-    Ok(reply) => reply
-    Err(error) => raise error
+    reply => reply
   }
 }
 
@@ -115,14 +126,14 @@ async fn agent_context_notification(
   notification : ClientNotification,
 ) -> Unit raise AgentContextError {
   let method_name = notification.method_name()
-  let result = try (context.notification_broker)(notification) catch {
-    error => Err(agent_context_exception(method_name~, error))
+  try (context.notification_broker)(notification) catch {
+    error =>
+      match agent_context_exception_of(method_name~, error) {
+        Some(mapped) => raise mapped
+        None => raise error
+      }
   } noraise {
-    value => value
-  }
-  match result {
-    Ok(_) => ()
-    Err(error) => raise error
+    _ => ()
   }
 }
 

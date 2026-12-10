@@ -88,20 +88,14 @@ fn client_connection_require_v1(
 ///|
 /// A one-shot typed request transport.  It owns no request identifiers or
 /// connection state; those remain with the runtime that implements it.
-pub type ClientRequestBroker = async (AgentRequest) -> Result[
-  ClientReply,
-  ClientConnectionError,
-]
+pub type ClientRequestBroker = async (AgentRequest) -> ClientReply raise ClientConnectionError
 
 ///|
 /// A one-shot typed notification transport.  Notifications have no reply,
 /// and this facade deliberately keeps this port synchronous: a runtime may
-/// accept the immutable notification intent into a bounded queue (or fail
-/// fast); `Ok` does not claim that transport I/O has completed.
-pub type ClientNotificationBroker = (AgentNotification) -> Result[
-  Unit,
-  ClientConnectionError,
-]
+/// accept the immutable notification intent into a bounded queue (or raise
+/// fast); success does not claim that transport I/O has completed.
+pub type ClientNotificationBroker = (AgentNotification) -> Unit raise ClientConnectionError
 
 ///|
 /// Opaque typed Client connection facade.  Only immutable broker closures are
@@ -124,25 +118,42 @@ pub fn client_connection(
 }
 
 ///|
+/// Normalize one port exception into this facade's typed surface.  `None` means
+/// the port already raised a typed `ClientConnectionError`, which the caller
+/// re-raises unchanged; every foreign exception is classified here.
+fn client_connection_exception(
+  method_name~ : String,
+  error : Error,
+) -> ClientConnectionError? {
+  match error {
+    ClientConnectionCancelled(_)
+    | ClientConnectionBrokerFailure(_)
+    | ClientConnectionUnavailable(_)
+    | ClientConnectionReplyMismatch(..) => None
+    _ =>
+      if @async.is_being_cancelled() ||
+        error is @async.WaitedTaskAlreadyCancelled {
+        Some(ClientConnectionCancelled(method_name~))
+      } else {
+        Some(ClientConnectionBrokerFailure(method_name~))
+      }
+  }
+}
+
+///|
 async fn client_connection_request(
   connection : ClientConnection,
   request : AgentRequest,
   method_name : String,
 ) -> ClientReply raise ClientConnectionError {
-  let result = try (connection.request_broker)(request) catch {
+  try (connection.request_broker)(request) catch {
     error =>
-      if @async.is_being_cancelled() ||
-        error is @async.WaitedTaskAlreadyCancelled {
-        Err(ClientConnectionCancelled(method_name~))
-      } else {
-        Err(ClientConnectionBrokerFailure(method_name~))
+      match client_connection_exception(method_name~, error) {
+        Some(mapped) => raise mapped
+        None => raise error
       }
   } noraise {
-    value => value
-  }
-  match result {
-    Ok(reply) => reply
-    Err(error) => raise error
+    reply => reply
   }
 }
 
@@ -151,10 +162,7 @@ fn client_connection_notification(
   connection : ClientConnection,
   notification : AgentNotification,
 ) -> Unit raise ClientConnectionError {
-  match (connection.notification_broker)(notification) {
-    Ok(_) => ()
-    Err(error) => raise error
-  }
+  (connection.notification_broker)(notification)
 }
 
 ///|

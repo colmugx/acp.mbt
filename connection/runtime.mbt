@@ -4268,30 +4268,30 @@ pub async fn[C] RuntimeOutboundChannel::submit_notification(
 /// cannot block still submits through the one engine loop rather than a
 /// second writer.
 ///
-/// Contract: `Ok` claims only that the event was accepted into the engine's
-/// event queue. Writer-offer and transport failures are never reported
-/// through this result; they remain observable at the connection level
-/// through the loop's fail-and-close semantics (trace sink and runner
+/// Contract: success claims only that the event was accepted into the
+/// engine's event queue. Writer-offer and transport failures are never
+/// reported through this call; they remain observable at the connection
+/// level through the loop's fail-and-close semantics (trace sink and runner
 /// result), never as a silent success. Failures are the structured
-/// `EventQueueClosed` (also returned after shutdown, before enqueueing) and
+/// `EventQueueClosed` (also raised after shutdown, before enqueueing) and
 /// `EventQueueBackpressure(limit~)` errors, exactly like `runtime_event_put`.
 pub fn[C] RuntimeOutboundChannel::submit_notification_sync(
   self : RuntimeOutboundChannel[C],
   method_name~ : String,
   params~ : Json,
-) -> Result[Unit, RuntimeError] {
+) -> Unit raise RuntimeError {
   if self.shutdown.val {
-    return Err(EventQueueClosed)
+    raise EventQueueClosed
   }
   let accepted = self.events.try_put(
     RuntimeOutboundNotificationEnqueued(method_name~, params~),
   ) catch {
-    _ => return Err(EventQueueClosed)
+    _ => raise EventQueueClosed
   }
   if accepted {
-    Ok(())
+    ()
   } else {
-    Err(EventQueueBackpressure(limit=self.limit))
+    raise EventQueueBackpressure(limit=self.limit)
   }
 }
 

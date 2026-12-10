@@ -28,7 +28,7 @@ pub fn agent_adapter_state_new(protocol~ : @colmugx/acp/agent/protocol.AgentProt
 
 pub fn agent_auth_service(methods~ : Array[@colmugx/acp/protocol.AuthMethod], authenticate~ : async (AgentContext, @colmugx/acp/protocol.AuthenticateParams) -> @colmugx/acp/protocol.AuthenticateResult, logout? : async (AgentContext, @colmugx/acp/protocol.LogoutParams) -> @colmugx/acp/protocol.LogoutResult, status? : async (AgentContext, @colmugx/acp/protocol.AuthStatusParams) -> @colmugx/acp/protocol.AuthStatusResult) -> AgentAuthService raise @error.AgentCompositionError
 
-pub fn agent_context(request_broker~ : async (@message.ClientRequest) -> Result[AgentOutboundReply, AgentContextError], notification_broker~ : async (@message.ClientNotification) -> Result[Unit, AgentContextError], client_info? : () -> @colmugx/acp/protocol.ProtocolNullable[@colmugx/acp/protocol.Implementation]) -> AgentContext
+pub fn agent_context(request_broker~ : async (@message.ClientRequest) -> AgentOutboundReply raise AgentContextError, notification_broker~ : async (@message.ClientNotification) -> Unit raise AgentContextError, client_info? : () -> @colmugx/acp/protocol.ProtocolNullable[@colmugx/acp/protocol.Implementation]) -> AgentContext
 
 pub fn agent_endpoint_from_spec(AgentSpec) -> AgentEndpoint
 
@@ -44,7 +44,7 @@ pub async fn agent_serve_stdio_with_outbound(endpoint~ : AgentEndpoint, context_
 
 pub fn agent_session_service(new_session~ : async (AgentContext, @session.NewSessionParams) -> @session.NewSessionResult, prompt~ : async (AgentContext, @session.PromptParams) -> @session.PromptResult, cancel~ : async (AgentContext, @session.CancelParams) -> Unit, load? : async (AgentContext, @session.LoadSessionParams) -> @session.LoadSessionResult, resume_session? : async (AgentContext, @session.ResumeSessionParams) -> @session.ResumeSessionResult, fork_session? : async (AgentContext, @session.ForkSessionParams) -> @session.ForkSessionResult, list? : async (AgentContext, @session.ListSessionsParams) -> @session.ListSessionsResult, delete? : async (AgentContext, @session.DeleteSessionParams) -> @session.DeleteSessionResult, set_title? : async (AgentContext, @session.SetSessionTitleParams) -> @session.SetSessionTitleResult, close? : async (AgentContext, @session.CloseSessionParams) -> @session.CloseSessionResult, set_mode? : async (AgentContext, @session.SetSessionModeParams) -> @session.SetSessionModeResult, set_config_option? : async (AgentContext, @session.SetSessionConfigOptionParams) -> @session.SetSessionConfigOptionResult) -> AgentSessionService
 
-pub fn agent_spec(info~ : @colmugx/acp/protocol.Implementation, sessions~ : AgentSessionService, support~ : AgentSupport, auth? : AgentAuthService) -> Result[AgentSpec, @error.AgentCompositionError]
+pub fn agent_spec(info~ : @colmugx/acp/protocol.Implementation, sessions~ : AgentSessionService, support~ : AgentSupport, auth? : AgentAuthService) -> AgentSpec raise @error.AgentCompositionError
 
 pub fn agent_support(prompt_image? : Bool, prompt_audio? : Bool, prompt_embedded_context? : Bool, mcp_http? : Bool, mcp_sse? : Bool, additional_directories? : Bool) -> AgentSupport
 
@@ -179,8 +179,8 @@ pub struct AgentAuthService {
 }
 
 pub struct AgentContext {
-  request_broker : async (@message.ClientRequest) -> Result[AgentOutboundReply, AgentContextError]
-  notification_broker : async (@message.ClientNotification) -> Result[Unit, AgentContextError]
+  request_broker : async (@message.ClientRequest) -> AgentOutboundReply raise AgentContextError
+  notification_broker : async (@message.ClientNotification) -> Unit raise AgentContextError
   client_info : () -> @colmugx/acp/protocol.ProtocolNullable[@colmugx/acp/protocol.Implementation]
 }
 pub async fn AgentContext::auth_status_update(Self, @colmugx/acp/protocol.AuthStatusUpdateParams) -> Unit raise AgentContextError
@@ -279,9 +279,9 @@ pub type AgentCancelHandler = async (AgentContext, @session.CancelParams) -> Uni
 
 pub type AgentCloseSessionHandler = async (AgentContext, @session.CloseSessionParams) -> @session.CloseSessionResult
 
-pub type AgentContextNotificationBroker = async (@message.ClientNotification) -> Result[Unit, AgentContextError]
+pub type AgentContextNotificationBroker = async (@message.ClientNotification) -> Unit raise AgentContextError
 
-pub type AgentContextRequestBroker = async (@message.ClientRequest) -> Result[AgentOutboundReply, AgentContextError]
+pub type AgentContextRequestBroker = async (@message.ClientRequest) -> AgentOutboundReply raise AgentContextError
 
 pub type AgentDeleteSessionHandler = async (AgentContext, @session.DeleteSessionParams) -> @session.DeleteSessionResult
 

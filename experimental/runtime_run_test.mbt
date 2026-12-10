@@ -255,25 +255,31 @@ async test "v2 agent runtime run with outbound streams a full turn with permissi
     "{\"sessionUpdate\":\"state_update\",\"state\":\"idle\",\"stopReason\":\"end_turn\"}",
   )
   assert_eq(streamed, [first, second, third])
-  let fold_one = match
+  let fold_one = try
     @experimental.experimental_v2_session_fold_apply(
       @experimental.experimental_v2_session_fold_new(),
       first.update,
-    ) {
-    Ok(state) => state
-    Err(error) => fail("expected the user message to fold: \{Repr(error)}")
+    )
+  catch {
+    error => fail("expected the user message to fold: \{Repr(error)}")
+  } noraise {
+    state => state
   }
   assert_eq(fold_one.user_messages.length(), 1)
-  let fold_two = match
-    @experimental.experimental_v2_session_fold_apply(fold_one, second.update) {
-    Ok(state) => state
-    Err(error) => fail("expected the running state to fold: \{Repr(error)}")
+  let fold_two = try
+    @experimental.experimental_v2_session_fold_apply(fold_one, second.update)
+  catch {
+    error => fail("expected the running state to fold: \{Repr(error)}")
+  } noraise {
+    state => state
   }
   assert_eq(fold_two.phase, TurnRunning)
-  let fold_three = match
-    @experimental.experimental_v2_session_fold_apply(fold_two, third.update) {
-    Ok(state) => state
-    Err(error) => fail("expected the idle state to fold: \{Repr(error)}")
+  let fold_three = try
+    @experimental.experimental_v2_session_fold_apply(fold_two, third.update)
+  catch {
+    error => fail("expected the idle state to fold: \{Repr(error)}")
+  } noraise {
+    state => state
   }
   assert_eq(fold_three.phase, TurnIdle)
   assert_true(fold_three.stop_reason is Some(StopReasonEndTurn))

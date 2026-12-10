@@ -15,10 +15,10 @@ async test "agent_serve_stdio validates options before binding stdio" {
       endpoint~,
       context=@agent.agent_context(
         request_broker=_request => {
-          Err(AgentContextBrokerFailure(method_name="session/new"))
+          raise AgentContextBrokerFailure(method_name="session/new")
         },
         notification_broker=_notification => {
-          Err(AgentContextBrokerFailure(method_name="session/update"))
+          raise AgentContextBrokerFailure(method_name="session/update")
         },
       ),
       initial_state=agent_adapter_test_state(endpoint),

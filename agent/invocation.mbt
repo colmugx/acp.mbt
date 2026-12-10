@@ -109,109 +109,76 @@ pub async fn agent_adapter_execute(
 ) -> AgentAdapterCompletion noraise {
   match invocation {
     AuthenticateInvocation(id~, params~) =>
-      AuthenticateCompleted(
-        id~,
-        result=agent_adapter_call(async fn() {
-          endpoint.authenticate(context, params)
-        }),
+      agent_adapter_capture(
+        async fn() { endpoint.authenticate(context, params) },
+        result => AuthenticateCompleted(id~, result~),
       )
     LogoutInvocation(id~, params~) =>
-      LogoutCompleted(
-        id~,
-        result=agent_adapter_call(async fn() {
-          endpoint.logout(context, params)
-        }),
-      )
+      agent_adapter_capture(async fn() { endpoint.logout(context, params) }, result => {
+        LogoutCompleted(id~, result~)
+      })
     AuthStatusInvocation(id~, params~) =>
-      AuthStatusCompleted(
-        id~,
-        result=agent_adapter_call(async fn() {
-          endpoint.auth_status(context, params)
-        }),
+      agent_adapter_capture(
+        async fn() { endpoint.auth_status(context, params) },
+        result => AuthStatusCompleted(id~, result~),
       )
     SessionNewInvocation(id~, params~) =>
-      SessionNewCompleted(
-        id~,
-        result=agent_adapter_call(async fn() {
-          endpoint.new_session(context, params)
-        }),
+      agent_adapter_capture(
+        async fn() { endpoint.new_session(context, params) },
+        result => SessionNewCompleted(id~, result~),
       )
     SessionLoadInvocation(id~, params~) =>
-      SessionLoadCompleted(
-        id~,
-        result=agent_adapter_call(async fn() {
-          endpoint.load_session(context, params)
-        }),
+      agent_adapter_capture(
+        async fn() { endpoint.load_session(context, params) },
+        result => SessionLoadCompleted(id~, result~),
       )
     SessionResumeInvocation(id~, params~) =>
-      SessionResumeCompleted(
-        id~,
-        result=agent_adapter_call(async fn() {
-          endpoint.resume_session(context, params)
-        }),
+      agent_adapter_capture(
+        async fn() { endpoint.resume_session(context, params) },
+        result => SessionResumeCompleted(id~, result~),
       )
     SessionForkInvocation(id~, params~) =>
-      SessionForkCompleted(
-        id~,
-        result=agent_adapter_call(async fn() {
-          endpoint.fork_session(context, params)
-        }),
+      agent_adapter_capture(
+        async fn() { endpoint.fork_session(context, params) },
+        result => SessionForkCompleted(id~, result~),
       )
     SessionListInvocation(id~, params~) =>
-      SessionListCompleted(
-        id~,
-        result=agent_adapter_call(async fn() {
-          endpoint.list_sessions(context, params)
-        }),
+      agent_adapter_capture(
+        async fn() { endpoint.list_sessions(context, params) },
+        result => SessionListCompleted(id~, result~),
       )
     SessionDeleteInvocation(id~, params~) =>
-      SessionDeleteCompleted(
-        id~,
-        result=agent_adapter_call(async fn() {
-          endpoint.delete_session(context, params)
-        }),
+      agent_adapter_capture(
+        async fn() { endpoint.delete_session(context, params) },
+        result => SessionDeleteCompleted(id~, result~),
       )
     SessionSetTitleInvocation(id~, params~) =>
-      SessionSetTitleCompleted(
-        id~,
-        result=agent_adapter_call(async fn() {
-          endpoint.set_title(context, params)
-        }),
+      agent_adapter_capture(
+        async fn() { endpoint.set_title(context, params) },
+        result => SessionSetTitleCompleted(id~, result~),
       )
     SessionCloseInvocation(id~, params~) =>
-      SessionCloseCompleted(
-        id~,
-        result=agent_adapter_call(async fn() {
-          endpoint.close_session(context, params)
-        }),
+      agent_adapter_capture(
+        async fn() { endpoint.close_session(context, params) },
+        result => SessionCloseCompleted(id~, result~),
       )
     SessionSetModeInvocation(id~, params~) =>
-      SessionSetModeCompleted(
-        id~,
-        result=agent_adapter_call(async fn() {
-          endpoint.set_mode(context, params)
-        }),
-      )
+      agent_adapter_capture(async fn() { endpoint.set_mode(context, params) }, result => {
+        SessionSetModeCompleted(id~, result~)
+      })
     SessionSetConfigOptionInvocation(id~, params~) =>
-      SessionSetConfigOptionCompleted(
-        id~,
-        result=agent_adapter_call(async fn() {
-          endpoint.set_config_option(context, params)
-        }),
+      agent_adapter_capture(
+        async fn() { endpoint.set_config_option(context, params) },
+        result => SessionSetConfigOptionCompleted(id~, result~),
       )
     SessionPromptInvocation(id~, params~) =>
-      SessionPromptCompleted(
-        id~,
-        result=agent_adapter_call(async fn() {
-          endpoint.prompt(context, params)
-        }),
-      )
+      agent_adapter_capture(async fn() { endpoint.prompt(context, params) }, result => {
+        SessionPromptCompleted(id~, result~)
+      })
     SessionCancelInvocation(params~) =>
-      SessionCancelCompleted(
-        result=agent_adapter_call(async fn() {
-          endpoint.cancel(context, params)
-        }),
-      )
+      agent_adapter_capture(async fn() { endpoint.cancel(context, params) }, result => {
+        SessionCancelCompleted(result~)
+      })
   }
 }
 
@@ -243,7 +210,7 @@ pub fn agent_adapter_invocation_method_name(
 
 ///|
 /// Synthesize the redacted typed failure completion for one invocation,
-/// following the `agent_adapter_call` convention for unknown failures.  The
+/// following the `agent_adapter_exception` convention for unknown failures.  The
 /// owner task boundary uses this when async execution itself fails before a
 /// typed completion exists.
 pub fn agent_adapter_failure_completion(

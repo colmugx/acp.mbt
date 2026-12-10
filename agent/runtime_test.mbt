@@ -329,7 +329,7 @@ async test "agent runtime bridge surfaces a typed handler failure" {
 
 ///|
 async test "agent runtime bridge rejects a capability-gated request without state change" {
-  let spec = @agent.agent_spec(
+  let spec = try! @agent.agent_spec(
     info=agent_service_test_info("runtime-gate"),
     sessions=@agent.agent_session_service(
       new_session=agent_service_test_new,
@@ -337,7 +337,7 @@ async test "agent runtime bridge rejects a capability-gated request without stat
       cancel=agent_service_test_cancel,
     ),
     support=@agent.agent_support(),
-  ).unwrap()
+  )
   let endpoint = @agent.agent_endpoint_from_spec(spec)
   let input : @aqueue.Queue[Bytes?] = Queue(kind=Unbounded)
   let output : Array[Bytes] = []
@@ -408,10 +408,10 @@ async test "agent runtime bridge fails visibly when the context broker fails" {
   let broker_calls : Array[String] = []
   let request_broker : @agent.AgentContextRequestBroker = _request => {
     broker_calls.push("called")
-    Err(AgentContextBrokerFailure(method_name="fs/read_text_file"))
+    raise AgentContextBrokerFailure(method_name="fs/read_text_file")
   }
   let notification_broker : @agent.AgentContextNotificationBroker = _notification => {
-    Err(AgentContextBrokerFailure(method_name="session/update"))
+    raise AgentContextBrokerFailure(method_name="session/update")
   }
   let context = @agent.agent_context(request_broker~, notification_broker~)
   let endpoint = agent_adapter_test_endpoint(new_session=async fn(
@@ -704,7 +704,7 @@ fn agent_runtime_test_prompt_endpoint(
   prompt : @agent.AgentPromptHandler,
 ) -> @agent.AgentEndpoint {
   @agent.agent_endpoint_from_spec(
-    @agent.agent_spec(
+    try! @agent.agent_spec(
       info=agent_service_test_info("runtime-outbound"),
       sessions=@agent.agent_session_service(
         new_session=agent_service_test_new,
@@ -712,7 +712,7 @@ fn agent_runtime_test_prompt_endpoint(
         cancel=agent_service_test_cancel,
       ),
       support=@agent.agent_support(),
-    ).unwrap(),
+    ),
   )
 }
 

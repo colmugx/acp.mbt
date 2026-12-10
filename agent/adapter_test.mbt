@@ -198,11 +198,11 @@ fn agent_adapter_test_endpoint(
   new_session~ : @agent.AgentNewSessionHandler = agent_service_test_new,
   cancel~ : @agent.AgentCancelHandler = agent_service_test_cancel,
 ) -> @agent.AgentEndpoint {
-  let spec = @agent.agent_spec(
+  let spec = try! @agent.agent_spec(
     info=agent_service_test_info("adapter"),
     sessions=agent_adapter_test_sessions(new_session~, cancel~),
     support=@agent.agent_support(),
-  ).unwrap()
+  )
   @agent.agent_endpoint_from_spec(spec)
 }
 
@@ -211,11 +211,11 @@ fn agent_adapter_test_b09_endpoint(
   support : @agent.AgentSupport,
 ) -> @agent.AgentEndpoint {
   @agent.agent_endpoint_from_spec(
-    @agent.agent_spec(
+    try! @agent.agent_spec(
       info=agent_service_test_info("adapter-b09"),
       sessions=agent_adapter_test_sessions(),
       support~,
-    ).unwrap(),
+    ),
   )
 }
 
@@ -237,12 +237,12 @@ fn agent_adapter_test_auth_endpoint_with(
   } noraise {
     value => value
   }
-  let spec = @agent.agent_spec(
+  let spec = try! @agent.agent_spec(
     info=agent_service_test_info("adapter-auth"),
     sessions=agent_adapter_test_sessions(),
     support=@agent.agent_support(),
     auth~,
-  ).unwrap()
+  )
   @agent.agent_endpoint_from_spec(spec)
 }
 
@@ -648,7 +648,7 @@ async test "adapter completes session fork with a typed frame for success and fa
   )
   assert_eq(decoded.session_id, "forked")
   let failing_endpoint = @agent.agent_endpoint_from_spec(
-    @agent.agent_spec(
+    try! @agent.agent_spec(
       info=agent_service_test_info("adapter-fork-failing"),
       sessions=@agent.agent_session_service(
         new_session=agent_service_test_new,
@@ -657,7 +657,7 @@ async test "adapter completes session fork with a typed frame for success and fa
         fork_session=agent_adapter_test_failing_fork,
       ),
       support=@agent.agent_support(),
-    ).unwrap(),
+    ),
   )
   let failing_initialized = agent_adapter_test_initialized(
     failing_endpoint,

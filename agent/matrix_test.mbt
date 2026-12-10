@@ -178,7 +178,7 @@ fn agent_matrix_test_endpoint(
   load~ : @agent.AgentLoadSessionHandler = agent_service_test_load,
   delete~ : @agent.AgentDeleteSessionHandler = agent_matrix_test_delete_ok,
 ) -> @agent.AgentEndpoint {
-  let spec = @agent.agent_spec(
+  let spec = try! @agent.agent_spec(
     info=agent_service_test_info("matrix"),
     sessions=@agent.agent_session_service(
       new_session~,
@@ -194,7 +194,7 @@ fn agent_matrix_test_endpoint(
       set_config_option=agent_matrix_test_set_config,
     ),
     support=@agent.agent_support(),
-  ).unwrap()
+  )
   @agent.agent_endpoint_from_spec(spec)
 }
 
@@ -203,11 +203,11 @@ fn agent_matrix_test_endpoint(
 /// omitted from the advertisement, so the matching methods must be denied
 /// before any handler exists to call.
 fn agent_matrix_test_minimal_endpoint() -> @agent.AgentEndpoint {
-  let spec = @agent.agent_spec(
+  let spec = try! @agent.agent_spec(
     info=agent_service_test_info("matrix-minimal"),
     sessions=agent_service_test_sessions(false),
     support=@agent.agent_support(),
-  ).unwrap()
+  )
   @agent.agent_endpoint_from_spec(spec)
 }
 

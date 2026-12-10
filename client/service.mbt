@@ -169,21 +169,14 @@ pub fn client_spec(
   terminal? : ClientTerminalService,
   elicitation? : ClientElicitationService,
   auth_status_update? : ClientAuthStatusUpdateHandler,
-) -> Result[ClientSpec, ClientCompositionError] {
-  if info.name.length() == 0 {
-    Err(InvalidImplementation(reason="client name must not be empty"))
-  } else if info.version.length() == 0 {
-    Err(InvalidImplementation(reason="client version must not be empty"))
-  } else {
-    Ok({
-      info,
-      session,
-      file_system,
-      terminal,
-      elicitation,
-      auth_status_update,
-    })
+) -> ClientSpec raise ClientCompositionError {
+  if info.name == "" {
+    raise InvalidImplementation(reason="client name must not be empty")
   }
+  if info.version == "" {
+    raise InvalidImplementation(reason="client version must not be empty")
+  }
+  { info, session, file_system, terminal, elicitation, auth_status_update, }
 }
 
 ///|

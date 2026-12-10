@@ -358,9 +358,18 @@ pub fn[Env] client_program(
 
 ///|
 /// Compose a Client endpoint directly from a caller-owned environment
-/// projection without storing that environment globally.
+/// projection without storing that environment globally.  The projection's
+/// typed composition failure becomes the Reader program's error value.
 pub fn[Env] client_program_from(
-  project : (Env) -> Result[ClientSpec, ClientCompositionError],
+  project : (Env) -> ClientSpec raise ClientCompositionError,
 ) -> ClientProgram[Env] {
-  client_program(@reader.asks(project))
+  client_program(
+    @reader.asks(fn(env) {
+      try project(env) catch {
+        (error : ClientCompositionError) => Err(error)
+      } noraise {
+        spec => Ok(spec)
+      }
+    }),
+  )
 }

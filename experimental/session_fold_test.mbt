@@ -87,10 +87,7 @@ fn session_fold_test_apply(
   state : @experimental.ExperimentalV2SessionFold,
   update : @experimental.ExperimentalV2SessionUpdate,
 ) -> @experimental.ExperimentalV2SessionFold raise {
-  match @experimental.experimental_v2_session_fold_apply(state, update) {
-    Ok(state) => state
-    Err(_) => fail("expected update to apply")
-  }
+  @experimental.experimental_v2_session_fold_apply(state, update)
 }
 
 ///|
@@ -394,7 +391,7 @@ test "v2 fold tool call content chunk before any update fails typed" {
     Known(UpdateState(Known(StateRunning({ meta: None, })))),
   )
   let before = state
-  match
+  try
     @experimental.experimental_v2_session_fold_apply(
       state,
       Known(
@@ -404,10 +401,12 @@ test "v2 fold tool call content chunk before any update fails typed" {
           meta: None,
         }),
       ),
-    ) {
-    Err(ChunkForUnknownToolCall(tool_call_id="ghost")) => ()
-    Err(_) => fail("expected the unknown tool call chunk error")
-    Ok(_) => fail("expected chunk before update to fail")
+    )
+  catch {
+    ChunkForUnknownToolCall(tool_call_id="ghost") => ()
+    _ => fail("expected the unknown tool call chunk error")
+  } noraise {
+    _ => fail("expected chunk before update to fail")
   }
   // The rejection leaves the input state untouched.
   assert_eq(state, before)
@@ -536,7 +535,7 @@ test "v2 fold unknown plan variant keys by raw planId and preserves bytes" {
   )
   // A raw variant without a planId violates the spec's MUST and fails
   // typed, for both a missing key and a non-string value.
-  match
+  try
     @experimental.experimental_v2_session_fold_apply(
       @experimental.experimental_v2_session_fold_new(),
       @experimental.experimental_v2_decode_session_update(
@@ -544,12 +543,14 @@ test "v2 fold unknown plan variant keys by raw planId and preserves bytes" {
           "{\"sessionUpdate\":\"plan_update\",\"plan\":{\"type\":\"_gantt\",\"tasks\":[]}}",
         ),
       ),
-    ) {
-    Err(PlanVariantMissingPlanId) => ()
-    Err(_) => fail("expected the plan variant error")
-    Ok(_) => fail("expected raw plan without planId to fail")
+    )
+  catch {
+    @experimental.ExperimentalV2SessionFoldError::PlanVariantMissingPlanId => ()
+    _ => fail("expected the plan variant error")
+  } noraise {
+    _ => fail("expected raw plan without planId to fail")
   }
-  match
+  try
     @experimental.experimental_v2_session_fold_apply(
       @experimental.experimental_v2_session_fold_new(),
       @experimental.experimental_v2_decode_session_update(
@@ -557,10 +558,12 @@ test "v2 fold unknown plan variant keys by raw planId and preserves bytes" {
           "{\"sessionUpdate\":\"plan_update\",\"plan\":{\"type\":\"future_board\",\"planId\":7}}",
         ),
       ),
-    ) {
-    Err(PlanVariantMissingPlanId) => ()
-    Err(_) => fail("expected the plan variant error")
-    Ok(_) => fail("expected non-string planId to fail")
+    )
+  catch {
+    @experimental.ExperimentalV2SessionFoldError::PlanVariantMissingPlanId => ()
+    _ => fail("expected the plan variant error")
+  } noraise {
+    _ => fail("expected non-string planId to fail")
   }
 }
 
@@ -743,14 +746,16 @@ test "v2 fold lifecycle matrix records stop reason on idle only" {
     Known(UpdateState(Known(StateRunning({ meta: None, })))),
   )
   assert_eq(rerun.phase, TurnRunning)
-  match
+  try
     @experimental.experimental_v2_session_fold_apply(
       @experimental.experimental_v2_session_fold_new(),
       Known(UpdateState(Known(StateRequiresAction({ meta: None, })))),
-    ) {
-    Err(IllegalStateTransition(from=TurnIdle, to=TurnRequiresAction)) => ()
-    Err(_) => fail("expected the illegal transition error")
-    Ok(_) => fail("expected idle -> requires_action to fail")
+    )
+  catch {
+    IllegalStateTransition(from=TurnIdle, to=TurnRequiresAction) => ()
+    _ => fail("expected the illegal transition error")
+  } noraise {
+    _ => fail("expected idle -> requires_action to fail")
   }
 }
 
@@ -1060,7 +1065,7 @@ test "v2 fold apply is pure, deterministic, and leaves inputs untouched" {
   )
   assert_eq(grown, snapshot)
   // A failing step leaves the input state untouched as well.
-  match
+  try
     @experimental.experimental_v2_session_fold_apply(
       grown,
       Known(
@@ -1070,10 +1075,12 @@ test "v2 fold apply is pure, deterministic, and leaves inputs untouched" {
           meta: None,
         }),
       ),
-    ) {
-    Err(ChunkForUnknownToolCall(tool_call_id="ghost")) => ()
-    Err(_) => fail("expected the unknown tool call chunk error")
-    Ok(_) => fail("expected unknown tool call chunk to fail")
+    )
+  catch {
+    ChunkForUnknownToolCall(tool_call_id="ghost") => ()
+    _ => fail("expected the unknown tool call chunk error")
+  } noraise {
+    _ => fail("expected unknown tool call chunk to fail")
   }
   assert_eq(grown, snapshot)
 }

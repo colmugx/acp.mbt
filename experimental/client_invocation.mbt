@@ -90,32 +90,42 @@ pub fn experimental_v2_client_invocation_method_name(
 /// without re-normalizing: the endpoint seam has already prefixed typed
 /// failures with their method name, so they pass through unchanged and only a
 /// foreign exception gets the generic application message.
-async fn[T] experimental_v2_client_execute_call(
+fn experimental_v2_client_exception(
+  error : Error,
+) -> ExperimentalV2ClientHandlerError {
+  if @async.is_being_cancelled() || error is @async.WaitedTaskAlreadyCancelled {
+    Cancelled
+  } else {
+    match error {
+      ExperimentalV2ClientHandlerError::Application(message~) =>
+        Application(message~)
+      ExperimentalV2ClientHandlerError::InvalidParams(message~) =>
+        InvalidParams(message~)
+      ExperimentalV2ClientHandlerError::Cancelled => Cancelled
+      ExperimentalV2ClientHandlerError::UnavailableOperation(method_name~) =>
+        UnavailableOperation(method_name~)
+      _ => Application(message="client handler failed: " + error.to_string())
+    }
+  }
+}
+
+///|
+/// Run one handler call and hand its outcome to `complete`, which builds the
+/// arm-specific completion.  The completion enum carries the outcome as data
+/// for the owner loop, so this is the single place a handler exception becomes
+/// a typed v2 handler error.
+async fn[T] experimental_v2_client_capture(
   handler : async () -> T,
-) -> Result[T, ExperimentalV2ClientHandlerError] noraise {
-  try handler() catch {
-    error =>
-      if @async.is_being_cancelled() ||
-        error is @async.WaitedTaskAlreadyCancelled {
-        Err(Cancelled)
-      } else {
-        match error {
-          ExperimentalV2ClientHandlerError::Application(message~) =>
-            Err(Application(message~))
-          ExperimentalV2ClientHandlerError::InvalidParams(message~) =>
-            Err(InvalidParams(message~))
-          ExperimentalV2ClientHandlerError::Cancelled => Err(Cancelled)
-          ExperimentalV2ClientHandlerError::UnavailableOperation(method_name~) =>
-            Err(UnavailableOperation(method_name~))
-          _ =>
-            Err(
-              Application(message="client handler failed: " + error.to_string()),
-            )
-        }
-      }
+  complete : (Result[T, ExperimentalV2ClientHandlerError]) -> ExperimentalV2ClientCompletion,
+) -> ExperimentalV2ClientCompletion noraise {
+  let outcome : Result[T, ExperimentalV2ClientHandlerError] = try
+    handler()
+  catch {
+    error => Err(experimental_v2_client_exception(error))
   } noraise {
     value => Ok(value)
   }
+  complete(outcome)
 }
 
 ///|
@@ -129,36 +139,29 @@ pub async fn experimental_v2_client_execute(
 ) -> ExperimentalV2ClientCompletion noraise {
   match invocation {
     RequestPermissionInvocation(id~, params~) =>
-      RequestPermissionCompleted(
-        id~,
-        result=experimental_v2_client_execute_call(async fn() {
-          endpoint.request_permission(params)
-        }),
+      experimental_v2_client_capture(
+        async fn() { endpoint.request_permission(params) },
+        result => RequestPermissionCompleted(id~, result~),
       )
     ElicitationCreateInvocation(id~, params~) =>
-      ElicitationCreateCompleted(
-        id~,
-        result=experimental_v2_client_execute_call(async fn() {
-          endpoint.elicitation_create(params)
-        }),
+      experimental_v2_client_capture(
+        async fn() { endpoint.elicitation_create(params) },
+        result => ElicitationCreateCompleted(id~, result~),
       )
     SessionUpdateInvocation(params~) =>
-      SessionUpdateCompleted(
-        result=experimental_v2_client_execute_call(async fn() {
-          endpoint.session_update(params)
-        }),
+      experimental_v2_client_capture(
+        async fn() { endpoint.session_update(params) },
+        result => SessionUpdateCompleted(result~),
       )
     ElicitationCompleteInvocation(params~) =>
-      ElicitationCompleteCompleted(
-        result=experimental_v2_client_execute_call(async fn() {
-          endpoint.elicitation_complete(params)
-        }),
+      experimental_v2_client_capture(
+        async fn() { endpoint.elicitation_complete(params) },
+        result => ElicitationCompleteCompleted(result~),
       )
     AuthStatusUpdateInvocation(params~) =>
-      AuthStatusUpdateCompleted(
-        result=experimental_v2_client_execute_call(async fn() {
-          endpoint.auth_status_update(params)
-        }),
+      experimental_v2_client_capture(
+        async fn() { endpoint.auth_status_update(params) },
+        result => AuthStatusUpdateCompleted(result~),
       )
   }
 }

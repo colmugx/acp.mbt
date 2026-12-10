@@ -386,32 +386,40 @@ fn[T] agent_adapter_encode_success(
 }
 
 ///|
-async fn[T] agent_adapter_call(
+/// Normalize one handler exception into the typed `HandlerError` surface.
+/// Handler-authored values pass through verbatim; an unexpected exception is a
+/// handler defect and names itself with the error's display text so a user can
+/// paste it to a developer.
+fn agent_adapter_exception(error : Error) -> HandlerError {
+  if @async.is_being_cancelled() || error is @async.WaitedTaskAlreadyCancelled {
+    Cancelled
+  } else {
+    match error {
+      HandlerError::Application(message~) => Application(message~)
+      HandlerError::InvalidParams(message~) => InvalidParams(message~)
+      HandlerError::Cancelled => Cancelled
+      HandlerError::UnavailableOperation(method_name~) =>
+        UnavailableOperation(method_name~)
+      _ => Application(message="agent handler failed: " + error.to_string())
+    }
+  }
+}
+
+///|
+/// Run one handler call and hand its outcome to `complete`, which builds the
+/// arm-specific completion.  The completion enum carries the outcome as data
+/// for the owner loop, so this is the single place a handler exception becomes
+/// a `HandlerError` value.
+async fn[T] agent_adapter_capture(
   handler : async () -> T,
-) -> Result[T, HandlerError] noraise {
-  try handler() catch {
-    error =>
-      if @async.is_being_cancelled() ||
-        error is @async.WaitedTaskAlreadyCancelled {
-        Err(Cancelled)
-      } else {
-        match error {
-          HandlerError::Application(message~) => Err(Application(message~))
-          HandlerError::InvalidParams(message~) => Err(InvalidParams(message~))
-          HandlerError::Cancelled => Err(Cancelled)
-          HandlerError::UnavailableOperation(method_name~) =>
-            Err(UnavailableOperation(method_name~))
-          _ =>
-            // An unexpected exception is a handler defect: name it with the
-            // error's display text so a user can paste it to a developer.
-            Err(
-              Application(message="agent handler failed: " + error.to_string()),
-            )
-        }
-      }
+  complete : (Result[T, HandlerError]) -> AgentAdapterCompletion,
+) -> AgentAdapterCompletion noraise {
+  let outcome : Result[T, HandlerError] = try handler() catch {
+    error => Err(agent_adapter_exception(error))
   } noraise {
     value => Ok(value)
   }
+  complete(outcome)
 }
 
 ///|

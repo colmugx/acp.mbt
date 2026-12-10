@@ -253,7 +253,7 @@ async test "matrix B08 F05 prompt content gates run before invocation" {
         prompt_audio=true,
         prompt_embedded_context=true,
       ),
-    ).unwrap(),
+    ),
   )
   let supported_initialized = agent_adapter_test_initialized(
     supported,
@@ -538,13 +538,12 @@ async test "matrix G05 cancelled permission settles the turn after final updates
       SessionUpdate(params) => updates.push(params)
       _ => abort("expected the completed tool update notification")
     }
-    Ok(())
   }
   let request_broker : @agent.AgentContextRequestBroker = request => {
     match request {
       SessionRequestPermission(params) => {
         permissions.push(params)
-        Ok(AgentReplyRequestPermission({ outcome: Cancelled, meta: Omitted, }))
+        AgentReplyRequestPermission({ outcome: Cancelled, meta: Omitted, })
       }
       _ => abort("expected the typed permission request")
     }
@@ -607,7 +606,7 @@ async test "matrix G05 cancelled permission settles the turn after final updates
         cancel=agent_service_test_cancel,
       ),
       support=@agent.agent_support(),
-    ).unwrap(),
+    ),
   )
   let initialized = agent_adapter_test_initialized(endpoint, Number(1))
   let settled = agent_adapter_test_invoke(

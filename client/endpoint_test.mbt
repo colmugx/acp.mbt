@@ -2,7 +2,7 @@
 fn client_endpoint_test_spec(
   name : String,
   full : Bool,
-) -> Result[@client.ClientSpec, ClientCompositionError] {
+) -> @client.ClientSpec raise ClientCompositionError {
   let info = client_service_test_info(name)
   let session = client_service_test_session()
   if full {
@@ -101,13 +101,41 @@ fn client_endpoint_test_endpoint(
   name : String,
   full : Bool,
 ) -> @client.ClientEndpoint {
+  let spec = try client_endpoint_test_spec(name, full) catch {
+    (error : ClientCompositionError) => Err(error)
+  } noraise {
+    spec => Ok(spec)
+  }
   let result = @reader.Reader::run(
-    @client.client_program(
-      @reader.Reader::pure(client_endpoint_test_spec(name, full)),
-    ),
+    @client.client_program(@reader.Reader::pure(spec)),
     (),
   )
   result.unwrap()
+}
+
+///|
+/// Composition from a caller-owned projection carries the constructor's typed
+/// failure as the program's error value instead of raising it out of the
+/// Reader.
+test "client program from carries composition failure as a value" {
+  let failing = @client.client_program_from(fn(
+    _env : Unit,
+  ) -> @client.ClientSpec raise ClientCompositionError {
+    raise InvalidImplementation(reason="client name must not be empty")
+  })
+  match @reader.Reader::run(failing, ()) {
+    Err(InvalidImplementation(reason="client name must not be empty")) => ()
+    _ => fail("expected the projection failure to become the Reader value")
+  }
+  let succeeding = @client.client_program_from(fn(
+    _env : Unit,
+  ) -> @client.ClientSpec raise ClientCompositionError {
+    client_endpoint_test_spec("ok", false)
+  })
+  match @reader.Reader::run(succeeding, ()) {
+    Ok(endpoint) => assert_eq(endpoint.info().name, "ok")
+    Err(_) => fail("expected the projection to compose an endpoint")
+  }
 }
 
 ///|
@@ -118,7 +146,13 @@ test "client Reader programs isolate capabilities per environment" {
   ] = @reader.Reader::bind(@reader.asks(fn(env : String) { env }), fn(
     env : String,
   ) {
-    @reader.Reader::pure(client_endpoint_test_spec(env, env == "full"))
+    @reader.Reader::pure(
+      try client_endpoint_test_spec(env, env == "full") catch {
+        (error : ClientCompositionError) => Err(error)
+      } noraise {
+        spec => Ok(spec)
+      },
+    )
   })
   let program = @client.client_program(projected)
   let full = @reader.Reader::run(program, "full").unwrap()
@@ -155,7 +189,7 @@ test "filesystem capability derivation remains independent" {
     file_system=client_service_test_read_only_files(),
   )
   let endpoint = @reader.Reader::run(
-    @client.client_program(@reader.Reader::pure(result)),
+    @client.client_program(@reader.Reader::pure(Ok(result))),
     (),
   ).unwrap()
   match endpoint.capabilities().fs {
@@ -242,13 +276,13 @@ async test "ordinary handler errors map at the endpoint boundary" {
   let file_system = try! @client.client_file_system_service(
     read=client_service_test_failing_read,
   )
-  let spec = @client.client_spec(
+  let spec = try! @client.client_spec(
     info=client_service_test_info("failure"),
     session=client_service_test_session(),
     file_system~,
   )
   let endpoint = @reader.Reader::run(
-    @client.client_program(@reader.Reader::pure(spec)),
+    @client.client_program(@reader.Reader::pure(Ok(spec))),
     (),
   ).unwrap()
   try endpoint.read_text_file(client_endpoint_test_read_params()) catch {

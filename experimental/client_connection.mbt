@@ -162,10 +162,7 @@ pub extend ExperimentalV2ClientConnectionError with @moonbitlang/core/debug.Debu
 /// implements it.
 pub type ExperimentalV2ClientForwardRequestBroker = async (
   ExperimentalV2ClientForwardRequest,
-) -> Result[
-  ExperimentalV2ClientForwardReply,
-  ExperimentalV2ClientConnectionError,
-]
+) -> ExperimentalV2ClientForwardReply raise ExperimentalV2ClientConnectionError
 
 ///|
 /// A one-shot typed notification transport.  Notifications have no reply,
@@ -174,7 +171,7 @@ pub type ExperimentalV2ClientForwardRequestBroker = async (
 /// fast); `Ok` does not claim that transport I/O has completed.
 pub type ExperimentalV2ClientForwardNotificationBroker = (
   ExperimentalV2ClientForwardNotification,
-) -> Result[Unit, ExperimentalV2ClientConnectionError]
+) -> Unit raise ExperimentalV2ClientConnectionError
 
 ///|
 /// Opaque typed v2 Client connection facade.  Only immutable broker closures
@@ -197,25 +194,45 @@ pub fn experimental_v2_client_connection(
 }
 
 ///|
+
+///|
+/// Normalize one port exception into this facade's typed surface.  `None` means
+/// the port already raised a typed `ExperimentalV2ClientConnectionError`, which
+/// the caller re-raises unchanged; every foreign exception is classified here.
+fn experimental_v2_client_connection_exception(
+  method_name~ : String,
+  error : Error,
+) -> ExperimentalV2ClientConnectionError? {
+  match error {
+    ExperimentalV2ClientConnectionError::Unavailable(_)
+    | ExperimentalV2ClientConnectionError::Cancelled(_)
+    | ExperimentalV2ClientConnectionError::BrokerFailure(_)
+    | ExperimentalV2ClientConnectionError::ReplyMismatch(_)
+    | ExperimentalV2ClientConnectionError::UnsupportedVersion(..) => None
+    _ =>
+      if @async.is_being_cancelled() ||
+        error is @async.WaitedTaskAlreadyCancelled {
+        Some(ExperimentalV2ClientConnectionError::Cancelled(method_name~))
+      } else {
+        Some(BrokerFailure(method_name~))
+      }
+  }
+}
+
+///|
 async fn experimental_v2_client_connection_request(
   connection : ExperimentalV2ClientConnection,
   request : ExperimentalV2ClientForwardRequest,
 ) -> ExperimentalV2ClientForwardReply raise ExperimentalV2ClientConnectionError {
   let method_name = request.method_name()
-  let result = try (connection.request_broker)(request) catch {
+  try (connection.request_broker)(request) catch {
     error =>
-      if @async.is_being_cancelled() ||
-        error is @async.WaitedTaskAlreadyCancelled {
-        Err(ExperimentalV2ClientConnectionError::Cancelled(method_name~))
-      } else {
-        Err(BrokerFailure(method_name~))
+      match experimental_v2_client_connection_exception(method_name~, error) {
+        Some(mapped) => raise mapped
+        None => raise error
       }
   } noraise {
-    value => value
-  }
-  match result {
-    Ok(reply) => reply
-    Err(error) => raise error
+    reply => reply
   }
 }
 
@@ -224,10 +241,7 @@ fn experimental_v2_client_connection_notification(
   connection : ExperimentalV2ClientConnection,
   notification : ExperimentalV2ClientForwardNotification,
 ) -> Unit raise ExperimentalV2ClientConnectionError {
-  match (connection.notification_broker)(notification) {
-    Ok(_) => ()
-    Err(error) => raise error
-  }
+  (connection.notification_broker)(notification)
 }
 
 ///|

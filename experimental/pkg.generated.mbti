@@ -20,7 +20,7 @@ pub fn experimental_v2_agent_auth_service(login~ : async (ExperimentalV2AgentCon
 
 pub fn experimental_v2_agent_cancel_completion(ExperimentalV2AgentInvocation) -> ExperimentalV2AgentCompletion
 
-pub fn experimental_v2_agent_context(request_broker~ : async (ExperimentalV2AgentOutboundRequest) -> Result[ExperimentalV2AgentOutboundReply, ExperimentalV2AgentContextError], notification_broker~ : async (ExperimentalV2AgentOutboundNotification) -> Result[Unit, ExperimentalV2AgentContextError]) -> ExperimentalV2AgentContext
+pub fn experimental_v2_agent_context(request_broker~ : async (ExperimentalV2AgentOutboundRequest) -> ExperimentalV2AgentOutboundReply raise ExperimentalV2AgentContextError, notification_broker~ : async (ExperimentalV2AgentOutboundNotification) -> Unit raise ExperimentalV2AgentContextError) -> ExperimentalV2AgentContext
 
 pub fn[C] experimental_v2_agent_context_over_channel(channel~ : @connection.RuntimeOutboundChannel[C]) -> ExperimentalV2AgentContext
 
@@ -30,9 +30,9 @@ pub async fn experimental_v2_agent_execute(ExperimentalV2AgentInvocation, Experi
 
 pub fn experimental_v2_agent_fail_fast_context() -> ExperimentalV2AgentContext
 
-pub fn experimental_v2_agent_fail_fast_notification_broker() -> async (ExperimentalV2AgentOutboundNotification) -> Result[Unit, ExperimentalV2AgentContextError]
+pub fn experimental_v2_agent_fail_fast_notification_broker() -> async (ExperimentalV2AgentOutboundNotification) -> Unit raise ExperimentalV2AgentContextError
 
-pub fn experimental_v2_agent_fail_fast_request_broker() -> async (ExperimentalV2AgentOutboundRequest) -> Result[ExperimentalV2AgentOutboundReply, ExperimentalV2AgentContextError]
+pub fn experimental_v2_agent_fail_fast_request_broker() -> async (ExperimentalV2AgentOutboundRequest) -> ExperimentalV2AgentOutboundReply raise ExperimentalV2AgentContextError
 
 pub fn experimental_v2_agent_failure_completion(ExperimentalV2AgentInvocation) -> ExperimentalV2AgentCompletion
 
@@ -80,7 +80,7 @@ pub fn experimental_v2_client_cancel_completion(ExperimentalV2ClientInvocation) 
 
 pub async fn experimental_v2_client_connect_process(endpoint_factory~ : (@connection.RuntimeOutboundChannel[ExperimentalV2ClientCompletion]) -> ExperimentalV2ClientEndpoint, initial_state~ : ExperimentalV2ClientAdapterState, handlers~ : @runtime.RuntimeHandlerPort, command~ : String, args? : Array[String], extra_env? : Map[String, String], inherit_env? : Bool, spawned? : (@runtime.RuntimeProcessPorts) -> Unit, options? : @runtime.RuntimeOptions, trace? : (@runtime.RuntimeTraceEvent) -> Unit, batch? : Bool) -> Unit
 
-pub fn experimental_v2_client_connection(request_broker~ : async (ExperimentalV2ClientForwardRequest) -> Result[ExperimentalV2ClientForwardReply, ExperimentalV2ClientConnectionError], notification_broker~ : (ExperimentalV2ClientForwardNotification) -> Result[Unit, ExperimentalV2ClientConnectionError]) -> ExperimentalV2ClientConnection
+pub fn experimental_v2_client_connection(request_broker~ : async (ExperimentalV2ClientForwardRequest) -> ExperimentalV2ClientForwardReply raise ExperimentalV2ClientConnectionError, notification_broker~ : (ExperimentalV2ClientForwardNotification) -> Unit raise ExperimentalV2ClientConnectionError) -> ExperimentalV2ClientConnection
 
 pub fn[C] experimental_v2_client_connection_over_channel(channel~ : @connection.RuntimeOutboundChannel[C]) -> ExperimentalV2ClientConnection
 
@@ -682,7 +682,7 @@ pub fn experimental_v2_reject_unknown(Map[String, @json.Json], ArrayView[String]
 
 pub fn experimental_v2_require_object(@json.Json, path~ : String) -> Map[String, @json.Json] raise ExperimentalV2DecodeError
 
-pub fn experimental_v2_session_fold_apply(ExperimentalV2SessionFold, ExperimentalV2Open[ExperimentalV2SessionUpdateKnown]) -> Result[ExperimentalV2SessionFold, ExperimentalV2SessionFoldError]
+pub fn experimental_v2_session_fold_apply(ExperimentalV2SessionFold, ExperimentalV2Open[ExperimentalV2SessionUpdateKnown]) -> ExperimentalV2SessionFold raise ExperimentalV2SessionFoldError
 
 pub fn experimental_v2_session_fold_new() -> ExperimentalV2SessionFold
 
@@ -1017,8 +1017,8 @@ pub fn ExperimentalV2AgentCompletion::not_equal(Self, Self) -> Bool
 pub fn ExperimentalV2AgentCompletion::to_repr(Self) -> @debug.Repr
 
 pub struct ExperimentalV2AgentContext {
-  request_broker : async (ExperimentalV2AgentOutboundRequest) -> Result[ExperimentalV2AgentOutboundReply, ExperimentalV2AgentContextError]
-  notification_broker : async (ExperimentalV2AgentOutboundNotification) -> Result[Unit, ExperimentalV2AgentContextError]
+  request_broker : async (ExperimentalV2AgentOutboundRequest) -> ExperimentalV2AgentOutboundReply raise ExperimentalV2AgentContextError
+  notification_broker : async (ExperimentalV2AgentOutboundNotification) -> Unit raise ExperimentalV2AgentContextError
 }
 pub async fn ExperimentalV2AgentContext::auth_status_update(Self, ExperimentalV2AuthStatusUpdateNotification) -> Unit raise ExperimentalV2AgentContextError
 pub async fn ExperimentalV2AgentContext::elicitation_complete(Self, ExperimentalV2CompleteElicitationNotification) -> Unit raise ExperimentalV2AgentContextError
@@ -1490,8 +1490,8 @@ pub fn ExperimentalV2ClientCompletion::not_equal(Self, Self) -> Bool
 pub fn ExperimentalV2ClientCompletion::to_repr(Self) -> @debug.Repr
 
 pub struct ExperimentalV2ClientConnection {
-  request_broker : async (ExperimentalV2ClientForwardRequest) -> Result[ExperimentalV2ClientForwardReply, ExperimentalV2ClientConnectionError]
-  notification_broker : (ExperimentalV2ClientForwardNotification) -> Result[Unit, ExperimentalV2ClientConnectionError]
+  request_broker : async (ExperimentalV2ClientForwardRequest) -> ExperimentalV2ClientForwardReply raise ExperimentalV2ClientConnectionError
+  notification_broker : (ExperimentalV2ClientForwardNotification) -> Unit raise ExperimentalV2ClientConnectionError
 }
 pub async fn ExperimentalV2ClientConnection::auth_login(Self, ExperimentalV2LoginParams) -> ExperimentalV2LoginResult raise ExperimentalV2ClientConnectionError
 pub async fn ExperimentalV2ClientConnection::auth_logout(Self, ExperimentalV2LogoutParams) -> ExperimentalV2LogoutResult raise ExperimentalV2ClientConnectionError
@@ -3205,11 +3205,11 @@ pub type ExperimentalV2AgentLogoutHandler = async (ExperimentalV2AgentContext, E
 
 pub type ExperimentalV2AgentNewSessionHandler = async (ExperimentalV2AgentContext, ExperimentalV2NewSessionParams) -> ExperimentalV2NewSessionResult
 
-pub type ExperimentalV2AgentNotificationBroker = async (ExperimentalV2AgentOutboundNotification) -> Result[Unit, ExperimentalV2AgentContextError]
+pub type ExperimentalV2AgentNotificationBroker = async (ExperimentalV2AgentOutboundNotification) -> Unit raise ExperimentalV2AgentContextError
 
 pub type ExperimentalV2AgentPromptHandler = async (ExperimentalV2AgentContext, ExperimentalV2PromptParams) -> ExperimentalV2PromptResult
 
-pub type ExperimentalV2AgentRequestBroker = async (ExperimentalV2AgentOutboundRequest) -> Result[ExperimentalV2AgentOutboundReply, ExperimentalV2AgentContextError]
+pub type ExperimentalV2AgentRequestBroker = async (ExperimentalV2AgentOutboundRequest) -> ExperimentalV2AgentOutboundReply raise ExperimentalV2AgentContextError
 
 pub type ExperimentalV2AgentResumeSessionHandler = async (ExperimentalV2AgentContext, ExperimentalV2ResumeSessionParams) -> ExperimentalV2ResumeSessionResult
 
@@ -3229,9 +3229,9 @@ pub type ExperimentalV2ClientElicitationFormHandler = async (String, Experimenta
 
 pub type ExperimentalV2ClientElicitationUrlHandler = async (String, ExperimentalV2ElicitationUrlMode) -> ExperimentalV2Open[ExperimentalV2ElicitationCreateResponseKnown]
 
-pub type ExperimentalV2ClientForwardNotificationBroker = (ExperimentalV2ClientForwardNotification) -> Result[Unit, ExperimentalV2ClientConnectionError]
+pub type ExperimentalV2ClientForwardNotificationBroker = (ExperimentalV2ClientForwardNotification) -> Unit raise ExperimentalV2ClientConnectionError
 
-pub type ExperimentalV2ClientForwardRequestBroker = async (ExperimentalV2ClientForwardRequest) -> Result[ExperimentalV2ClientForwardReply, ExperimentalV2ClientConnectionError]
+pub type ExperimentalV2ClientForwardRequestBroker = async (ExperimentalV2ClientForwardRequest) -> ExperimentalV2ClientForwardReply raise ExperimentalV2ClientConnectionError
 
 pub type ExperimentalV2ClientRequestPermissionHandler = async (ExperimentalV2RequestPermissionRequest) -> ExperimentalV2RequestPermissionResponse
 

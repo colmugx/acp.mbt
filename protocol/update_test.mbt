@@ -424,30 +424,18 @@ fn update_test_chunk_text(
 
 ///|
 test "e01 fold user message chunks aggregate by message id" {
-  let first = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     update_test_fold(),
     UserMessageChunk(update_test_chunk("Hello")),
   )
-  let state = match first {
-    Ok(state) => state
-    Err(_) => fail("expected user message chunk to apply")
-  }
-  let second = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     state,
     UserMessageChunk(update_test_chunk(" world")),
   )
-  let state = match second {
-    Ok(state) => state
-    Err(_) => fail("expected second user message chunk to apply")
-  }
-  let third = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     state,
     UserMessageChunk(update_test_chunk("!", message_id=Omitted)),
   )
-  let state = match third {
-    Ok(state) => state
-    Err(_) => fail("expected unidentified user message chunk to apply")
-  }
   assert_eq(state.user_messages.length(), 2)
   assert_eq(state.user_messages[0].message_id, Value("message-1"))
   assert_eq(state.user_messages[0].blocks.length(), 2)
@@ -490,30 +478,18 @@ test "e01 user message chunk missing content and wrong block rejected" {
 
 ///|
 test "e02 fold agent message id change starts a new message" {
-  let first = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     update_test_fold(),
     AgentMessageChunk(update_test_chunk("first", message_id=Value("a"))),
   )
-  let state = match first {
-    Ok(state) => state
-    Err(_) => fail("expected agent message chunk to apply")
-  }
-  let second = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     state,
     AgentMessageChunk(update_test_chunk(" more", message_id=Value("a"))),
   )
-  let state = match second {
-    Ok(state) => state
-    Err(_) => fail("expected second agent message chunk to apply")
-  }
-  let third = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     state,
     AgentMessageChunk(update_test_chunk("second", message_id=Value("b"))),
   )
-  let state = match third {
-    Ok(state) => state
-    Err(_) => fail("expected id-changing agent message chunk to apply")
-  }
   assert_eq(state.agent_messages.length(), 2)
   assert_eq(state.agent_messages[0].message_id, Value("a"))
   assert_eq(state.agent_messages[0].blocks.length(), 2)
@@ -527,24 +503,16 @@ test "e02 fold agent message id change starts a new message" {
 
 ///|
 test "e03 fold agent thought chunks never merge into agent messages" {
-  let first = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     update_test_fold(),
     AgentMessageChunk(update_test_chunk("answer", message_id=Value("shared"))),
   )
-  let state = match first {
-    Ok(state) => state
-    Err(_) => fail("expected agent message chunk to apply")
-  }
-  let second = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     state,
     AgentThoughtChunk(
       update_test_chunk("reasoning", message_id=Value("shared")),
     ),
   )
-  let state = match second {
-    Ok(state) => state
-    Err(_) => fail("expected agent thought chunk to apply")
-  }
   assert_eq(state.agent_messages.length(), 1)
   assert_eq(state.agent_messages[0].blocks.length(), 1)
   assert_eq(update_test_chunk_text(state.agent_messages[0].blocks, 0), "answer")
@@ -559,14 +527,10 @@ test "e03 fold agent thought chunks never merge into agent messages" {
 
 ///|
 test "e04 fold tool call creates once and rejects duplicate id" {
-  let created = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     update_test_fold(),
     ToolCall(update_test_tool_call()),
   )
-  let state = match created {
-    Ok(state) => state
-    Err(_) => fail("expected initial tool call to apply")
-  }
   assert_eq(state.tool_calls.length(), 1)
   assert_eq(state.tool_calls[0].tool_call_id, "call-1")
   assert_eq(state.tool_calls[0].title, "Run command")
@@ -574,8 +538,10 @@ test "e04 fold tool call creates once and rejects duplicate id" {
     ..update_test_tool_call(),
     title: "Run command again",
   }
-  match @protocol.session_update_apply(state, ToolCall(duplicate)) {
-    Err(DuplicateToolCall(tool_call_id="call-1")) => ()
+  try @protocol.session_update_apply(state, ToolCall(duplicate)) catch {
+    DuplicateToolCall(tool_call_id="call-1") => ()
+    _ => fail("expected duplicate tool call id to be rejected")
+  } noraise {
     _ => fail("expected duplicate tool call id to be rejected")
   }
   assert_eq(state.tool_calls.length(), 1)
@@ -597,14 +563,10 @@ test "e05 fold tool call update patches known call and rejects unknown id" {
       }),
     ]),
   }
-  let created = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     update_test_fold(),
     ToolCall(existing),
   )
-  let state = match created {
-    Ok(state) => state
-    Err(_) => fail("expected initial tool call to apply")
-  }
   let patch : @protocol.ToolCallUpdate = {
     tool_call_id: "call-1",
     kind: Null,
@@ -622,11 +584,7 @@ test "e05 fold tool call update patches known call and rejects unknown id" {
     raw_output: Value(Json::string("ok")),
     meta: update_test_omitted_json(),
   }
-  let updated = @protocol.session_update_apply(state, ToolCallUpdate(patch))
-  let state = match updated {
-    Ok(state) => state
-    Err(_) => fail("expected tool call update to apply")
-  }
+  let state = @protocol.session_update_apply(state, ToolCallUpdate(patch))
   assert_eq(state.tool_calls.length(), 1)
   let call = state.tool_calls[0]
   assert_eq(call.tool_call_id, "call-1")
@@ -647,8 +605,10 @@ test "e05 fold tool call update patches known call and rejects unknown id" {
     ..update_test_tool_call_update(),
     tool_call_id: "call-missing",
   }
-  match @protocol.session_update_apply(state, ToolCallUpdate(unknown)) {
-    Err(UnknownToolCall(tool_call_id="call-missing")) => ()
+  try @protocol.session_update_apply(state, ToolCallUpdate(unknown)) catch {
+    UnknownToolCall(tool_call_id="call-missing") => ()
+    _ => fail("expected unknown tool call id to be rejected")
+  } noraise {
     _ => fail("expected unknown tool call id to be rejected")
   }
   assert_eq(state.tool_calls.length(), 1)
@@ -656,14 +616,10 @@ test "e05 fold tool call update patches known call and rejects unknown id" {
 
 ///|
 test "e06 fold plan update replaces the entire plan" {
-  let initial = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     update_test_fold(),
     Plan(update_test_plan()),
   )
-  let state = match initial {
-    Ok(state) => state
-    Err(_) => fail("expected initial plan to apply")
-  }
   match state.plan {
     Some(plan) => assert_eq(plan, update_test_plan())
     None => fail("expected plan to be recorded")
@@ -679,11 +635,7 @@ test "e06 fold plan update replaces the entire plan" {
     ],
     meta: update_test_omitted_json(),
   }
-  let replaced = @protocol.session_update_apply(state, Plan(replacement))
-  let state = match replaced {
-    Ok(state) => state
-    Err(_) => fail("expected replacement plan to apply")
-  }
+  let state = @protocol.session_update_apply(state, Plan(replacement))
   match state.plan {
     Some(plan) => {
       assert_eq(plan.entries.length(), 1)
@@ -712,24 +664,16 @@ test "e07 fold available commands update replaces the whole list" {
     ],
     meta: update_test_omitted_json(),
   }
-  let initial = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     update_test_fold(),
     AvailableCommandsUpdate(stale),
   )
-  let state = match initial {
-    Ok(state) => state
-    Err(_) => fail("expected initial commands update to apply")
-  }
   assert_eq(state.available_commands.length(), 2)
   let replacement = update_test_commands()
-  let replaced = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     state,
     AvailableCommandsUpdate(replacement),
   )
-  let state = match replaced {
-    Ok(state) => state
-    Err(_) => fail("expected replacement commands update to apply")
-  }
   assert_eq(state.available_commands, replacement.available_commands)
   assert_eq(state.available_commands.length(), 1)
   assert_eq(state.available_commands[0].name, "help")
@@ -742,30 +686,29 @@ test "e07 fold available commands update replaces the whole list" {
 
 ///|
 test "e08 fold current mode update validates against known modes" {
-  let switched = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     update_test_fold(),
     CurrentModeUpdate({
       current_mode_id: "extended",
       meta: update_test_omitted_json(),
     }),
   )
-  let state = match switched {
-    Ok(state) => state
-    Err(_) => fail("expected known current mode update to apply")
-  }
   match state.current_mode_id {
     Some(mode_id) => assert_eq(mode_id, "extended")
     None => fail("expected current mode id to be recorded")
   }
-  let bogus = @protocol.session_update_apply(
-    state,
-    CurrentModeUpdate({
-      current_mode_id: "bogus",
-      meta: update_test_omitted_json(),
-    }),
-  )
-  match bogus {
-    Err(UnknownMode(mode_id="bogus")) => ()
+  try
+    @protocol.session_update_apply(
+      state,
+      CurrentModeUpdate({
+        current_mode_id: "bogus",
+        meta: update_test_omitted_json(),
+      }),
+    )
+  catch {
+    UnknownMode(mode_id="bogus") => ()
+    _ => fail("expected unknown mode id to be rejected")
+  } noraise {
     _ => fail("expected unknown mode id to be rejected")
   }
   match state.current_mode_id {
@@ -773,29 +716,28 @@ test "e08 fold current mode update validates against known modes" {
     None => fail("expected rejected mode update to leave state unchanged")
   }
   let unaware = @protocol.session_update_fold(known_modes=[])
-  let defaulted = @protocol.session_update_apply(
-    unaware,
-    CurrentModeUpdate({
-      current_mode_id: "default",
-      meta: update_test_omitted_json(),
-    }),
-  )
-  match defaulted {
-    Err(UnknownMode(mode_id="default")) => ()
+  try
+    @protocol.session_update_apply(
+      unaware,
+      CurrentModeUpdate({
+        current_mode_id: "default",
+        meta: update_test_omitted_json(),
+      }),
+    )
+  catch {
+    UnknownMode(mode_id="default") => ()
+    _ => fail("expected empty known mode set to reject every mode update")
+  } noraise {
     _ => fail("expected empty known mode set to reject every mode update")
   }
 }
 
 ///|
 test "e09 fold config option update replaces the complete set" {
-  let initial = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     update_test_fold(),
     ConfigOptionUpdate(update_test_config()),
   )
-  let state = match initial {
-    Ok(state) => state
-    Err(_) => fail("expected initial config update to apply")
-  }
   assert_eq(state.config_options.length(), 3)
   let replacement : @protocol.ConfigOptionUpdate = {
     config_options: [
@@ -810,14 +752,10 @@ test "e09 fold config option update replaces the complete set" {
     ],
     meta: update_test_omitted_json(),
   }
-  let replaced = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     state,
     ConfigOptionUpdate(replacement),
   )
-  let state = match replaced {
-    Ok(state) => state
-    Err(_) => fail("expected replacement config update to apply")
-  }
   assert_eq(state.config_options, replacement.config_options)
   assert_eq(state.config_options.length(), 1)
   assert_eq(state.config_options[0].id, "thinking")
@@ -829,7 +767,7 @@ test "e09 fold config option update replaces the complete set" {
 
 ///|
 test "e10 fold session info update tri-state and timestamp validation" {
-  let titled = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     update_test_fold(),
     SessionInfoUpdate({
       title: Value("ACP session"),
@@ -837,13 +775,9 @@ test "e10 fold session info update tri-state and timestamp validation" {
       meta: update_test_omitted_json(),
     }),
   )
-  let state = match titled {
-    Ok(state) => state
-    Err(_) => fail("expected session info update to apply")
-  }
   assert_eq(state.session_title, Value("ACP session"))
   assert_eq(state.session_updated_at, Value("2026-08-11T00:00:00Z"))
-  let cleared = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     state,
     SessionInfoUpdate({
       title: Null,
@@ -851,13 +785,9 @@ test "e10 fold session info update tri-state and timestamp validation" {
       meta: update_test_omitted_json(),
     }),
   )
-  let state = match cleared {
-    Ok(state) => state
-    Err(_) => fail("expected title clearing update to apply")
-  }
   assert_eq(state.session_title, Null)
   assert_eq(state.session_updated_at, Value("2026-08-11T00:00:00Z"))
-  let reset = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     state,
     SessionInfoUpdate({
       title: Value("Renamed"),
@@ -865,10 +795,6 @@ test "e10 fold session info update tri-state and timestamp validation" {
       meta: update_test_omitted_json(),
     }),
   )
-  let state = match reset {
-    Ok(state) => state
-    Err(_) => fail("expected re-set session info update to apply")
-  }
   assert_eq(state.session_title, Value("Renamed"))
   assert_eq(state.session_updated_at, Value("2026-08-11t12:34:56.789+05:30"))
   for
@@ -876,17 +802,20 @@ test "e10 fold session info update tri-state and timestamp validation" {
       "not-a-timestamp", "2026-13-01T00:00:00Z", "2026-02-30T00:00:00Z", "2026-08-11 00:00:00Z",
       "2026-08-11T00:00:00", "2026-8-11T00:00:00Z", "2026-08-11T24:00:00Z", "2026-08-11T00:00:00.",
     ] {
-    let rejected = @protocol.session_update_apply(
-      state,
-      SessionInfoUpdate({
-        title: Omitted,
-        updated_at: Value(timestamp),
-        meta: update_test_omitted_json(),
-      }),
-    )
-    match rejected {
-      Err(InvalidTimestamp(field="updatedAt", value=invalid)) =>
+    try
+      @protocol.session_update_apply(
+        state,
+        SessionInfoUpdate({
+          title: Omitted,
+          updated_at: Value(timestamp),
+          meta: update_test_omitted_json(),
+        }),
+      )
+    catch {
+      InvalidTimestamp(field="updatedAt", value=invalid) =>
         assert_eq(invalid, timestamp)
+      _ => fail("expected invalid timestamp to be rejected: " + timestamp)
+    } noraise {
       _ => fail("expected invalid timestamp to be rejected: " + timestamp)
     }
   }
@@ -900,11 +829,7 @@ test "e10 fold session info update tri-state and timestamp validation" {
       meta: update_test_omitted_json(),
     }),
   )
-  match leap {
-    Ok(state) =>
-      assert_eq(state.session_updated_at, Value("2028-02-29T23:59:60Z"))
-    Err(_) => fail("expected leap-day leap-second timestamp to apply")
-  }
+  assert_eq(leap.session_updated_at, Value("2028-02-29T23:59:60Z"))
   let other = update_test_fold()
   let isolated = @protocol.session_update_apply(
     other,
@@ -914,18 +839,13 @@ test "e10 fold session info update tri-state and timestamp validation" {
       meta: update_test_omitted_json(),
     }),
   )
-  match isolated {
-    Ok(isolated) => {
-      assert_eq(isolated.session_title, Value("Other session"))
-      assert_eq(state.session_title, Value("Renamed"))
-    }
-    Err(_) => fail("expected independent session fold to apply")
-  }
+  assert_eq(isolated.session_title, Value("Other session"))
+  assert_eq(state.session_title, Value("Renamed"))
 }
 
 ///|
 test "e11 fold usage update replaces prior usage" {
-  let first = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     update_test_fold(),
     UsageUpdate({
       used: 128,
@@ -938,10 +858,6 @@ test "e11 fold usage update replaces prior usage" {
       meta: update_test_omitted_json(),
     }),
   )
-  let state = match first {
-    Ok(state) => state
-    Err(_) => fail("expected usage update to apply")
-  }
   match state.usage {
     Some(usage) => {
       assert_eq(usage.used, 128UL)
@@ -957,27 +873,19 @@ test "e11 fold usage update replaces prior usage" {
     meta: update_test_omitted_json(),
   }
   let replaced = @protocol.session_update_apply(state, UsageUpdate(replacement))
-  match replaced {
-    Ok(state) =>
-      match state.usage {
-        Some(usage) => assert_eq(usage, replacement)
-        None => fail("expected replacement usage to be recorded")
-      }
-    Err(_) => fail("expected replacement usage update to apply")
+  match replaced.usage {
+    Some(usage) => assert_eq(usage, replacement)
+    None => fail("expected replacement usage to be recorded")
   }
 }
 
 ///|
 test "fold session update apply is pure and deterministic" {
   let initial = update_test_fold()
-  let first = @protocol.session_update_apply(
+  let state = @protocol.session_update_apply(
     initial,
     UserMessageChunk(update_test_chunk("Hello")),
   )
-  let state = match first {
-    Ok(state) => state
-    Err(_) => fail("expected user message chunk to apply")
-  }
   let again_a = @protocol.session_update_apply(
     state,
     UserMessageChunk(update_test_chunk(" again")),
@@ -986,16 +894,11 @@ test "fold session update apply is pure and deterministic" {
     state,
     UserMessageChunk(update_test_chunk(" again")),
   )
-  match (again_a, again_b) {
-    (Ok(a), Ok(b)) => {
-      assert_eq(a, b)
-      assert_eq(state.user_messages.length(), 1)
-      assert_eq(state.user_messages[0].blocks.length(), 1)
-      assert_eq(a.user_messages.length(), 1)
-      assert_eq(a.user_messages[0].blocks.length(), 2)
-    }
-    _ => fail("expected deterministic chunk application")
-  }
+  assert_eq(again_a, again_b)
+  assert_eq(state.user_messages.length(), 1)
+  assert_eq(state.user_messages[0].blocks.length(), 1)
+  assert_eq(again_a.user_messages.length(), 1)
+  assert_eq(again_a.user_messages[0].blocks.length(), 2)
   let mode = @protocol.session_update_apply(
     state,
     CurrentModeUpdate({
@@ -1003,11 +906,6 @@ test "fold session update apply is pure and deterministic" {
       meta: update_test_omitted_json(),
     }),
   )
-  match mode {
-    Ok(state) => {
-      assert_eq(state.known_modes, ["default", "extended"])
-      assert_eq(state.user_messages.length(), 1)
-    }
-    Err(_) => fail("expected known mode update to apply")
-  }
+  assert_eq(mode.known_modes, ["default", "extended"])
+  assert_eq(mode.user_messages.length(), 1)
 }

@@ -29,7 +29,7 @@ pub fn client_adapter_state_new(protocol~ : @colmugx/acp/client/protocol.ClientP
 
 pub async fn client_connect_process(endpoint_factory~ : (@connection.RuntimeOutboundChannel[ClientAdapterCompletion]) -> ClientEndpoint, initial_state~ : ClientAdapterState, handlers~ : @runtime.RuntimeHandlerPort, command~ : String, args? : Array[String], extra_env? : Map[String, String], inherit_env? : Bool, spawned? : (@runtime.RuntimeProcessPorts) -> Unit, options? : @runtime.RuntimeOptions, trace? : (@runtime.RuntimeTraceEvent) -> Unit) -> Unit
 
-pub fn client_connection(request_broker~ : async (@message.AgentRequest) -> Result[ClientReply, ClientConnectionError], notification_broker~ : (@message.AgentNotification) -> Result[Unit, ClientConnectionError]) -> ClientConnection
+pub fn client_connection(request_broker~ : async (@message.AgentRequest) -> ClientReply raise ClientConnectionError, notification_broker~ : (@message.AgentNotification) -> Unit raise ClientConnectionError) -> ClientConnection
 
 pub fn client_elicitation_service(form? : async (@colmugx/acp/protocol.ElicitationFormParams) -> @colmugx/acp/protocol.ElicitationCreateResult, url? : async (@colmugx/acp/protocol.ElicitationUrlParams) -> @colmugx/acp/protocol.ElicitationCreateResult, complete? : async (@colmugx/acp/protocol.ElicitationCompleteParams) -> Unit) -> ClientElicitationService raise @error.ClientCompositionError
 
@@ -37,7 +37,7 @@ pub fn client_file_system_service(read? : async (@colmugx/acp/protocol.ReadTextF
 
 pub fn[Env] client_program(@reader.Reader[Env, Result[ClientSpec, @error.ClientCompositionError]]) -> @reader.Reader[Env, Result[ClientEndpoint, @error.ClientCompositionError]]
 
-pub fn[Env] client_program_from((Env) -> Result[ClientSpec, @error.ClientCompositionError]) -> @reader.Reader[Env, Result[ClientEndpoint, @error.ClientCompositionError]]
+pub fn[Env] client_program_from((Env) -> ClientSpec raise @error.ClientCompositionError) -> @reader.Reader[Env, Result[ClientEndpoint, @error.ClientCompositionError]]
 
 pub fn client_runtime_owner_port(endpoint~ : ClientEndpoint, initial_state~ : ClientAdapterState) -> @connection.RuntimeOwnerPort[ClientAdapterState, ClientAdapterInvocation, ClientAdapterCompletion, ClientAdapterCommand]
 
@@ -47,7 +47,7 @@ pub async fn client_runtime_run_with_outbound(endpoint_factory~ : (@connection.R
 
 pub fn client_session_service(session_update~ : async (@session.SessionUpdateParams) -> Unit, request_permission~ : async (@colmugx/acp/protocol.RequestPermissionRequest) -> @colmugx/acp/protocol.RequestPermissionResponse) -> ClientSessionService
 
-pub fn client_spec(info~ : @colmugx/acp/protocol.Implementation, session~ : ClientSessionService, file_system? : ClientFileSystemService, terminal? : ClientTerminalService, elicitation? : ClientElicitationService, auth_status_update? : async (@colmugx/acp/protocol.AuthStatusUpdateParams) -> Unit) -> Result[ClientSpec, @error.ClientCompositionError]
+pub fn client_spec(info~ : @colmugx/acp/protocol.Implementation, session~ : ClientSessionService, file_system? : ClientFileSystemService, terminal? : ClientTerminalService, elicitation? : ClientElicitationService, auth_status_update? : async (@colmugx/acp/protocol.AuthStatusUpdateParams) -> Unit) -> ClientSpec raise @error.ClientCompositionError
 
 pub fn client_terminal_service(create~ : async (@colmugx/acp/protocol.TerminalCreateParams) -> @colmugx/acp/protocol.TerminalCreateResult, output~ : async (@colmugx/acp/protocol.TerminalOutputParams) -> @colmugx/acp/protocol.TerminalOutputResult, wait_for_exit~ : async (@colmugx/acp/protocol.TerminalWaitForExitParams) -> @colmugx/acp/protocol.TerminalWaitForExitResult, kill~ : async (@colmugx/acp/protocol.TerminalKillParams) -> @colmugx/acp/protocol.TerminalKillResult, release~ : async (@colmugx/acp/protocol.TerminalReleaseParams) -> @colmugx/acp/protocol.TerminalReleaseResult) -> ClientTerminalService
 
@@ -155,8 +155,8 @@ pub fn ClientAdapterStep::not_equal(Self, Self) -> Bool
 pub fn ClientAdapterStep::to_repr(Self) -> @debug.Repr
 
 pub struct ClientConnection {
-  request_broker : async (@message.AgentRequest) -> Result[ClientReply, ClientConnectionError]
-  notification_broker : (@message.AgentNotification) -> Result[Unit, ClientConnectionError]
+  request_broker : async (@message.AgentRequest) -> ClientReply raise ClientConnectionError
+  notification_broker : (@message.AgentNotification) -> Unit raise ClientConnectionError
 }
 pub async fn ClientConnection::auth_status(Self, @colmugx/acp/protocol.AuthStatusParams) -> @colmugx/acp/protocol.AuthStatusResult raise ClientConnectionError
 pub async fn ClientConnection::authenticate(Self, @colmugx/acp/protocol.AuthenticateParams) -> @colmugx/acp/protocol.AuthenticateResult raise ClientConnectionError
@@ -266,13 +266,13 @@ pub type ClientElicitationFormHandler = async (@colmugx/acp/protocol.Elicitation
 
 pub type ClientElicitationUrlHandler = async (@colmugx/acp/protocol.ElicitationUrlParams) -> @colmugx/acp/protocol.ElicitationCreateResult
 
-pub type ClientNotificationBroker = (@message.AgentNotification) -> Result[Unit, ClientConnectionError]
+pub type ClientNotificationBroker = (@message.AgentNotification) -> Unit raise ClientConnectionError
 
 pub type ClientProgram[Env] = @reader.Reader[Env, Result[ClientEndpoint, @error.ClientCompositionError]]
 
 pub type ClientReadTextFileHandler = async (@colmugx/acp/protocol.ReadTextFileParams) -> @colmugx/acp/protocol.ReadTextFileResult
 
-pub type ClientRequestBroker = async (@message.AgentRequest) -> Result[ClientReply, ClientConnectionError]
+pub type ClientRequestBroker = async (@message.AgentRequest) -> ClientReply raise ClientConnectionError
 
 pub type ClientRequestPermissionHandler = async (@colmugx/acp/protocol.RequestPermissionRequest) -> @colmugx/acp/protocol.RequestPermissionResponse
 

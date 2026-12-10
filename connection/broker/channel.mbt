@@ -38,10 +38,14 @@ pub fn[C] agent_context_over_channel(
   channel~ : RuntimeOutboundChannel[C],
 ) -> AgentContext {
   agent_context(
-    request_broker=async fn(request) {
+    request_broker=async fn(
+      request,
+    ) -> @agent.AgentOutboundReply raise @agent.AgentContextError {
       broker_channel_agent_request(channel, request)
     },
-    notification_broker=async fn(notification) {
+    notification_broker=async fn(
+      notification,
+    ) -> Unit raise @agent.AgentContextError {
       broker_channel_agent_notification(channel, notification)
     },
   )
@@ -65,29 +69,24 @@ pub fn[C] agent_context_over_channel(
 async fn[C] broker_channel_agent_request(
   channel : RuntimeOutboundChannel[C],
   request : ClientRequest,
-) -> Result[AgentOutboundReply, AgentContextError] {
+) -> AgentOutboundReply raise AgentContextError {
   let method_name = request.method_name()
-  let payload = Ok(broker_client_request_payload(request)) catch {
-    _ => Err(AgentContextError::AgentContextBrokerFailure(method_name~))
+  let payload = try broker_client_request_payload(request) catch {
+    _ => raise AgentContextBrokerFailure(method_name~)
+  } noraise {
+    payload => payload
   }
-  match payload {
-    Err(error) => Err(error)
-    Ok(payload) => {
-      let response = Ok(
-        channel.submit_request(
-          method_name=payload.method_name,
-          params=payload.params,
-        ),
-      ) catch {
-        error => Err(broker_channel_agent_exception(method_name~, error))
-      }
-      match response {
-        Err(error) => Err(error)
-        Ok(response) =>
-          broker_channel_agent_reply(request, response, method_name~)
-      }
-    }
+  let response = try
+    channel.submit_request(
+      method_name=payload.method_name,
+      params=payload.params,
+    )
+  catch {
+    error => raise broker_channel_agent_exception(method_name~, error)
+  } noraise {
+    response => response
   }
+  broker_channel_agent_reply(request, response, method_name~)
 }
 
 ///|
@@ -100,23 +99,22 @@ async fn[C] broker_channel_agent_request(
 async fn[C] broker_channel_agent_notification(
   channel : RuntimeOutboundChannel[C],
   notification : ClientNotification,
-) -> Result[Unit, AgentContextError] {
+) -> Unit raise AgentContextError {
   let method_name = notification.method_name()
-  let payload = Ok(broker_client_notification_payload(notification)) catch {
-    _ => Err(AgentContextError::AgentContextBrokerFailure(method_name~))
+  let payload = try broker_client_notification_payload(notification) catch {
+    _ => raise AgentContextBrokerFailure(method_name~)
+  } noraise {
+    payload => payload
   }
-  match payload {
-    Err(error) => Err(error)
-    Ok(payload) =>
-      try {
-        channel.submit_notification(
-          method_name=payload.method_name,
-          params=payload.params,
-        )
-        Ok(())
-      } catch {
-        error => Err(broker_channel_agent_exception(method_name~, error))
-      }
+  try
+    channel.submit_notification(
+      method_name=payload.method_name,
+      params=payload.params,
+    )
+  catch {
+    error => raise broker_channel_agent_exception(method_name~, error)
+  } noraise {
+    _ => ()
   }
 }
 
@@ -145,17 +143,19 @@ fn broker_channel_agent_reply(
   request : ClientRequest,
   response : JsonRpcResponse,
   method_name~ : String,
-) -> Result[AgentOutboundReply, AgentContextError] {
+) -> AgentOutboundReply raise AgentContextError {
   match response {
     Success(success) =>
-      Ok(broker_decode_client_request_result(request, success.result)) catch {
-        _ => Err(AgentContextReplyMismatch(method_name~))
+      try broker_decode_client_request_result(request, success.result) catch {
+        _ => raise AgentContextReplyMismatch(method_name~)
+      } noraise {
+        reply => reply
       }
     Error(failure) =>
       if failure.error.code == RequestCancelled {
-        Err(AgentContextCancelled(method_name~))
+        raise AgentContextCancelled(method_name~)
       } else {
-        Err(AgentContextBrokerFailure(method_name~))
+        raise AgentContextBrokerFailure(method_name~)
       }
   }
 }
@@ -183,10 +183,14 @@ pub fn[C] client_connection_over_channel(
   channel~ : RuntimeOutboundChannel[C],
 ) -> ClientConnection {
   client_connection(
-    request_broker=async fn(request) {
+    request_broker=async fn(
+      request,
+    ) -> @client.ClientReply raise @client.ClientConnectionError {
       broker_channel_client_request(channel, request)
     },
-    notification_broker=notification => {
+    notification_broker=fn(
+      notification,
+    ) -> Unit raise @client.ClientConnectionError {
       broker_channel_client_notification(channel, notification)
     },
   )
@@ -212,29 +216,25 @@ pub fn[C] client_connection_over_channel(
 async fn[C] broker_channel_client_request(
   channel : RuntimeOutboundChannel[C],
   request : AgentRequest,
-) -> Result[ClientReply, ClientConnectionError] {
+) -> ClientReply raise ClientConnectionError {
   let method_name = request.method_name()
-  let payload = Ok(broker_agent_request_payload(request)) catch {
-    _ => Err(ClientConnectionError::ClientConnectionBrokerFailure(method_name~))
+  let payload = try broker_agent_request_payload(request) catch {
+    _ =>
+      raise ClientConnectionError::ClientConnectionBrokerFailure(method_name~)
+  } noraise {
+    payload => payload
   }
-  match payload {
-    Err(error) => Err(error)
-    Ok(payload) => {
-      let response = Ok(
-        channel.submit_request(
-          method_name=payload.method_name,
-          params=payload.params,
-        ),
-      ) catch {
-        error => Err(broker_channel_client_exception(method_name~, error))
-      }
-      match response {
-        Err(error) => Err(error)
-        Ok(response) =>
-          broker_channel_client_reply(request, response, method_name~)
-      }
-    }
+  let response = try
+    channel.submit_request(
+      method_name=payload.method_name,
+      params=payload.params,
+    )
+  catch {
+    error => raise broker_channel_client_exception(method_name~, error)
+  } noraise {
+    response => response
   }
+  broker_channel_client_reply(request, response, method_name~)
 }
 
 ///|
@@ -254,24 +254,24 @@ async fn[C] broker_channel_client_request(
 fn[C] broker_channel_client_notification(
   channel : RuntimeOutboundChannel[C],
   notification : AgentNotification,
-) -> Result[Unit, ClientConnectionError] {
+) -> Unit raise ClientConnectionError {
   let method_name = notification.method_name()
-  let payload = Ok(broker_agent_notification_payload(notification)) catch {
-    _ => Err(ClientConnectionError::ClientConnectionBrokerFailure(method_name~))
+  let payload = try broker_agent_notification_payload(notification) catch {
+    _ =>
+      raise ClientConnectionError::ClientConnectionBrokerFailure(method_name~)
+  } noraise {
+    payload => payload
   }
-  match payload {
-    Err(error) => Err(error)
-    Ok(payload) =>
-      match
-        channel.submit_notification_sync(
-          method_name=payload.method_name,
-          params=payload.params,
-        ) {
-        Ok(_) => Ok(())
-        Err(EventQueueClosed) => Err(ClientConnectionUnavailable(method_name~))
-        Err(EventQueueBackpressure(_)) | Err(_) =>
-          Err(ClientConnectionBrokerFailure(method_name~))
-      }
+  try
+    channel.submit_notification_sync(
+      method_name=payload.method_name,
+      params=payload.params,
+    )
+  catch {
+    EventQueueClosed => raise ClientConnectionUnavailable(method_name~)
+    _ => raise ClientConnectionBrokerFailure(method_name~)
+  } noraise {
+    _ => ()
   }
 }
 
@@ -299,24 +299,24 @@ fn broker_channel_client_reply(
   request : AgentRequest,
   response : JsonRpcResponse,
   method_name~ : String,
-) -> Result[ClientReply, ClientConnectionError] {
+) -> ClientReply raise ClientConnectionError {
   match response {
     Success(success) =>
-      Ok(broker_decode_agent_request_result(request, success.result)) catch {
+      try broker_decode_agent_request_result(request, success.result) catch {
         _ =>
-          Err(
-            ClientConnectionReplyMismatch(
-              method_name~,
-              expected=method_name,
-              actual=BrokerChannelMalformedResult,
-            ),
+          raise ClientConnectionReplyMismatch(
+            method_name~,
+            expected=method_name,
+            actual=BrokerChannelMalformedResult,
           )
+      } noraise {
+        reply => reply
       }
     Error(failure) =>
       if failure.error.code == RequestCancelled {
-        Err(ClientConnectionCancelled(method_name~))
+        raise ClientConnectionCancelled(method_name~)
       } else {
-        Err(ClientConnectionBrokerFailure(method_name~))
+        raise ClientConnectionBrokerFailure(method_name~)
       }
   }
 }
