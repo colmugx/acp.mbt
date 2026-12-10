@@ -51,7 +51,7 @@ fn v1_index_msgs(
 pub fn session_update_apply_all(
   state : SessionUpdateFold,
   updates : ArrayView[SessionUpdate],
-) -> Result[SessionUpdateFold, SessionUpdateFoldError] {
+) -> SessionUpdateFold raise SessionUpdateFoldError {
   let mut user_messages = state.user_messages
   let mut user_owned = false
   let user_idx : Map[String, Int32] = Map([])
@@ -104,7 +104,7 @@ pub fn session_update_apply_all(
           tool_owned = true
         }
         if tool_idx.contains(call.tool_call_id) {
-          return Err(DuplicateToolCall(tool_call_id=call.tool_call_id))
+          raise DuplicateToolCall(tool_call_id=call.tool_call_id)
         }
         tool_idx[call.tool_call_id] = tool_calls.length()
         tool_calls.push(call)
@@ -120,7 +120,7 @@ pub fn session_update_apply_all(
         match tool_idx.get(patch.tool_call_id) {
           Some(i) =>
             tool_calls[i] = session_update_patch_tool_call(tool_calls[i], patch)
-          None => return Err(UnknownToolCall(tool_call_id=patch.tool_call_id))
+          None => raise UnknownToolCall(tool_call_id=patch.tool_call_id)
         }
       }
       Plan(v) => plan = Some(v)
@@ -130,7 +130,7 @@ pub fn session_update_apply_all(
         if session_update_mode_known(state.known_modes, v.current_mode_id) {
           current_mode_id = Some(v.current_mode_id)
         } else {
-          return Err(UnknownMode(mode_id=v.current_mode_id))
+          raise UnknownMode(mode_id=v.current_mode_id)
         }
       ConfigOptionUpdate(v) => config_options = v.config_options.copy()
       SessionInfoUpdate(v) => {
@@ -145,14 +145,14 @@ pub fn session_update_apply_all(
             if session_update_is_valid_timestamp(ts) {
               session_updated_at = Value(ts)
             } else {
-              return Err(InvalidTimestamp(field="updatedAt", value=ts))
+              raise InvalidTimestamp(field="updatedAt", value=ts)
             }
         }
       }
       UsageUpdate(v) => usage = Some(v)
     }
   }
-  Ok({
+  {
     ..state,
     user_messages,
     agent_messages,
@@ -165,5 +165,5 @@ pub fn session_update_apply_all(
     session_title,
     session_updated_at,
     usage,
-  })
+  }
 }

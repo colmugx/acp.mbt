@@ -26,7 +26,7 @@ test "bench_transport_framing_chunked_32kb" (b : @bench.T) {
 ///|
 test "bench_transport_framing_100_frames" (b : @bench.T) {
   let buf = StringBuilder()
-  for i = 0; i < 100; i = i + 1 {
+  for _ in 0..<100 {
     buf.write_string(
       "{\"jsonrpc\":\"2.0\",\"method\":\"session/update\",\"params\":{\"sessionId\":\"s1\",\"update\":{\"sessionUpdate\":\"agent_message_chunk\",\"content\":{\"type\":\"text\",\"text\":\"hello world\"}}}}\n",
     )
@@ -49,7 +49,7 @@ test "bench_jsonrpc_encode_decode_100" (b : @bench.T) {
   let msg = @jsonrpc.jsonrpc_decode(sample) catch { _ => abort("unreachable") }
   b.bench(fn() {
     let mut total = 0
-    for i = 0; i < 100; i = i + 1 {
+    for _ in 0..<100 {
       let encoded = @jsonrpc.jsonrpc_encode(msg) catch {
         _ => abort("unreachable")
       }
@@ -71,7 +71,7 @@ test "bench_protocol_v1_session_update_roundtrip_100" (b : @bench.T) {
   let json = @json.parse(raw) catch { _ => abort("unreachable") }
   b.bench(fn() {
     let mut count = 0
-    for i = 0; i < 100; i = i + 1 {
+    for _ in 0..<100 {
       let parsed = @protocol.session_update_from_json(json) catch {
         _ => abort("unreachable")
       }
@@ -93,7 +93,7 @@ test "bench_experimental_v2_session_update_roundtrip_100" (b : @bench.T) {
   let json = @json.parse(raw) catch { _ => abort("unreachable") }
   b.bench(fn() {
     let mut count = 0
-    for i = 0; i < 100; i = i + 1 {
+    for _ in 0..<100 {
       let parsed = @experimental.experimental_v2_decode_session_update(json) catch {
         _ => abort("unreachable")
       }
@@ -118,11 +118,9 @@ test "bench_experimental_v2_session_fold_500_chunks" (b : @bench.T) {
   }
   b.bench(fn() {
     let mut state = @experimental.experimental_v2_session_fold_new()
-    for i = 0; i < 500; i = i + 1 {
-      state = match
-        @experimental.experimental_v2_session_fold_apply(state, update) {
-        Ok(next) => next
-        Err(_) => abort("unreachable")
+    for _ in 0..<500 {
+      state = @experimental.experimental_v2_session_fold_apply(state, update) catch {
+        _ => abort("unreachable")
       }
     }
     b.keep(state.agent_messages.length())
@@ -140,13 +138,11 @@ test "bench_experimental_v2_session_fold_apply_all_500_chunks" (b : @bench.T) {
     500, update,
   )
   b.bench(fn() {
-    let state = match
-      @experimental.experimental_v2_session_fold_apply_all(
-        @experimental.experimental_v2_session_fold_new(),
-        updates,
-      ) {
-      Ok(next) => next
-      Err(_) => abort("unreachable")
+    let state = @experimental.experimental_v2_session_fold_apply_all(
+      @experimental.experimental_v2_session_fold_new(),
+      updates,
+    ) catch {
+      _ => abort("unreachable")
     }
     b.keep(state.agent_messages.length())
   })
@@ -161,10 +157,9 @@ test "bench_protocol_v1_session_fold_500_chunks" (b : @bench.T) {
   }
   b.bench(fn() {
     let mut state = @protocol.session_update_fold(known_modes=[])
-    for i = 0; i < 500; i = i + 1 {
-      state = match @protocol.session_update_apply(state, update) {
-        Ok(next) => next
-        Err(_) => abort("unreachable")
+    for _ in 0..<500 {
+      state = @protocol.session_update_apply(state, update) catch {
+        _ => abort("unreachable")
       }
     }
     b.keep(state.agent_messages.length())
@@ -180,13 +175,11 @@ test "bench_protocol_v1_session_fold_apply_all_500_chunks" (b : @bench.T) {
   }
   let updates : Array[@protocol.SessionUpdate] = Array::make(500, update)
   b.bench(fn() {
-    let state = match
-      @protocol.session_update_apply_all(
-        @protocol.session_update_fold(known_modes=[]),
-        updates,
-      ) {
-      Ok(next) => next
-      Err(_) => abort("unreachable")
+    let state = @protocol.session_update_apply_all(
+      @protocol.session_update_fold(known_modes=[]),
+      updates,
+    ) catch {
+      _ => abort("unreachable")
     }
     b.keep(state.agent_messages.length())
   })

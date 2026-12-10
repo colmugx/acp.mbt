@@ -45,7 +45,7 @@ fn agent_endpoint() -> @acp.AgentEndpoint {
     },
     sessions=@acp.agent_session_service(new_session~, prompt~, cancel~),
     support=@acp.agent_support(),
-  ).unwrap()
+  )
   @acp.agent_endpoint_from_spec(spec)
 }
 
@@ -179,8 +179,8 @@ fn client_endpoint(
         }
       },
     ),
-  ).unwrap()
-  @reader.Reader::run(@acp.client_program(@reader.Reader::pure(spec)), ()).unwrap()
+  )
+  @reader.Reader::run(@acp.client_program(@reader.Reader::pure(Ok(spec))), ()).unwrap()
 }
 
 ///|

@@ -430,7 +430,7 @@ fn jsonrpc_parse_int64_repr(
   let mut last_nz = -1
   let int_len = int_end - int_start
   let frac_len = frac_end - frac_start
-  for k = 0; k < int_len; k = k + 1 {
+  for k in 0..<int_len {
     let d = text.code_unit_at(int_start + k).to_int() - 0x30
     if d != 0 && first_nz < 0 {
       first_nz = k
@@ -440,7 +440,7 @@ fn jsonrpc_parse_int64_repr(
     }
     sig.push(d)
   }
-  for k = 0; k < frac_len; k = k + 1 {
+  for k in 0..<frac_len {
     let d = text.code_unit_at(frac_start + k).to_int() - 0x30
     let pos = int_len + k
     if d != 0 && first_nz < 0 {
@@ -472,7 +472,7 @@ fn jsonrpc_parse_int64_repr(
   let max_v : Int64 = 9223372036854775807L
   let mut acc : Int64 = 0L
   let total_digits = sig_len + trailing
-  for k = 0; k < total_digits; k = k + 1 {
+  for k in 0..<total_digits {
     let d64 = (if k < sig_len { sig[first_nz + k] } else { 0 }).to_int64()
     if negative {
       if acc < min_v / 10L || (acc == min_v / 10L && d64 > 8L) {

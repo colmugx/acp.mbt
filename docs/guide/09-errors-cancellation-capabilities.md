@@ -2,9 +2,10 @@
 
 ## 定位
 
-ACP 应把错误保留在正确边界：composition 错误在构造时失败，handler 错误在
-endpoint 边界归一，typed broker 错误返回给调用者，runtime/transport 错误进入
-显式错误和 redacted trace。capability 由实际 service presence 派生。
+ACP 应把错误保留在正确边界：composition 错误在构造时以 `raise` 失败，handler
+错误在 endpoint 边界归一，typed broker 错误以 `raise <TypedError>` 抛给调用者，
+runtime/transport 错误进入显式错误和 redacted trace。capability 由实际 service
+presence 派生。
 
 ## 前置
 

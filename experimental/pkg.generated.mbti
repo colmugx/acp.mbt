@@ -684,6 +684,8 @@ pub fn experimental_v2_require_object(@json.Json, path~ : String) -> Map[String,
 
 pub fn experimental_v2_session_fold_apply(ExperimentalV2SessionFold, ExperimentalV2Open[ExperimentalV2SessionUpdateKnown]) -> ExperimentalV2SessionFold raise ExperimentalV2SessionFoldError
 
+pub fn experimental_v2_session_fold_apply_all(ExperimentalV2SessionFold, ArrayView[ExperimentalV2Open[ExperimentalV2SessionUpdateKnown]]) -> ExperimentalV2SessionFold raise ExperimentalV2SessionFoldError
+
 pub fn experimental_v2_session_fold_new() -> ExperimentalV2SessionFold
 
 pub fn experimental_v2_split_wire_frame(String) -> ExperimentalV2WireFrameSplit
@@ -899,9 +901,6 @@ pub(all) suberror ExperimentalV2SessionFoldError {
   IllegalStateTransition(from~ : ExperimentalV2TurnPhase, to~ : ExperimentalV2TurnPhase)
   PlanVariantMissingPlanId
 }
-pub fn ExperimentalV2SessionFoldError::equal(Self, Self) -> Bool
-pub fn ExperimentalV2SessionFoldError::not_equal(Self, Self) -> Bool
-pub fn ExperimentalV2SessionFoldError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
 #derive(Eq, @debug.Debug)
@@ -2126,9 +2125,6 @@ pub(all) struct ExperimentalV2FoldedMessage {
   blocks : Array[ExperimentalV2Open[ExperimentalV2ContentBlockKnown]]
   meta : @json.Json?
 }
-pub fn ExperimentalV2FoldedMessage::equal(Self, Self) -> Bool
-pub fn ExperimentalV2FoldedMessage::not_equal(Self, Self) -> Bool
-pub fn ExperimentalV2FoldedMessage::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ExperimentalV2FoldedPlan {
@@ -2136,9 +2132,6 @@ pub(all) struct ExperimentalV2FoldedPlan {
   content : ExperimentalV2Open[ExperimentalV2PlanUpdateContentKnown]
   meta : @json.Json?
 }
-pub fn ExperimentalV2FoldedPlan::equal(Self, Self) -> Bool
-pub fn ExperimentalV2FoldedPlan::not_equal(Self, Self) -> Bool
-pub fn ExperimentalV2FoldedPlan::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ExperimentalV2FoldedTerminal {
@@ -2150,9 +2143,6 @@ pub(all) struct ExperimentalV2FoldedTerminal {
   meta : ExperimentalV2Patch[@json.Json]
   output_chunks : Array[String]
 }
-pub fn ExperimentalV2FoldedTerminal::equal(Self, Self) -> Bool
-pub fn ExperimentalV2FoldedTerminal::not_equal(Self, Self) -> Bool
-pub fn ExperimentalV2FoldedTerminal::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ExperimentalV2FoldedToolCall {
@@ -2166,9 +2156,6 @@ pub(all) struct ExperimentalV2FoldedToolCall {
   raw_output : ExperimentalV2Patch[@json.Json]
   meta : ExperimentalV2Patch[@json.Json]
 }
-pub fn ExperimentalV2FoldedToolCall::equal(Self, Self) -> Bool
-pub fn ExperimentalV2FoldedToolCall::not_equal(Self, Self) -> Bool
-pub fn ExperimentalV2FoldedToolCall::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ExperimentalV2ForkSessionParams {
@@ -2815,9 +2802,6 @@ pub(all) struct ExperimentalV2SessionFold {
   usage : ExperimentalV2UsageUpdate?
   preserved : Array[ExperimentalV2Open[ExperimentalV2SessionUpdateKnown]]
 }
-pub fn ExperimentalV2SessionFold::equal(Self, Self) -> Bool
-pub fn ExperimentalV2SessionFold::not_equal(Self, Self) -> Bool
-pub fn ExperimentalV2SessionFold::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ExperimentalV2SessionInfo {
@@ -3149,9 +3133,6 @@ pub(all) enum ExperimentalV2TurnPhase {
   TurnRunning
   TurnRequiresAction
 }
-pub fn ExperimentalV2TurnPhase::equal(Self, Self) -> Bool
-pub fn ExperimentalV2TurnPhase::not_equal(Self, Self) -> Bool
-pub fn ExperimentalV2TurnPhase::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ExperimentalV2UpdateSessionNotification {

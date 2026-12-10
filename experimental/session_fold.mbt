@@ -385,7 +385,6 @@ fn FoldBatch::apply_msg_chunk(
       self.owned_blocks[(bucket.to_int64() << 32) | i.to_int64()] = true
     }
   }
-  { ..state, terminals, }
 }
 
 ///|
@@ -511,7 +510,7 @@ fn FoldBatch::push_preserved(
 fn FoldBatch::apply_one(
   self : FoldBatch,
   update : ExperimentalV2SessionUpdate,
-) -> ExperimentalV2SessionFoldError? {
+) -> Unit raise ExperimentalV2SessionFoldError {
   match update {
     Known(UpdateUserMessageChunk(c)) => self.apply_msg_chunk(0, c)
     Known(UpdateUserMessage(u)) => self.apply_msg_upsert(0, u)
@@ -527,9 +526,7 @@ fn FoldBatch::apply_one(
         }
         Known(StateRequiresAction(_)) =>
           if self.phase is TurnIdle {
-            return Some(
-              IllegalStateTransition(from=self.phase, to=TurnRequiresAction),
-            )
+            raise IllegalStateTransition(from=self.phase, to=TurnRequiresAction)
           } else {
             self.phase = TurnRequiresAction
           }
@@ -556,8 +553,7 @@ fn FoldBatch::apply_one(
     Known(UpdateToolCallContentChunk(c)) => {
       self.ensure_tools()
       match self.tool_idx.get(c.tool_call_id) {
-        None =>
-          return Some(ChunkForUnknownToolCall(tool_call_id=c.tool_call_id))
+        None => raise ChunkForUnknownToolCall(tool_call_id=c.tool_call_id)
         Some(i) => {
           let key = (3L << 32) | i.to_int64()
           let call = self.tool_calls[i]
@@ -622,7 +618,7 @@ fn FoldBatch::apply_one(
         Extension(raw~, ..) | Future(raw~, ..) =>
           match fold_raw_plan_id(raw) {
             Some(id) => id
-            None => return Some(PlanVariantMissingPlanId)
+            None => raise PlanVariantMissingPlanId
           }
       }
       self.ensure_plans()
@@ -654,7 +650,6 @@ fn FoldBatch::apply_one(
     Known(UpdateUsage(u)) => self.usage = Some(u)
     Extension(..) | Future(..) => self.push_preserved(update)
   }
-  None
 }
 
 ///|
@@ -662,15 +657,12 @@ fn FoldBatch::apply_one(
 pub fn experimental_v2_session_fold_apply_all(
   state : ExperimentalV2SessionFold,
   updates : ArrayView[ExperimentalV2SessionUpdate],
-) -> Result[ExperimentalV2SessionFold, ExperimentalV2SessionFoldError] {
+) -> ExperimentalV2SessionFold raise ExperimentalV2SessionFoldError {
   let batch = FoldBatch::from(state)
   for u in updates {
-    match batch.apply_one(u) {
-      Some(err) => return Err(err)
-      None => ()
-    }
+    batch.apply_one(u)
   }
-  Ok(batch.finish())
+  batch.finish()
 }
 
 ///|
@@ -678,10 +670,8 @@ pub fn experimental_v2_session_fold_apply_all(
 pub fn experimental_v2_session_fold_apply(
   state : ExperimentalV2SessionFold,
   update : ExperimentalV2SessionUpdate,
-) -> Result[ExperimentalV2SessionFold, ExperimentalV2SessionFoldError] {
+) -> ExperimentalV2SessionFold raise ExperimentalV2SessionFoldError {
   let batch = FoldBatch::from(state)
-  match batch.apply_one(update) {
-    Some(err) => Err(err)
-    None => Ok(batch.finish())
-  }
+  batch.apply_one(update)
+  batch.finish()
 }

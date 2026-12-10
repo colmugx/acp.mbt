@@ -68,22 +68,15 @@ test "invariant_v1_fold_batch_equals_sequential_and_immutable" {
       "{\"sessionUpdate\":\"agent_message_chunk\",\"messageId\":\"m1\",\"content\":{\"type\":\"text\",\"text\":\"b\"}}",
     ),
   )
-  let base = match
-    @protocol.session_update_apply(
-      @protocol.session_update_fold(known_modes=[]),
-      chunk1,
-    ) {
-    Ok(s) => s
-    Err(_) => fail("unexpected")
-  }
+  let base = @protocol.session_update_apply(
+    @protocol.session_update_fold(known_modes=[]),
+    chunk1,
+  )
   let base_blocks_before = base.agent_messages[0].blocks.length()
   let batch = @protocol.session_update_apply_all(base, [chunk2, chunk2, chunk2])
-  let mut seq = Ok(base)
+  let mut seq = base
   for u in [chunk2, chunk2, chunk2] {
-    seq = match seq {
-      Ok(s) => @protocol.session_update_apply(s, u)
-      Err(e) => Err(e)
-    }
+    seq = @protocol.session_update_apply(seq, u)
   }
   assert_eq(batch, seq)
   // Input state must remain strictly unmutated.
@@ -110,29 +103,27 @@ test "invariant_v2_fold_batch_equals_sequential_and_error_atomic" {
       "{\"sessionUpdate\":\"state_update\",\"state\":\"requires_action\"}",
     ),
   )
-  let base = match
-    @experimental.experimental_v2_session_fold_apply(
-      @experimental.experimental_v2_session_fold_new(),
-      c1,
-    ) {
-    Ok(s) => s
-    Err(_) => fail("unexpected")
-  }
+  let base = @experimental.experimental_v2_session_fold_apply(
+    @experimental.experimental_v2_session_fold_new(),
+    c1,
+  )
   let batch_ok = @experimental.experimental_v2_session_fold_apply_all(base, [
     c2, c2,
   ])
-  let mut seq_ok = Ok(base)
+  let mut seq_ok = base
   for u in [c2, c2] {
-    seq_ok = match seq_ok {
-      Ok(s) => @experimental.experimental_v2_session_fold_apply(s, u)
-      Err(e) => Err(e)
-    }
+    seq_ok = @experimental.experimental_v2_session_fold_apply(seq_ok, u)
   }
   assert_eq(batch_ok, seq_ok)
-  // Mid-batch error (idle -> requires_action) must fail atomically without mutating `base`.
-  let batch_err = @experimental.experimental_v2_session_fold_apply_all(base, [
-    c2, bad_state,
-  ])
-  assert_true(batch_err is Err(_))
+  // Mid-batch error (idle -> requires_action) must fail atomically without
+  // mutating `base`.
+  try
+    @experimental.experimental_v2_session_fold_apply_all(base, [c2, bad_state])
+  catch {
+    IllegalStateTransition(from=TurnIdle, to=TurnRequiresAction) => ()
+    _ => fail("expected the mid-batch rejection")
+  } noraise {
+    _ => fail("expected the mid-batch rejection")
+  }
   assert_eq(base.agent_messages[0].blocks.length(), 1)
 }
