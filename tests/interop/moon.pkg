@@ -1,7 +1,7 @@
 import {
   "colmugx/acp/client",
   "colmugx/acp/client/protocol" @client_protocol,
-  "colmugx/acp/connection/broker",
+  "colmugx/acp/internal/broker",
   "colmugx/acp/jsonrpc",
   "colmugx/acp/protocol" @protocol_data,
   "colmugx/acp/protocol/session" @session_protocol,
