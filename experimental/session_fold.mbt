@@ -1,8 +1,5 @@
 ///|
-/// Phase of one session's foreground-work lifecycle as reported by
-/// `state_update` notifications.  `TurnIdle` is the initial phase: a fresh
-/// session has no foreground work, and the first `running` report starts a
-/// turn without the fold needing the prompt request that caused it.
+/// Phase of one session's foreground-work lifecycle.
 #derive(Eq, Debug)
 pub(all) enum ExperimentalV2TurnPhase {
   TurnIdle
@@ -11,16 +8,7 @@ pub(all) enum ExperimentalV2TurnPhase {
 }
 
 ///|
-pub extend ExperimentalV2TurnPhase with Eq::{not_equal, equal}
-
-///|
-pub extend ExperimentalV2TurnPhase with @moonbitlang/core/debug.Debug::{to_repr}
-
-///|
-/// Structured failures raised while folding typed v2 session updates into
-/// consumer state.  These are consumer-side aggregation failures, not wire
-/// decode failures: a typed update that reaches the fold already decoded
-/// cleanly.
+/// Structured failures raised while folding typed v2 session updates.
 #derive(Eq, Debug)
 pub(all) suberror ExperimentalV2SessionFoldError {
   ChunkForUnknownToolCall(tool_call_id~ : String)
@@ -32,17 +20,7 @@ pub(all) suberror ExperimentalV2SessionFoldError {
 }
 
 ///|
-pub extend ExperimentalV2SessionFoldError with Eq::{not_equal, equal}
-
-///|
-pub extend ExperimentalV2SessionFoldError with @moonbitlang/core/debug.Debug::{
-  to_repr,
-}
-
-///|
 /// One message aggregated from content chunks and whole-message upserts.
-/// Chunk `_meta` is chunk-scoped and never folded; only upsert `_meta`
-/// patches the `meta` slot.
 #derive(Eq, Debug)
 pub(all) struct ExperimentalV2FoldedMessage {
   message_id : String
@@ -51,19 +29,7 @@ pub(all) struct ExperimentalV2FoldedMessage {
 }
 
 ///|
-pub extend ExperimentalV2FoldedMessage with Eq::{not_equal, equal}
-
-///|
-pub extend ExperimentalV2FoldedMessage with @moonbitlang/core/debug.Debug::{
-  to_repr,
-}
-
-///|
-/// One tool call aggregated from `tool_call_update` upserts and
-/// `tool_call_content_chunk` appends.  Every field keeps the applied result
-/// of the tri-state patches: `PatchOmitted` is both the first-update client
-/// default and the state a `null` clear returns to, so an unset or cleared
-/// field is never fabricated into a placeholder value.
+/// One tool call aggregated from `tool_call_update` and `tool_call_content_chunk`.
 #derive(Eq, Debug)
 pub(all) struct ExperimentalV2FoldedToolCall {
   tool_call_id : String
@@ -78,22 +44,7 @@ pub(all) struct ExperimentalV2FoldedToolCall {
 }
 
 ///|
-pub extend ExperimentalV2FoldedToolCall with Eq::{not_equal, equal}
-
-///|
-pub extend ExperimentalV2FoldedToolCall with @moonbitlang/core/debug.Debug::{
-  to_repr,
-}
-
-///|
-/// One agent-owned terminal aggregated from `terminal_update` upserts and
-/// `terminal_output_chunk` appends.  `output_chunks` stores the raw base64
-/// `data` strings in arrival order: each chunk is independently encoded and
-/// may split UTF-8 code points or ANSI sequences, so the fold never
-/// concatenates or decodes them.  `output` is the upsert snapshot slot — the
-/// agent's authoritative byte replacement — and is kept separate from the
-/// chunk log; a consumer renders the latest snapshot when present and
-/// otherwise decodes each chunk separately.
+/// One agent-owned terminal aggregated from `terminal_update` and `terminal_output_chunk`.
 #derive(Eq, Debug)
 pub(all) struct ExperimentalV2FoldedTerminal {
   terminal_id : String
@@ -106,18 +57,7 @@ pub(all) struct ExperimentalV2FoldedTerminal {
 }
 
 ///|
-pub extend ExperimentalV2FoldedTerminal with Eq::{not_equal, equal}
-
-///|
-pub extend ExperimentalV2FoldedTerminal with @moonbitlang/core/debug.Debug::{
-  to_repr,
-}
-
-///|
-/// One plan keyed by its `planId`.  Each `plan_update` replaces the whole
-/// folded plan for that id; the spec mandates every plan content variant,
-/// including custom or future ones, carries a `planId`, so even preserved
-/// raw variants are keyed and replace by id.
+/// One plan keyed by its `planId`.
 #derive(Eq, Debug)
 pub(all) struct ExperimentalV2FoldedPlan {
   plan_id : String
@@ -126,37 +66,7 @@ pub(all) struct ExperimentalV2FoldedPlan {
 }
 
 ///|
-pub extend ExperimentalV2FoldedPlan with Eq::{not_equal, equal}
-
-///|
-pub extend ExperimentalV2FoldedPlan with @moonbitlang/core/debug.Debug::{
-  to_repr,
-}
-
-///|
-/// Pure per-session consumer state for a stream of typed v2 session
-/// updates.  Same discipline as the v1 consumer fold: a pure function of
-/// `(state, update)` that allocates the next state without mutating the
-/// input, with no registry and no global state.  One session owns one fold
-/// value; the fold consumes typed `session/update` payloads only — prompt
-/// request/response acceptance is outside it, and a caller that wants a
-/// running baseline simply applies the `state_update`s as they arrive.
-///
-/// Replay needs no special mode: the pinned schema's `replayFrom` carries
-/// only a `start` cursor with no fold-relevant boundary information, so
-/// replaying a resumed session is applying the replayed update sequence
-/// from a fresh fold value.
-///
-/// Lifecycle: `stop_reason` is carried only by the `idle` state update (the
-/// running and requires-action payloads have no such field, so a stop
-/// reason on a non-idle state is structurally unreceivable).  Recording an
-/// idle transition overwrites the previous stop reason; a new `running`
-/// turn clears it, since the reason describes the foreground work that just
-/// ended.  Background updates MAY continue while idle and are accepted
-/// without moving the phase.  `session/cancel` itself is transport-level;
-/// the fold observes cancellation only when the `idle` state update with
-/// the `cancelled` stop reason arrives, and keeps accepting tool call and
-/// other updates until then, as the spec's cancel sequence requires.
+/// Pure per-session consumer state for a stream of typed v2 session updates.
 #derive(Eq, Debug)
 pub(all) struct ExperimentalV2SessionFold {
   phase : ExperimentalV2TurnPhase
@@ -177,15 +87,7 @@ pub(all) struct ExperimentalV2SessionFold {
 }
 
 ///|
-pub extend ExperimentalV2SessionFold with Eq::{not_equal, equal}
-
-///|
-pub extend ExperimentalV2SessionFold with @moonbitlang/core/debug.Debug::{
-  to_repr,
-}
-
-///|
-/// The initial consumer state for one session: idle, nothing reported yet.
+/// Initial consumer state for one session: idle, nothing reported yet.
 pub fn experimental_v2_session_fold_new() -> ExperimentalV2SessionFold {
   {
     phase: TurnIdle,
@@ -207,150 +109,42 @@ pub fn experimental_v2_session_fold_new() -> ExperimentalV2SessionFold {
 }
 
 ///|
-/// Apply one patch tri-state to a patch slot: omitted keeps, null clears
-/// back to omitted, a value replaces.
-fn[T] experimental_v2_fold_patch(
-  current : ExperimentalV2Patch[T],
+fn[T] fold_patch(
+  cur : ExperimentalV2Patch[T],
   patch : ExperimentalV2Patch[T],
 ) -> ExperimentalV2Patch[T] {
   match patch {
-    PatchOmitted => current
+    PatchOmitted => cur
     PatchNull => PatchOmitted
     PatchValue(_) => patch
   }
 }
 
 ///|
-/// Patch application for collection slots: like
-/// `experimental_v2_fold_patch` but a replaced array is copied so the fold
-/// never aliases an array the update value still holds.
-fn[T] experimental_v2_fold_patch_collection(
-  current : ExperimentalV2Patch[Array[T]],
+fn[T] fold_patch_arr(
+  cur : ExperimentalV2Patch[Array[T]],
   patch : ExperimentalV2Patch[Array[T]],
 ) -> ExperimentalV2Patch[Array[T]] {
   match patch {
-    PatchOmitted => current
+    PatchOmitted => cur
     PatchNull => PatchOmitted
-    PatchValue(values) => PatchValue(values.copy())
+    PatchValue(v) => PatchValue(v.copy())
   }
 }
 
 ///|
-/// Patch application for optional slots (message `meta`, session
-/// `title`/`updatedAt`/`_meta`): omitted keeps, null clears to `None`, a
-/// value sets.
-fn[T] experimental_v2_fold_patch_slot(
-  current : T?,
-  patch : ExperimentalV2Patch[T],
-) -> T? {
+fn[T] fold_patch_slot(cur : T?, patch : ExperimentalV2Patch[T]) -> T? {
   match patch {
-    PatchOmitted => current
+    PatchOmitted => cur
     PatchNull => None
-    PatchValue(value) => Some(value)
+    PatchValue(v) => Some(v)
   }
 }
 
 ///|
-/// Locate a folded message by id within one kind bucket.
-fn experimental_v2_fold_message_index(
-  messages : Array[ExperimentalV2FoldedMessage],
-  message_id : String,
-) -> Int32? {
-  for index, message in messages {
-    if message.message_id == message_id {
-      return Some(index)
-    }
-  }
-  None
-}
-
-///|
-/// Append one content chunk: chunks with the same `messageId` append in
-/// arrival order, and a new `messageId` starts a new message.
-fn experimental_v2_fold_message_chunk(
-  messages : Array[ExperimentalV2FoldedMessage],
-  chunk : ExperimentalV2ContentChunk,
-) -> Array[ExperimentalV2FoldedMessage] {
-  let next = messages.copy()
-  match experimental_v2_fold_message_index(next, chunk.message_id) {
-    Some(index) => {
-      let message = next[index]
-      let blocks = message.blocks.copy()
-      blocks.push(chunk.content)
-      next[index] = { ..message, blocks, }
-    }
-    None =>
-      next.push({
-        message_id: chunk.message_id,
-        blocks: [chunk.content],
-        meta: None,
-      })
-  }
-  next
-}
-
-///|
-/// Apply one whole-message upsert: a new `messageId` creates the message
-/// with omitted fields as client defaults; an existing id patches it, where
-/// `content` omitted keeps the accumulated blocks and `null` or an array
-/// replaces them wholesale, including content accumulated from earlier
-/// chunks.
-fn experimental_v2_fold_message_upsert(
-  messages : Array[ExperimentalV2FoldedMessage],
-  upsert : ExperimentalV2MessageUpsert,
-) -> Array[ExperimentalV2FoldedMessage] {
-  let next = messages.copy()
-  match experimental_v2_fold_message_index(next, upsert.message_id) {
-    Some(index) => {
-      let message = next[index]
-      let blocks = match upsert.content {
-        PatchOmitted => message.blocks
-        PatchNull => []
-        PatchValue(values) => values.copy()
-      }
-      next[index] = {
-        ..message,
-        blocks,
-        meta: experimental_v2_fold_patch_slot(message.meta, upsert.meta),
-      }
-    }
-    None => {
-      let blocks = match upsert.content {
-        PatchValue(values) => values.copy()
-        PatchOmitted | PatchNull => []
-      }
-      next.push({
-        message_id: upsert.message_id,
-        blocks,
-        meta: experimental_v2_fold_patch_slot(None, upsert.meta),
-      })
-    }
-  }
-  next
-}
-
-///|
-/// Locate a folded tool call by id.
-fn experimental_v2_fold_tool_call_index(
-  calls : Array[ExperimentalV2FoldedToolCall],
-  tool_call_id : String,
-) -> Int32? {
-  for index, call in calls {
-    if call.tool_call_id == tool_call_id {
-      return Some(index)
-    }
-  }
-  None
-}
-
-///|
-/// First-update defaults for a tool call: every patchable field starts
-/// omitted, the spec's "client defaults" for unseen fields.
-fn experimental_v2_fold_tool_call_defaults(
-  tool_call_id : String,
-) -> ExperimentalV2FoldedToolCall {
+fn fold_tool_defaults(id : String) -> ExperimentalV2FoldedToolCall {
   {
-    tool_call_id,
+    tool_call_id: id,
     title: PatchOmitted,
     kind: PatchOmitted,
     status: PatchOmitted,
@@ -363,102 +157,27 @@ fn experimental_v2_fold_tool_call_defaults(
 }
 
 ///|
-/// Apply one tool call upsert's patches field by field.
-fn experimental_v2_fold_tool_call_patch(
-  call : ExperimentalV2FoldedToolCall,
-  update : ExperimentalV2ToolCallUpdate,
+fn fold_tool_patch(
+  c : ExperimentalV2FoldedToolCall,
+  u : ExperimentalV2ToolCallUpdate,
 ) -> ExperimentalV2FoldedToolCall {
   {
-    tool_call_id: call.tool_call_id,
-    title: experimental_v2_fold_patch(call.title, update.title),
-    kind: experimental_v2_fold_patch(call.kind, update.kind),
-    status: experimental_v2_fold_patch(call.status, update.status),
-    content: experimental_v2_fold_patch_collection(call.content, update.content),
-    locations: experimental_v2_fold_patch_collection(
-      call.locations,
-      update.locations,
-    ),
-    raw_input: experimental_v2_fold_patch(call.raw_input, update.raw_input),
-    raw_output: experimental_v2_fold_patch(call.raw_output, update.raw_output),
-    meta: experimental_v2_fold_patch(call.meta, update.meta),
+    ..c,
+    title: fold_patch(c.title, u.title),
+    kind: fold_patch(c.kind, u.kind),
+    status: fold_patch(c.status, u.status),
+    content: fold_patch_arr(c.content, u.content),
+    locations: fold_patch_arr(c.locations, u.locations),
+    raw_input: fold_patch(c.raw_input, u.raw_input),
+    raw_output: fold_patch(c.raw_output, u.raw_output),
+    meta: fold_patch(c.meta, u.meta),
   }
 }
 
 ///|
-/// Apply one tool call upsert: the first update for an id creates the call
-/// with defaults, later updates patch it — the spec's upsert rule, so no
-/// duplicate-id rejection exists in v2.
-fn experimental_v2_fold_tool_call_upsert(
-  calls : Array[ExperimentalV2FoldedToolCall],
-  update : ExperimentalV2ToolCallUpdate,
-) -> Array[ExperimentalV2FoldedToolCall] {
-  let next = calls.copy()
-  match experimental_v2_fold_tool_call_index(next, update.tool_call_id) {
-    Some(index) =>
-      next[index] = experimental_v2_fold_tool_call_patch(next[index], update)
-    None =>
-      next.push(
-        experimental_v2_fold_tool_call_patch(
-          experimental_v2_fold_tool_call_defaults(update.tool_call_id),
-          update,
-        ),
-      )
-  }
-  next
-}
-
-///|
-/// Append one tool call content chunk.  The spec grants first-seen creation
-/// only to `tool_call_update` ("for a new `toolCallId`, omitted fields use
-/// client defaults") and, for terminals, to any first-seen id; a chunk for
-/// a tool call no update ever created has no creation rule, so it is a
-/// typed failure instead of an implicit fabrication.
-fn experimental_v2_fold_tool_call_chunk(
-  state : ExperimentalV2SessionFold,
-  chunk : ExperimentalV2ToolCallContentChunk,
-) -> Result[ExperimentalV2SessionFold, ExperimentalV2SessionFoldError] {
-  match
-    experimental_v2_fold_tool_call_index(state.tool_calls, chunk.tool_call_id) {
-    Some(index) => {
-      let calls = state.tool_calls.copy()
-      let call = calls[index]
-      let content = match call.content {
-        PatchValue(items) => {
-          let appended = items.copy()
-          appended.push(chunk.content)
-          PatchValue(appended)
-        }
-        PatchOmitted | PatchNull => PatchValue([chunk.content])
-      }
-      calls[index] = { ..call, content, }
-      Ok({ ..state, tool_calls: calls, })
-    }
-    None => Err(ChunkForUnknownToolCall(tool_call_id=chunk.tool_call_id))
-  }
-}
-
-///|
-/// Locate a folded terminal by id.
-fn experimental_v2_fold_terminal_index(
-  terminals : Array[ExperimentalV2FoldedTerminal],
-  terminal_id : String,
-) -> Int32? {
-  for index, terminal in terminals {
-    if terminal.terminal_id == terminal_id {
-      return Some(index)
-    }
-  }
-  None
-}
-
-///|
-/// First-seen defaults for a terminal: patchable fields start unknown and
-/// the output chunk log starts empty.
-fn experimental_v2_fold_terminal_defaults(
-  terminal_id : String,
-) -> ExperimentalV2FoldedTerminal {
+fn fold_term_defaults(id : String) -> ExperimentalV2FoldedTerminal {
   {
-    terminal_id,
+    terminal_id: id,
     command: PatchOmitted,
     cwd: PatchOmitted,
     output: PatchOmitted,
@@ -469,281 +188,499 @@ fn experimental_v2_fold_terminal_defaults(
 }
 
 ///|
-/// Apply one terminal upsert's patches field by field; the chunk log is
-/// untouched by upserts.
-fn experimental_v2_fold_terminal_patch(
-  terminal : ExperimentalV2FoldedTerminal,
-  update : ExperimentalV2TerminalUpdate,
+fn fold_term_patch(
+  t : ExperimentalV2FoldedTerminal,
+  u : ExperimentalV2TerminalUpdate,
 ) -> ExperimentalV2FoldedTerminal {
   {
-    ..terminal,
-    command: experimental_v2_fold_patch(terminal.command, update.command),
-    cwd: experimental_v2_fold_patch(terminal.cwd, update.cwd),
-    output: experimental_v2_fold_patch(terminal.output, update.output),
-    exit_status: experimental_v2_fold_patch(
-      terminal.exit_status,
-      update.exit_status,
-    ),
-    meta: experimental_v2_fold_patch(terminal.meta, update.meta),
+    ..t,
+    command: fold_patch(t.command, u.command),
+    cwd: fold_patch(t.cwd, u.cwd),
+    output: fold_patch(t.output, u.output),
+    exit_status: fold_patch(t.exit_status, u.exit_status),
+    meta: fold_patch(t.meta, u.meta),
   }
 }
 
 ///|
-/// Apply one terminal upsert: a new id creates the terminal with unknown
-/// fields, an existing id patches it.
-fn experimental_v2_fold_terminal_upsert(
-  terminals : Array[ExperimentalV2FoldedTerminal],
-  update : ExperimentalV2TerminalUpdate,
-) -> Array[ExperimentalV2FoldedTerminal] {
-  let next = terminals.copy()
-  match experimental_v2_fold_terminal_index(next, update.terminal_id) {
-    Some(index) =>
-      next[index] = experimental_v2_fold_terminal_patch(next[index], update)
-    None =>
-      next.push(
-        experimental_v2_fold_terminal_patch(
-          experimental_v2_fold_terminal_defaults(update.terminal_id),
-          update,
-        ),
-      )
+fn fold_raw_plan_id(raw : Json) -> String? {
+  match raw {
+    Object(fields) =>
+      match fields.get("planId") {
+        Some(String(id)) if id != "" => Some(id)
+        _ => None
+      }
+    _ => None
   }
-  next
 }
 
 ///|
-/// Append one terminal output chunk, storing the raw base64 `data` string
-/// in arrival order.  Unlike tool calls, the spec's terminal rule — clients
-/// retain state for a first-seen `terminalId` because references and
-/// session updates may arrive in either order — lets a chunk create the
-/// terminal.
-fn experimental_v2_fold_terminal_chunk(
-  state : ExperimentalV2SessionFold,
-  chunk : ExperimentalV2TerminalOutputChunk,
-) -> Result[ExperimentalV2SessionFold, ExperimentalV2SessionFoldError] {
-  let terminals = state.terminals.copy()
-  match experimental_v2_fold_terminal_index(terminals, chunk.terminal_id) {
-    Some(index) => {
-      let terminal = terminals[index]
-      let output_chunks = terminal.output_chunks.copy()
-      output_chunks.push(chunk.data)
-      terminals[index] = { ..terminal, output_chunks, }
-      Ok({ ..state, terminals, })
+priv struct FoldBatch {
+  mut phase : ExperimentalV2TurnPhase
+  mut stop_reason : ExperimentalV2StopReason?
+  mut user_messages : Array[ExperimentalV2FoldedMessage]
+  mut user_owned : Bool
+  user_idx : Map[String, Int32]
+  mut agent_messages : Array[ExperimentalV2FoldedMessage]
+  mut agent_owned : Bool
+  agent_idx : Map[String, Int32]
+  mut agent_thoughts : Array[ExperimentalV2FoldedMessage]
+  mut thought_owned : Bool
+  thought_idx : Map[String, Int32]
+  mut tool_calls : Array[ExperimentalV2FoldedToolCall]
+  mut tool_owned : Bool
+  tool_idx : Map[String, Int32]
+  mut terminals : Array[ExperimentalV2FoldedTerminal]
+  mut term_owned : Bool
+  term_idx : Map[String, Int32]
+  mut plans : Array[ExperimentalV2FoldedPlan]
+  mut plan_owned : Bool
+  plan_idx : Map[String, Int32]
+  mut config_options : Array[ExperimentalV2SessionConfigOption]?
+  mut available_commands : Array[ExperimentalV2AvailableCommand]?
+  mut session_title : String?
+  mut session_updated_at : String?
+  mut session_meta : Json?
+  mut usage : ExperimentalV2UsageUpdate?
+  mut preserved : Array[ExperimentalV2SessionUpdate]
+  mut preserved_owned : Bool
+  owned_blocks : Map[Int64, Bool]
+}
+
+///|
+fn FoldBatch::from(s : ExperimentalV2SessionFold) -> FoldBatch {
+  {
+    phase: s.phase,
+    stop_reason: s.stop_reason,
+    user_messages: s.user_messages,
+    user_owned: false,
+    user_idx: Map([]),
+    agent_messages: s.agent_messages,
+    agent_owned: false,
+    agent_idx: Map([]),
+    agent_thoughts: s.agent_thoughts,
+    thought_owned: false,
+    thought_idx: Map([]),
+    tool_calls: s.tool_calls,
+    tool_owned: false,
+    tool_idx: Map([]),
+    terminals: s.terminals,
+    term_owned: false,
+    term_idx: Map([]),
+    plans: s.plans,
+    plan_owned: false,
+    plan_idx: Map([]),
+    config_options: s.config_options,
+    available_commands: s.available_commands,
+    session_title: s.session_title,
+    session_updated_at: s.session_updated_at,
+    session_meta: s.session_meta,
+    usage: s.usage,
+    preserved: s.preserved,
+    preserved_owned: false,
+    owned_blocks: Map([]),
+  }
+}
+
+///|
+fn FoldBatch::finish(self : FoldBatch) -> ExperimentalV2SessionFold {
+  {
+    phase: self.phase,
+    stop_reason: self.stop_reason,
+    user_messages: self.user_messages,
+    agent_messages: self.agent_messages,
+    agent_thoughts: self.agent_thoughts,
+    tool_calls: self.tool_calls,
+    terminals: self.terminals,
+    plans: self.plans,
+    config_options: self.config_options,
+    available_commands: self.available_commands,
+    session_title: self.session_title,
+    session_updated_at: self.session_updated_at,
+    session_meta: self.session_meta,
+    usage: self.usage,
+    preserved: self.preserved,
+  }
+}
+
+///|
+fn batch_ensure_msgs(
+  arr : Array[ExperimentalV2FoldedMessage],
+  owned : Bool,
+  idx : Map[String, Int32],
+) -> Array[ExperimentalV2FoldedMessage] {
+  if !owned {
+    let copy = arr.copy()
+    for i, m in copy {
+      idx[m.message_id] = i
+    }
+    copy
+  } else {
+    arr
+  }
+}
+
+///|
+fn FoldBatch::apply_msg_chunk(
+  self : FoldBatch,
+  bucket : Int32,
+  chunk : ExperimentalV2ContentChunk,
+) -> Unit {
+  let (arr, idx) = match bucket {
+    0 => {
+      if !self.user_owned {
+        self.user_messages = batch_ensure_msgs(
+          self.user_messages,
+          false,
+          self.user_idx,
+        )
+        self.user_owned = true
+      }
+      (self.user_messages, self.user_idx)
+    }
+    1 => {
+      if !self.agent_owned {
+        self.agent_messages = batch_ensure_msgs(
+          self.agent_messages,
+          false,
+          self.agent_idx,
+        )
+        self.agent_owned = true
+      }
+      (self.agent_messages, self.agent_idx)
+    }
+    _ => {
+      if !self.thought_owned {
+        self.agent_thoughts = batch_ensure_msgs(
+          self.agent_thoughts,
+          false,
+          self.thought_idx,
+        )
+        self.thought_owned = true
+      }
+      (self.agent_thoughts, self.thought_idx)
+    }
+  }
+  match idx.get(chunk.message_id) {
+    Some(i) => {
+      let key = (bucket.to_int64() << 32) | i.to_int64()
+      let m = arr[i]
+      if self.owned_blocks.contains(key) {
+        m.blocks.push(chunk.content)
+      } else {
+        let blocks = m.blocks.copy()
+        blocks.push(chunk.content)
+        arr[i] = { ..m, blocks, }
+        self.owned_blocks[key] = true
+      }
     }
     None => {
-      let terminal = experimental_v2_fold_terminal_defaults(chunk.terminal_id)
-      terminals.push({ ..terminal, output_chunks: [chunk.data], })
-      Ok({ ..state, terminals, })
+      let i = arr.length()
+      idx[chunk.message_id] = i
+      arr.push({
+        message_id: chunk.message_id,
+        blocks: [chunk.content],
+        meta: None,
+      })
+      self.owned_blocks[(bucket.to_int64() << 32) | i.to_int64()] = true
     }
   }
 }
 
 ///|
-/// Locate a folded plan by id.
-fn experimental_v2_fold_plan_index(
-  plans : Array[ExperimentalV2FoldedPlan],
-  plan_id : String,
-) -> Int32? {
-  for index, plan in plans {
-    if plan.plan_id == plan_id {
-      return Some(index)
+fn FoldBatch::apply_msg_upsert(
+  self : FoldBatch,
+  bucket : Int32,
+  upsert : ExperimentalV2MessageUpsert,
+) -> Unit {
+  let (arr, idx) = match bucket {
+    0 => {
+      if !self.user_owned {
+        self.user_messages = batch_ensure_msgs(
+          self.user_messages,
+          false,
+          self.user_idx,
+        )
+        self.user_owned = true
+      }
+      (self.user_messages, self.user_idx)
     }
+    1 => {
+      if !self.agent_owned {
+        self.agent_messages = batch_ensure_msgs(
+          self.agent_messages,
+          false,
+          self.agent_idx,
+        )
+        self.agent_owned = true
+      }
+      (self.agent_messages, self.agent_idx)
+    }
+    _ => {
+      if !self.thought_owned {
+        self.agent_thoughts = batch_ensure_msgs(
+          self.agent_thoughts,
+          false,
+          self.thought_idx,
+        )
+        self.thought_owned = true
+      }
+      (self.agent_thoughts, self.thought_idx)
+    }
+  }
+  match idx.get(upsert.message_id) {
+    Some(i) => {
+      let m = arr[i]
+      let blocks = match upsert.content {
+        PatchOmitted => m.blocks
+        PatchNull => {
+          self.owned_blocks[(bucket.to_int64() << 32) | i.to_int64()] = true
+          []
+        }
+        PatchValue(v) => {
+          self.owned_blocks[(bucket.to_int64() << 32) | i.to_int64()] = true
+          v.copy()
+        }
+      }
+      arr[i] = { ..m, blocks, meta: fold_patch_slot(m.meta, upsert.meta), }
+    }
+    None => {
+      let i = arr.length()
+      idx[upsert.message_id] = i
+      let blocks = match upsert.content {
+        PatchValue(v) => v.copy()
+        PatchOmitted | PatchNull => []
+      }
+      arr.push({
+        message_id: upsert.message_id,
+        blocks,
+        meta: fold_patch_slot(None, upsert.meta),
+      })
+      self.owned_blocks[(bucket.to_int64() << 32) | i.to_int64()] = true
+    }
+  }
+}
+
+///|
+fn FoldBatch::ensure_tools(self : FoldBatch) -> Unit {
+  if !self.tool_owned {
+    self.tool_calls = self.tool_calls.copy()
+    for i, c in self.tool_calls {
+      self.tool_idx[c.tool_call_id] = i
+    }
+    self.tool_owned = true
+  }
+}
+
+///|
+fn FoldBatch::ensure_terms(self : FoldBatch) -> Unit {
+  if !self.term_owned {
+    self.terminals = self.terminals.copy()
+    for i, t in self.terminals {
+      self.term_idx[t.terminal_id] = i
+    }
+    self.term_owned = true
+  }
+}
+
+///|
+fn FoldBatch::ensure_plans(self : FoldBatch) -> Unit {
+  if !self.plan_owned {
+    self.plans = self.plans.copy()
+    for i, p in self.plans {
+      self.plan_idx[p.plan_id] = i
+    }
+    self.plan_owned = true
+  }
+}
+
+///|
+fn FoldBatch::push_preserved(
+  self : FoldBatch,
+  u : ExperimentalV2SessionUpdate,
+) -> Unit {
+  if !self.preserved_owned {
+    self.preserved = self.preserved.copy()
+    self.preserved_owned = true
+  }
+  self.preserved.push(u)
+}
+
+///|
+fn FoldBatch::apply_one(
+  self : FoldBatch,
+  update : ExperimentalV2SessionUpdate,
+) -> ExperimentalV2SessionFoldError? {
+  match update {
+    Known(UpdateUserMessageChunk(c)) => self.apply_msg_chunk(0, c)
+    Known(UpdateUserMessage(u)) => self.apply_msg_upsert(0, u)
+    Known(UpdateAgentMessageChunk(c)) => self.apply_msg_chunk(1, c)
+    Known(UpdateAgentMessage(u)) => self.apply_msg_upsert(1, u)
+    Known(UpdateAgentThoughtChunk(c)) => self.apply_msg_chunk(2, c)
+    Known(UpdateAgentThought(u)) => self.apply_msg_upsert(2, u)
+    Known(UpdateState(su)) =>
+      match su {
+        Known(StateRunning(_)) => {
+          self.phase = TurnRunning
+          self.stop_reason = None
+        }
+        Known(StateRequiresAction(_)) =>
+          if self.phase is TurnIdle {
+            return Some(
+              IllegalStateTransition(from=self.phase, to=TurnRequiresAction),
+            )
+          } else {
+            self.phase = TurnRequiresAction
+          }
+        Known(StateIdle(idle)) => {
+          self.phase = TurnIdle
+          self.stop_reason = idle.stop_reason
+        }
+        Extension(..) | Future(..) =>
+          self.push_preserved(Known(UpdateState(su)))
+      }
+    Known(UpdateToolCall(u)) => {
+      self.ensure_tools()
+      match self.tool_idx.get(u.tool_call_id) {
+        Some(i) => self.tool_calls[i] = fold_tool_patch(self.tool_calls[i], u)
+        None => {
+          let i = self.tool_calls.length()
+          self.tool_idx[u.tool_call_id] = i
+          self.tool_calls.push(
+            fold_tool_patch(fold_tool_defaults(u.tool_call_id), u),
+          )
+        }
+      }
+    }
+    Known(UpdateToolCallContentChunk(c)) => {
+      self.ensure_tools()
+      match self.tool_idx.get(c.tool_call_id) {
+        None =>
+          return Some(ChunkForUnknownToolCall(tool_call_id=c.tool_call_id))
+        Some(i) => {
+          let key = (3L << 32) | i.to_int64()
+          let call = self.tool_calls[i]
+          match call.content {
+            PatchValue(items) =>
+              if self.owned_blocks.contains(key) {
+                items.push(c.content)
+              } else {
+                let appended = items.copy()
+                appended.push(c.content)
+                self.tool_calls[i] = { ..call, content: PatchValue(appended), }
+                self.owned_blocks[key] = true
+              }
+            PatchOmitted | PatchNull => {
+              self.tool_calls[i] = { ..call, content: PatchValue([c.content]), }
+              self.owned_blocks[key] = true
+            }
+          }
+        }
+      }
+    }
+    Known(UpdateTerminal(u)) => {
+      self.ensure_terms()
+      match self.term_idx.get(u.terminal_id) {
+        Some(i) => self.terminals[i] = fold_term_patch(self.terminals[i], u)
+        None => {
+          let i = self.terminals.length()
+          self.term_idx[u.terminal_id] = i
+          self.terminals.push(
+            fold_term_patch(fold_term_defaults(u.terminal_id), u),
+          )
+        }
+      }
+    }
+    Known(UpdateTerminalOutputChunk(c)) => {
+      self.ensure_terms()
+      match self.term_idx.get(c.terminal_id) {
+        Some(i) => {
+          let key = (4L << 32) | i.to_int64()
+          let t = self.terminals[i]
+          if self.owned_blocks.contains(key) {
+            t.output_chunks.push(c.data)
+          } else {
+            let chunks = t.output_chunks.copy()
+            chunks.push(c.data)
+            self.terminals[i] = { ..t, output_chunks: chunks, }
+            self.owned_blocks[key] = true
+          }
+        }
+        None => {
+          let i = self.terminals.length()
+          self.term_idx[c.terminal_id] = i
+          let t = fold_term_defaults(c.terminal_id)
+          self.terminals.push({ ..t, output_chunks: [c.data], })
+          self.owned_blocks[(4L << 32) | i.to_int64()] = true
+        }
+      }
+    }
+    Known(UpdatePlan(u)) => {
+      let plan_id = match u.plan {
+        Known(PlanItemsContent(items)) => items.plan_id
+        Extension(raw~, ..) | Future(raw~, ..) =>
+          match fold_raw_plan_id(raw) {
+            Some(id) => id
+            None => return Some(PlanVariantMissingPlanId)
+          }
+      }
+      self.ensure_plans()
+      let folded : ExperimentalV2FoldedPlan = {
+        plan_id,
+        content: u.plan,
+        meta: u.meta,
+      }
+      match self.plan_idx.get(plan_id) {
+        Some(i) => self.plans[i] = folded
+        None => {
+          self.plan_idx[plan_id] = self.plans.length()
+          self.plans.push(folded)
+        }
+      }
+    }
+    Known(UpdateAvailableCommands(u)) =>
+      self.available_commands = Some(u.available_commands.copy())
+    Known(UpdateConfigOptions(u)) =>
+      self.config_options = Some(u.config_options.copy())
+    Known(UpdateSessionInfo(u)) => {
+      self.session_title = fold_patch_slot(self.session_title, u.title)
+      self.session_updated_at = fold_patch_slot(
+        self.session_updated_at,
+        u.updated_at,
+      )
+      self.session_meta = fold_patch_slot(self.session_meta, u.meta)
+    }
+    Known(UpdateUsage(u)) => self.usage = Some(u)
+    Extension(..) | Future(..) => self.push_preserved(update)
   }
   None
 }
 
 ///|
-/// Read the spec-mandated `planId` out of a preserved raw plan variant.
-/// Every plan content variant MUST carry a `planId`; a raw payload without
-/// a non-empty string one violates that rule and fails typed.
-fn experimental_v2_fold_raw_plan_id(
-  raw : Json,
-) -> Result[String, ExperimentalV2SessionFoldError] {
-  match raw {
-    Object(fields) =>
-      match fields.get("planId") {
-        Some(String(plan_id)) =>
-          if plan_id == "" {
-            Err(PlanVariantMissingPlanId)
-          } else {
-            Ok(plan_id)
-          }
-        _ => Err(PlanVariantMissingPlanId)
-      }
-    _ => Err(PlanVariantMissingPlanId)
-  }
-}
-
-///|
-/// Apply one plan update: replace the whole folded plan for its id, keeping
-/// known `items` and preserved raw variants in the same id-keyed store.
-fn experimental_v2_fold_plan_update(
+/// Apply a batch of typed session updates in O(N) time without mutating `state`.
+pub fn experimental_v2_session_fold_apply_all(
   state : ExperimentalV2SessionFold,
-  update : ExperimentalV2PlanUpdate,
+  updates : ArrayView[ExperimentalV2SessionUpdate],
 ) -> Result[ExperimentalV2SessionFold, ExperimentalV2SessionFoldError] {
-  let keyed = match update.plan {
-    Known(PlanItemsContent(items)) => Ok(items.plan_id)
-    Extension(tag~, raw~) | Future(tag~, raw~) => {
-      ignore(tag)
-      experimental_v2_fold_raw_plan_id(raw)
+  let batch = FoldBatch::from(state)
+  for u in updates {
+    match batch.apply_one(u) {
+      Some(err) => return Err(err)
+      None => ()
     }
   }
-  match keyed {
-    Err(error) => Err(error)
-    Ok(plan_id) => {
-      let plans = state.plans.copy()
-      let folded : ExperimentalV2FoldedPlan = {
-        plan_id,
-        content: update.plan,
-        meta: update.meta,
-      }
-      match experimental_v2_fold_plan_index(plans, plan_id) {
-        Some(index) => plans[index] = folded
-        None => plans.push(folded)
-      }
-      Ok({ ..state, plans, })
-    }
-  }
+  Ok(batch.finish())
 }
 
 ///|
-/// Apply one state update to the lifecycle.  The single rejected edge is
-/// `idle` → `requires_action`: the spec situates every blocked report
-/// between running reports, so a blocked state without foreground work is
-/// groundless.  Re-reporting the current phase stays legal because the
-/// spec's MUST/SHOULD wording never forbids it, and rejecting it would
-/// break replay of agents that re-send a state.
-fn experimental_v2_fold_state_update(
-  state : ExperimentalV2SessionFold,
-  state_update : ExperimentalV2StateUpdate,
-) -> Result[ExperimentalV2SessionFold, ExperimentalV2SessionFoldError] {
-  match state_update {
-    Known(StateRunning(_)) =>
-      Ok({ ..state, phase: TurnRunning, stop_reason: None, })
-    Known(StateRequiresAction(_)) =>
-      if state.phase is TurnIdle {
-        Err(IllegalStateTransition(from=state.phase, to=TurnRequiresAction))
-      } else {
-        Ok({ ..state, phase: TurnRequiresAction, })
-      }
-    Known(StateIdle(idle)) =>
-      Ok({ ..state, phase: TurnIdle, stop_reason: idle.stop_reason, })
-    Extension(..) | Future(..) => {
-      // An unknown state cannot move the lifecycle; preserve the whole
-      // update for replay and proxying.
-      let preserved = state.preserved.copy()
-      preserved.push(Known(UpdateState(state_update)))
-      Ok({ ..state, preserved, })
-    }
-  }
-}
-
-///|
-/// Apply one typed session update to consumer state, returning either the
-/// next state or a typed rejection.  The input state is never mutated, so a
-/// caller that keeps the previous value still observes it unchanged after a
-/// rejection.  Unknown `sessionUpdate` arms are never errors: the spec's
-/// preserve rule keeps them raw in `preserved` for replay and proxying.
+/// Apply one typed session update without mutating `state`.
 pub fn experimental_v2_session_fold_apply(
   state : ExperimentalV2SessionFold,
   update : ExperimentalV2SessionUpdate,
 ) -> Result[ExperimentalV2SessionFold, ExperimentalV2SessionFoldError] {
-  match update {
-    Known(UpdateUserMessageChunk(chunk)) =>
-      Ok({
-        ..state,
-        user_messages: experimental_v2_fold_message_chunk(
-          state.user_messages,
-          chunk,
-        ),
-      })
-    Known(UpdateUserMessage(upsert)) =>
-      Ok({
-        ..state,
-        user_messages: experimental_v2_fold_message_upsert(
-          state.user_messages,
-          upsert,
-        ),
-      })
-    Known(UpdateAgentMessageChunk(chunk)) =>
-      Ok({
-        ..state,
-        agent_messages: experimental_v2_fold_message_chunk(
-          state.agent_messages,
-          chunk,
-        ),
-      })
-    Known(UpdateAgentMessage(upsert)) =>
-      Ok({
-        ..state,
-        agent_messages: experimental_v2_fold_message_upsert(
-          state.agent_messages,
-          upsert,
-        ),
-      })
-    Known(UpdateAgentThoughtChunk(chunk)) =>
-      Ok({
-        ..state,
-        agent_thoughts: experimental_v2_fold_message_chunk(
-          state.agent_thoughts,
-          chunk,
-        ),
-      })
-    Known(UpdateAgentThought(upsert)) =>
-      Ok({
-        ..state,
-        agent_thoughts: experimental_v2_fold_message_upsert(
-          state.agent_thoughts,
-          upsert,
-        ),
-      })
-    Known(UpdateState(state_update)) =>
-      experimental_v2_fold_state_update(state, state_update)
-    Known(UpdateToolCallContentChunk(chunk)) =>
-      experimental_v2_fold_tool_call_chunk(state, chunk)
-    Known(UpdateToolCall(update)) =>
-      Ok({
-        ..state,
-        tool_calls: experimental_v2_fold_tool_call_upsert(
-          state.tool_calls,
-          update,
-        ),
-      })
-    Known(UpdateTerminal(update)) =>
-      Ok({
-        ..state,
-        terminals: experimental_v2_fold_terminal_upsert(state.terminals, update),
-      })
-    Known(UpdateTerminalOutputChunk(chunk)) =>
-      experimental_v2_fold_terminal_chunk(state, chunk)
-    Known(UpdatePlan(update)) => experimental_v2_fold_plan_update(state, update)
-    Known(UpdateAvailableCommands(update)) =>
-      Ok({
-        ..state,
-        available_commands: Some(update.available_commands.copy()),
-      })
-    Known(UpdateConfigOptions(update)) =>
-      Ok({ ..state, config_options: Some(update.config_options.copy()), })
-    Known(UpdateSessionInfo(update)) =>
-      Ok({
-        ..state,
-        session_title: experimental_v2_fold_patch_slot(
-          state.session_title,
-          update.title,
-        ),
-        session_updated_at: experimental_v2_fold_patch_slot(
-          state.session_updated_at,
-          update.updated_at,
-        ),
-        session_meta: experimental_v2_fold_patch_slot(
-          state.session_meta,
-          update.meta,
-        ),
-      })
-    Known(UpdateUsage(update)) => Ok({ ..state, usage: Some(update), })
-    Extension(..) | Future(..) => {
-      let preserved = state.preserved.copy()
-      preserved.push(update)
-      Ok({ ..state, preserved, })
-    }
+  let batch = FoldBatch::from(state)
+  match batch.apply_one(update) {
+    Some(err) => Err(err)
+    None => Ok(batch.finish())
   }
 }
