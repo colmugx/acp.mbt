@@ -1,7 +1,7 @@
 import {
   "colmugx/acp/agent",
   "colmugx/acp/agent/protocol" @agent_protocol,
-  "colmugx/acp/connection/broker",
+  "colmugx/acp/internal/broker",
   "colmugx/acp/protocol" @protocol_data,
   "colmugx/acp/protocol/session" @session_protocol,
   "moonbitlang/core/async",

@@ -13,7 +13,7 @@ import {
 }
 
 import {
-  "colmugx/acp/connection/broker",
+  "colmugx/acp/internal/broker",
   "moonbitlang/core/async/aqueue",
   "moonbitlang/core/encoding/utf8",
 } for "test"
