@@ -124,6 +124,7 @@ test "matrix B06 explicit null mode markers deny their elicitation mode" {
       terminal: Omitted,
       elicitation: Null,
       session: Omitted,
+      subagents: Omitted,
       plan: Omitted,
       auth: Omitted,
       meta: Omitted,

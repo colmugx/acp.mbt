@@ -6,6 +6,41 @@ fn agent_messages_test_json(source : String) -> Json {
 }
 
 ///|
+test "initialize accepts Zed 1.31 client capabilities" {
+  let request = @message.decode_agent_request(
+    "initialize",
+    Some({
+      "protocolVersion": 1,
+      "clientCapabilities": {
+        "fs": { "readTextFile": true, "writeTextFile": true },
+        "terminal": true,
+        "auth": { "terminal": true },
+        "session": {
+          "configOptions": { "boolean": {} },
+          "compaction": {},
+          "notices": {},
+        },
+        "elicitation": { "form": {}, "url": {} },
+        "subagents": {},
+        "plan": {},
+        "_meta": { "terminal_output": true, "terminal-auth": true },
+      },
+    }),
+  )
+  guard request is Initialize(params) else { fail("expected initialize") }
+  assert_true(
+    params.client_capabilities
+    is Value(
+      {
+        subagents: Value(_),
+        session: Value({ compaction: Value(_), notices: Value(_), .. }),
+        ..
+      },
+    ),
+  )
+}
+
+///|
 test "every stable Client-to-Agent request decodes to its closed variant" {
   let initialize = @message.decode_agent_request(
     "initialize",

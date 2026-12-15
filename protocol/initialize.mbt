@@ -100,7 +100,9 @@ pub extend ClientAuthCapabilities with @moonbitlang/core/debug.Debug::{to_repr}
 /// Client session capabilities advertised during initialization.
 #derive(Eq, Debug)
 pub(all) struct ClientSessionCapabilities {
+  compaction : ProtocolNullable[CapabilityMarker]
   config_options : ProtocolNullable[ClientConfigOptionCapabilities]
+  notices : ProtocolNullable[CapabilityMarker]
   meta : ProtocolNullable[Json]
 }
 
@@ -120,6 +122,7 @@ pub(all) struct ClientCapabilities {
   terminal : ProtocolNullable[Bool]
   elicitation : ProtocolNullable[ClientElicitationCapabilities]
   session : ProtocolNullable[ClientSessionCapabilities]
+  subagents : ProtocolNullable[CapabilityMarker]
   /// Upstream unstable field: the client can receive plan session updates.
   plan : ProtocolNullable[CapabilityMarker]
   /// Upstream unstable field; see `ClientAuthCapabilities`.
@@ -840,14 +843,24 @@ fn decode_client_session_fields(
   fields : Map[String, Json],
   path~ : String,
 ) -> ClientSessionCapabilities raise ProtocolDecodeError {
-  protocol_reject_unknown(fields, ["_meta", "configOptions"], prefix=path)
+  protocol_reject_unknown(
+    fields,
+    ["_meta", "compaction", "configOptions", "notices"],
+    prefix=path,
+  )
+  let compaction = init_nullable_marker(
+    fields,
+    "compaction",
+    path=path + ".compaction",
+  )
   let config_options = init_nullable_client_config_options(
     fields,
     "configOptions",
     path=path + ".configOptions",
   )
+  let notices = init_nullable_marker(fields, "notices", path=path + ".notices")
   let meta = protocol_meta(fields, path=path + "._meta")
-  { config_options, meta, }
+  { compaction, config_options, notices, meta, }
 }
 
 ///|
@@ -868,10 +881,17 @@ pub fn client_session_capabilities_to_json(
   let fields : Map[String, Json] = Map([])
   init_put_nullable(
     fields,
+    "compaction",
+    value.compaction,
+    capability_marker_to_json,
+  )
+  init_put_nullable(
+    fields,
     "configOptions",
     value.config_options,
     client_config_option_capabilities_to_json,
   )
+  init_put_nullable(fields, "notices", value.notices, capability_marker_to_json)
   protocol_put_meta(fields, value.meta)
   Json::object(fields)
 }
@@ -909,7 +929,9 @@ fn decode_client_capabilities_fields(
 ) -> ClientCapabilities raise ProtocolDecodeError {
   protocol_reject_unknown(
     fields,
-    ["_meta", "fs", "terminal", "elicitation", "session", "plan", "auth"],
+    [
+      "_meta", "fs", "terminal", "elicitation", "session", "subagents", "plan", "auth",
+    ],
     prefix=path,
   )
   let fs = init_nullable_client_fs(fields, "fs", path=path + ".fs")
@@ -924,10 +946,15 @@ fn decode_client_capabilities_fields(
     "session",
     path=path + ".session",
   )
+  let subagents = init_nullable_marker(
+    fields,
+    "subagents",
+    path=path + ".subagents",
+  )
   let plan = init_nullable_marker(fields, "plan", path=path + ".plan")
   let auth = init_nullable_client_auth(fields, "auth", path=path + ".auth")
   let meta = protocol_meta(fields, path=path + "._meta")
-  { fs, terminal, elicitation, session, plan, auth, meta, }
+  { fs, terminal, elicitation, session, subagents, plan, auth, meta, }
 }
 
 ///|
@@ -966,6 +993,12 @@ pub fn client_capabilities_to_json(
     "session",
     value.session,
     client_session_capabilities_to_json,
+  )
+  init_put_nullable(
+    fields,
+    "subagents",
+    value.subagents,
+    capability_marker_to_json,
   )
   init_put_nullable(fields, "plan", value.plan, capability_marker_to_json)
   init_put_nullable(
