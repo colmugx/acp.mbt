@@ -86,6 +86,12 @@ test "omitted and null capabilities are unsupported without fallback" {
   assert_eq(omitted.terminal, Omitted)
   assert_eq(omitted.elicitation, Omitted)
   assert_eq(omitted.session, Omitted)
+  assert_eq(omitted.subagents, Omitted)
+  let session = @protocol.client_session_capabilities_from_json(
+    Json::empty_object(),
+  )
+  assert_eq(session.compaction, Omitted)
+  assert_eq(session.notices, Omitted)
   let nulls = @protocol.client_capabilities_from_json(
     @protocol.protocol_parse_json(
       "{\"fs\":null,\"terminal\":null,\"elicitation\":null,\"session\":null}",
@@ -159,6 +165,7 @@ test "initialize params and result round trip version negotiation data" {
       terminal: Value(false),
       elicitation: Omitted,
       session: Omitted,
+      subagents: Omitted,
       plan: Omitted,
       auth: Omitted,
       meta: Omitted,
@@ -300,6 +307,31 @@ test "capability and initialize unknown fields report precise paths" {
   } noraise {
     _ => fail("expected nested boolean type error")
   }
+}
+
+///|
+test "subagents, compaction and notices survive initialize round trips" {
+  let input : Json = {
+    "protocolVersion": 1,
+    "clientCapabilities": {
+      "subagents": { "_meta": { "trace": true } },
+      "session": {
+        "compaction": {},
+        "configOptions": { "boolean": {} },
+        "notices": null,
+      },
+    },
+  }
+  let params = @protocol.initialize_params_from_json(input)
+  assert_eq(@protocol.initialize_params_to_json(params), input)
+  let nulls = @protocol.client_capabilities_from_json({
+    "subagents": null,
+    "session": { "compaction": null, "notices": {} },
+  })
+  assert_eq(nulls.subagents, Null)
+  assert_true(
+    nulls.session is Value({ compaction: Null, notices: Value(_), .. }),
+  )
 }
 
 ///|

@@ -633,6 +633,7 @@ pub(all) struct ClientCapabilities {
   terminal : ProtocolNullable[Bool]
   elicitation : ProtocolNullable[ClientElicitationCapabilities]
   session : ProtocolNullable[ClientSessionCapabilities]
+  subagents : ProtocolNullable[CapabilityMarker]
   plan : ProtocolNullable[CapabilityMarker]
   auth : ProtocolNullable[ClientAuthCapabilities]
   meta : ProtocolNullable[@json.Json]
@@ -672,7 +673,9 @@ pub fn ClientFileSystemCapabilities::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ClientSessionCapabilities {
+  compaction : ProtocolNullable[CapabilityMarker]
   config_options : ProtocolNullable[ClientConfigOptionCapabilities]
+  notices : ProtocolNullable[CapabilityMarker]
   meta : ProtocolNullable[@json.Json]
 }
 pub fn ClientSessionCapabilities::equal(Self, Self) -> Bool
