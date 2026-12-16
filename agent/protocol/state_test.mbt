@@ -987,3 +987,88 @@ test "notifications become cancellation commands and require initialization" {
   )
   assert_true(request_step.commands[0] is CancelRequest(request_id=Number(7)))
 }
+
+///|
+test "session update capability gates enforce negotiated plan, notices, compaction, and subagents" {
+  let config = agent_state_test_config(Omitted, Omitted)
+  let uninitialized = @protocol.agent_protocol_state_new(config~)
+  let notice_update : @protocol_data.SessionUpdate = Notice({
+    severity: Info,
+    title: "Notice",
+    description: Omitted,
+    meta: Omitted,
+  })
+  try
+    @protocol.agent_require_session_update_capability(
+      uninitialized, notice_update,
+    )
+  catch {
+    NotInitialized(method_name="session/update") => ()
+    _ => fail("expected NotInitialized")
+  } noraise {
+    _ => fail("expected NotInitialized")
+  }
+
+  let bare = agent_state_test_initialize(uninitialized, 1).state
+  let gated : Array[(@protocol_data.SessionUpdate, String)] = [
+    (PlanRemoved({ plan_id: "p1", meta: Omitted, }), "plan"),
+    (notice_update, "session.notices"),
+    (
+      CompactionUpdate({
+        compaction_id: "c1",
+        status: InProgress,
+        summary: Omitted,
+        error: Omitted,
+        meta: Omitted,
+      }),
+      "session.compaction",
+    ),
+    (
+      SubagentUpdate({
+        session_id: "child-1",
+        title: Omitted,
+        description: Omitted,
+        capabilities: Omitted,
+        state: Omitted,
+        cwd: Omitted,
+        additional_directories: Omitted,
+        meta: Omitted,
+      }),
+      "subagents",
+    ),
+  ]
+  for pair in gated {
+    let (update, expected_cap) = pair
+    try @protocol.agent_require_session_update_capability(bare, update) catch {
+      CapabilityDenied(method_name="session/update", capability=actual) =>
+        assert_eq(actual, expected_cap)
+      _ => fail("expected CapabilityDenied for " + expected_cap)
+    } noraise {
+      _ => fail("expected CapabilityDenied for " + expected_cap)
+    }
+  }
+
+  let full_caps : ClientCapabilities = {
+    fs: Omitted,
+    terminal: Omitted,
+    elicitation: Omitted,
+    session: Value({
+      compaction: Value(agent_state_test_marker()),
+      config_options: Omitted,
+      notices: Value(agent_state_test_marker()),
+      meta: Omitted,
+    }),
+    subagents: Value(agent_state_test_marker()),
+    plan: Value(agent_state_test_marker()),
+    auth: Omitted,
+    meta: Omitted,
+  }
+  let enabled = agent_state_test_initialize_with_client_capabilities(
+      uninitialized,
+      1,
+      Value(full_caps),
+    ).state
+  for pair in gated {
+    @protocol.agent_require_session_update_capability(enabled, pair.0)
+  }
+}
