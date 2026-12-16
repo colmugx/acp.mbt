@@ -36,6 +36,14 @@ fn client_matrix_test_update_kind(update : SessionUpdate) -> String {
     ConfigOptionUpdate(_) => "config_option_update"
     SessionInfoUpdate(_) => "session_info_update"
     UsageUpdate(_) => "usage_update"
+    PlanUpdate(_) => "plan_update"
+    PlanRemoved(_) => "plan_removed"
+    Notice(_) => "notice"
+    CompactionUpdate(_) => "compaction_update"
+    CompactionSummaryChunk(_) => "compaction_summary_chunk"
+    SubagentUpdate(_) => "subagent_update"
+    SessionMessage(_) => "session_message"
+    SessionMessageChunk(_) => "session_message_chunk"
   }
 }
 
