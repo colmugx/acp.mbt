@@ -108,6 +108,14 @@ pub fn client_session_capabilities_from_json(@json.Json, path? : String) -> Clie
 
 pub fn client_session_capabilities_to_json(ClientSessionCapabilities) -> @json.Json raise ProtocolDecodeError
 
+pub fn compaction_summary_chunk_from_json(@json.Json, path? : String) -> CompactionSummaryChunk raise ProtocolDecodeError
+
+pub fn compaction_summary_chunk_to_json(CompactionSummaryChunk) -> @json.Json raise ProtocolDecodeError
+
+pub fn compaction_update_from_json(@json.Json, path? : String) -> CompactionUpdate raise ProtocolDecodeError
+
+pub fn compaction_update_to_json(CompactionUpdate) -> @json.Json raise ProtocolDecodeError
+
 pub fn config_option_update_from_json(@json.Json, path? : String) -> ConfigOptionUpdate raise ProtocolDecodeError
 
 pub fn config_option_update_to_json(ConfigOptionUpdate) -> @json.Json raise ProtocolDecodeError
@@ -184,6 +192,10 @@ pub fn mcp_server_from_json(@json.Json, path? : String) -> McpServer raise Proto
 
 pub fn mcp_server_to_json(McpServer) -> @json.Json raise ProtocolDecodeError
 
+pub fn notice_from_json(@json.Json, path? : String) -> Notice raise ProtocolDecodeError
+
+pub fn notice_to_json(Notice) -> @json.Json raise ProtocolDecodeError
+
 pub fn permission_option_from_json(@json.Json, path? : String) -> PermissionOption raise ProtocolDecodeError
 
 pub fn permission_option_to_json(PermissionOption) -> @json.Json raise ProtocolDecodeError
@@ -194,7 +206,15 @@ pub fn plan_entry_to_json(PlanEntry) -> @json.Json raise ProtocolDecodeError
 
 pub fn plan_from_json(@json.Json, path? : String) -> Plan raise ProtocolDecodeError
 
+pub fn plan_removed_from_json(@json.Json, path? : String) -> PlanRemoved raise ProtocolDecodeError
+
+pub fn plan_removed_to_json(PlanRemoved) -> @json.Json raise ProtocolDecodeError
+
 pub fn plan_to_json(Plan) -> @json.Json raise ProtocolDecodeError
+
+pub fn plan_update_from_json(@json.Json, path? : String) -> PlanUpdate raise ProtocolDecodeError
+
+pub fn plan_update_to_json(PlanUpdate) -> @json.Json raise ProtocolDecodeError
 
 pub fn protocol_decode_boolean(@json.Json, path~ : String) -> Bool raise ProtocolDecodeError
 
@@ -282,6 +302,14 @@ pub fn session_info_update_from_json(@json.Json, path? : String) -> SessionInfoU
 
 pub fn session_info_update_to_json(SessionInfoUpdate) -> @json.Json raise ProtocolDecodeError
 
+pub fn session_message_chunk_from_json(@json.Json, path? : String) -> SessionMessageChunk raise ProtocolDecodeError
+
+pub fn session_message_chunk_to_json(SessionMessageChunk) -> @json.Json raise ProtocolDecodeError
+
+pub fn session_message_from_json(@json.Json, path? : String) -> SessionMessage raise ProtocolDecodeError
+
+pub fn session_message_to_json(SessionMessage) -> @json.Json raise ProtocolDecodeError
+
 pub fn session_update_apply(SessionUpdateFold, SessionUpdate) -> SessionUpdateFold raise SessionUpdateFoldError
 
 pub fn session_update_apply_all(SessionUpdateFold, ArrayView[SessionUpdate]) -> SessionUpdateFold raise SessionUpdateFoldError
@@ -291,6 +319,10 @@ pub fn session_update_fold(known_modes~ : Array[String]) -> SessionUpdateFold
 pub fn session_update_from_json(@json.Json, path? : String) -> SessionUpdate raise ProtocolDecodeError
 
 pub fn session_update_to_json(SessionUpdate) -> @json.Json raise ProtocolDecodeError
+
+pub fn subagent_update_from_json(@json.Json, path? : String) -> SubagentUpdate raise ProtocolDecodeError
+
+pub fn subagent_update_to_json(SubagentUpdate) -> @json.Json raise ProtocolDecodeError
 
 pub fn terminal_create_params_from_json(@json.Json, path? : String) -> TerminalCreateParams raise ProtocolDecodeError
 
@@ -683,6 +715,40 @@ pub fn ClientSessionCapabilities::not_equal(Self, Self) -> Bool
 pub fn ClientSessionCapabilities::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) enum CompactionStatus {
+  InProgress
+  Completed
+  Failed
+  Cancelled
+  Other(String)
+}
+pub fn CompactionStatus::equal(Self, Self) -> Bool
+pub fn CompactionStatus::not_equal(Self, Self) -> Bool
+pub fn CompactionStatus::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CompactionSummaryChunk {
+  compaction_id : String
+  content : ContentBlock
+  meta : ProtocolNullable[@json.Json]
+}
+pub fn CompactionSummaryChunk::equal(Self, Self) -> Bool
+pub fn CompactionSummaryChunk::not_equal(Self, Self) -> Bool
+pub fn CompactionSummaryChunk::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CompactionUpdate {
+  compaction_id : String
+  status : CompactionStatus
+  summary : ProtocolNullable[Array[ContentBlock]]
+  error : ProtocolNullable[String]
+  meta : ProtocolNullable[@json.Json]
+}
+pub fn CompactionUpdate::equal(Self, Self) -> Bool
+pub fn CompactionUpdate::not_equal(Self, Self) -> Bool
+pub fn CompactionUpdate::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct ConfigOptionUpdate {
   config_options : Array[SessionConfigOption]
   meta : ProtocolNullable[@json.Json]
@@ -842,6 +908,20 @@ pub fn EmbeddedResourceResource::not_equal(Self, Self) -> Bool
 pub fn EmbeddedResourceResource::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) enum IdleStopReason {
+  EndTurn
+  MaxTokens
+  MaxTurnRequests
+  Refusal
+  Cancelled
+  Error(ProtocolNullable[@jsonrpc.JsonRpcError])
+  Other(stop_reason~ : String, extra~ : Map[String, @json.Json])
+}
+pub fn IdleStopReason::equal(Self, Self) -> Bool
+pub fn IdleStopReason::not_equal(Self, Self) -> Bool
+pub fn IdleStopReason::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct ImageContent {
   annotations : ProtocolNullable[Annotations]
   data : String
@@ -968,6 +1048,28 @@ pub fn McpServerStdio::not_equal(Self, Self) -> Bool
 pub fn McpServerStdio::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) struct Notice {
+  severity : NoticeSeverity
+  title : String
+  description : ProtocolNullable[String]
+  meta : ProtocolNullable[@json.Json]
+}
+pub fn Notice::equal(Self, Self) -> Bool
+pub fn Notice::not_equal(Self, Self) -> Bool
+pub fn Notice::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NoticeSeverity {
+  Info
+  Warning
+  Error
+  Other(String)
+}
+pub fn NoticeSeverity::equal(Self, Self) -> Bool
+pub fn NoticeSeverity::not_equal(Self, Self) -> Bool
+pub fn NoticeSeverity::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct PermissionOption {
   option_id : String
   name : String
@@ -1028,6 +1130,55 @@ pub(all) enum PlanEntryStatus {
 pub fn PlanEntryStatus::equal(Self, Self) -> Bool
 pub fn PlanEntryStatus::not_equal(Self, Self) -> Bool
 pub fn PlanEntryStatus::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PlanItems {
+  plan_id : String
+  entries : Array[PlanEntry]
+  meta : ProtocolNullable[@json.Json]
+}
+pub fn PlanItems::equal(Self, Self) -> Bool
+pub fn PlanItems::not_equal(Self, Self) -> Bool
+pub fn PlanItems::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PlanMarkdown {
+  plan_id : String
+  content : String
+  path : ProtocolNullable[String]
+  meta : ProtocolNullable[@json.Json]
+}
+pub fn PlanMarkdown::equal(Self, Self) -> Bool
+pub fn PlanMarkdown::not_equal(Self, Self) -> Bool
+pub fn PlanMarkdown::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PlanRemoved {
+  plan_id : String
+  meta : ProtocolNullable[@json.Json]
+}
+pub fn PlanRemoved::equal(Self, Self) -> Bool
+pub fn PlanRemoved::not_equal(Self, Self) -> Bool
+pub fn PlanRemoved::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PlanUpdate {
+  plan : PlanUpdateContent
+  meta : ProtocolNullable[@json.Json]
+}
+pub fn PlanUpdate::equal(Self, Self) -> Bool
+pub fn PlanUpdate::not_equal(Self, Self) -> Bool
+pub fn PlanUpdate::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PlanUpdateContent {
+  Items(PlanItems)
+  Markdown(PlanMarkdown)
+}
+pub fn PlanUpdateContent::equal(Self, Self) -> Bool
+pub fn PlanUpdateContent::not_equal(Self, Self) -> Bool
+pub fn PlanUpdateContent::plan_id(Self) -> String
+pub fn PlanUpdateContent::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ProtocolNullable[T] {
@@ -1228,6 +1379,30 @@ pub fn SessionInfoUpdate::not_equal(Self, Self) -> Bool
 pub fn SessionInfoUpdate::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) struct SessionMessage {
+  message_id : String
+  sender_session_id : ProtocolNullable[String]
+  recipient_session_id : ProtocolNullable[String]
+  sender_message_id : ProtocolNullable[String]
+  recipient_message_id : ProtocolNullable[String]
+  content : ProtocolNullable[Array[ContentBlock]]
+  meta : ProtocolNullable[@json.Json]
+}
+pub fn SessionMessage::equal(Self, Self) -> Bool
+pub fn SessionMessage::not_equal(Self, Self) -> Bool
+pub fn SessionMessage::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionMessageChunk {
+  message_id : String
+  content : ContentBlock
+  meta : ProtocolNullable[@json.Json]
+}
+pub fn SessionMessageChunk::equal(Self, Self) -> Bool
+pub fn SessionMessageChunk::not_equal(Self, Self) -> Bool
+pub fn SessionMessageChunk::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) enum SessionUpdate {
   UserMessageChunk(ContentChunk)
   AgentMessageChunk(ContentChunk)
@@ -1240,6 +1415,14 @@ pub(all) enum SessionUpdate {
   ConfigOptionUpdate(ConfigOptionUpdate)
   SessionInfoUpdate(SessionInfoUpdate)
   UsageUpdate(UsageUpdate)
+  PlanUpdate(PlanUpdate)
+  PlanRemoved(PlanRemoved)
+  Notice(Notice)
+  CompactionUpdate(CompactionUpdate)
+  CompactionSummaryChunk(CompactionSummaryChunk)
+  SubagentUpdate(SubagentUpdate)
+  SessionMessage(SessionMessage)
+  SessionMessageChunk(SessionMessageChunk)
 }
 pub fn SessionUpdate::equal(Self, Self) -> Bool
 pub fn SessionUpdate::not_equal(Self, Self) -> Bool
@@ -1259,6 +1442,11 @@ pub(all) struct SessionUpdateFold {
   session_title : ProtocolNullable[String]
   session_updated_at : ProtocolNullable[String]
   usage : UsageUpdate?
+  plans : Array[PlanUpdate]
+  notices : Array[Notice]
+  compactions : Array[CompactionUpdate]
+  subagents : Array[SubagentUpdate]
+  session_messages : Array[SessionMessage]
 }
 pub fn SessionUpdateFold::equal(Self, Self) -> Bool
 pub fn SessionUpdateFold::not_equal(Self, Self) -> Bool
@@ -1272,6 +1460,42 @@ pub(all) struct SessionUpdateMessage {
 pub fn SessionUpdateMessage::equal(Self, Self) -> Bool
 pub fn SessionUpdateMessage::not_equal(Self, Self) -> Bool
 pub fn SessionUpdateMessage::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum StateUpdate {
+  Running(meta~ : ProtocolNullable[@json.Json])
+  Idle(stop_reason~ : ProtocolNullable[IdleStopReason], meta~ : ProtocolNullable[@json.Json])
+  RequiresAction(meta~ : ProtocolNullable[@json.Json])
+  Unknown(meta~ : ProtocolNullable[@json.Json])
+  Other(state~ : String, fields~ : Map[String, @json.Json])
+}
+pub fn StateUpdate::equal(Self, Self) -> Bool
+pub fn StateUpdate::not_equal(Self, Self) -> Bool
+pub fn StateUpdate::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SubagentSessionCapabilities {
+  cancel : ProtocolNullable[CapabilityMarker]
+  meta : ProtocolNullable[@json.Json]
+}
+pub fn SubagentSessionCapabilities::equal(Self, Self) -> Bool
+pub fn SubagentSessionCapabilities::not_equal(Self, Self) -> Bool
+pub fn SubagentSessionCapabilities::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SubagentUpdate {
+  session_id : String
+  title : ProtocolNullable[String]
+  description : ProtocolNullable[String]
+  capabilities : ProtocolNullable[SubagentSessionCapabilities]
+  state : ProtocolNullable[StateUpdate]
+  cwd : ProtocolNullable[String]
+  additional_directories : ProtocolNullable[Array[String]]
+  meta : ProtocolNullable[@json.Json]
+}
+pub fn SubagentUpdate::equal(Self, Self) -> Bool
+pub fn SubagentUpdate::not_equal(Self, Self) -> Bool
+pub fn SubagentUpdate::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Terminal {
@@ -1543,11 +1767,15 @@ pub fn WriteTextFileResult::not_equal(Self, Self) -> Bool
 pub fn WriteTextFileResult::to_repr(Self) -> @debug.Repr
 
 // Type aliases
+pub type CompactionId = String
+
 pub type ElicitationId = String
 
 pub type MessageId = String
 
 pub type PermissionOptionId = String
+
+pub type PlanId = String
 
 pub type SessionConfigGroupId = String
 
