@@ -446,3 +446,65 @@ test "cancellation notifications become pure commands for string and integer ids
   )
   assert_true(integer_step.commands[0] is CancelRequest(request_id=Number(42)))
 }
+
+///|
+test "client protocol gates capability-dependent v1 session updates" {
+  let bare = @protocol.client_protocol_state_ready(capabilities=Omitted)
+  let cases : Array[(String, String)] = [
+    (
+      "{\"sessionId\":\"s1\",\"update\":{\"sessionUpdate\":\"plan_removed\",\"planId\":\"p1\"}}",
+      "plan",
+    ),
+    (
+      "{\"sessionId\":\"s1\",\"update\":{\"sessionUpdate\":\"notice\",\"severity\":\"info\",\"title\":\"hi\"}}",
+      "session.notices",
+    ),
+    (
+      "{\"sessionId\":\"s1\",\"update\":{\"sessionUpdate\":\"compaction_update\",\"compactionId\":\"c1\",\"status\":\"in_progress\"}}",
+      "session.compaction",
+    ),
+    (
+      "{\"sessionId\":\"s1\",\"update\":{\"sessionUpdate\":\"subagent_update\",\"sessionId\":\"child-1\"}}",
+      "subagents",
+    ),
+  ]
+  for pair in cases {
+    let (json, expected_cap) = pair
+    let notification = client_state_test_notification("session/update", json)
+    try
+      @protocol.client_protocol_reduce(bare, Notification(notification))
+    catch {
+      CapabilityDenied(method_name="session/update", capability=actual) =>
+        assert_eq(actual, expected_cap)
+      _ => fail("expected CapabilityDenied for " + expected_cap)
+    } noraise {
+      _ => fail("expected CapabilityDenied for " + expected_cap)
+    }
+  }
+
+  let enabled = @protocol.client_protocol_state_ready(
+    capabilities=Value({
+      fs: Omitted,
+      terminal: Omitted,
+      elicitation: Omitted,
+      session: Value({
+        compaction: Value({ meta: Omitted, }),
+        config_options: Omitted,
+        notices: Value({ meta: Omitted, }),
+        meta: Omitted,
+      }),
+      subagents: Value({ meta: Omitted, }),
+      plan: Value({ meta: Omitted, }),
+      auth: Omitted,
+      meta: Omitted,
+    }),
+  )
+  for pair in cases {
+    let notification = client_state_test_notification("session/update", pair.0)
+    let step = @protocol.client_protocol_reduce(
+      enabled,
+      Notification(notification),
+    )
+    assert_true(step.commands[0] is DispatchNotification(SessionUpdate(_)))
+  }
+}

@@ -200,6 +200,62 @@ fn client_elicitation_url_supported(state : ClientProtocolState) -> Bool {
 }
 
 ///|
+fn client_plan_supported(state : ClientProtocolState) -> Bool {
+  match client_capabilities(state) {
+    Value(capabilities) =>
+      match capabilities.plan {
+        Value(_) => true
+        Omitted | Null => false
+      }
+    Omitted | Null => false
+  }
+}
+
+///|
+fn client_notices_supported(state : ClientProtocolState) -> Bool {
+  match client_capabilities(state) {
+    Value(capabilities) =>
+      match capabilities.session {
+        Value(session) =>
+          match session.notices {
+            Value(_) => true
+            Omitted | Null => false
+          }
+        Omitted | Null => false
+      }
+    Omitted | Null => false
+  }
+}
+
+///|
+fn client_compaction_supported(state : ClientProtocolState) -> Bool {
+  match client_capabilities(state) {
+    Value(capabilities) =>
+      match capabilities.session {
+        Value(session) =>
+          match session.compaction {
+            Value(_) => true
+            Omitted | Null => false
+          }
+        Omitted | Null => false
+      }
+    Omitted | Null => false
+  }
+}
+
+///|
+fn client_subagents_supported(state : ClientProtocolState) -> Bool {
+  match client_capabilities(state) {
+    Value(capabilities) =>
+      match capabilities.subagents {
+        Value(_) => true
+        Omitted | Null => false
+      }
+    Omitted | Null => false
+  }
+}
+
+///|
 fn client_require_ready(
   state : ClientProtocolState,
   method_name : String,
@@ -293,7 +349,49 @@ fn client_reduce_notification(
   notification : ClientNotification,
 ) -> ClientProtocolStep raise ClientProtocolError {
   match notification {
-    SessionUpdate(_) | AuthStatusUpdate(_) => {
+    SessionUpdate(params) => {
+      let method_name = notification.method_name()
+      client_require_ready(state, method_name)
+      match params.update {
+        PlanUpdate(_) | PlanRemoved(_) =>
+          client_require_capability(
+            client_plan_supported(state),
+            method_name,
+            "plan",
+          )
+        Notice(_) =>
+          client_require_capability(
+            client_notices_supported(state),
+            method_name,
+            "session.notices",
+          )
+        CompactionUpdate(_) | CompactionSummaryChunk(_) =>
+          client_require_capability(
+            client_compaction_supported(state),
+            method_name,
+            "session.compaction",
+          )
+        SubagentUpdate(_) | SessionMessage(_) | SessionMessageChunk(_) =>
+          client_require_capability(
+            client_subagents_supported(state),
+            method_name,
+            "subagents",
+          )
+        UserMessageChunk(_)
+        | AgentMessageChunk(_)
+        | AgentThoughtChunk(_)
+        | ToolCall(_)
+        | ToolCallUpdate(_)
+        | Plan(_)
+        | AvailableCommandsUpdate(_)
+        | CurrentModeUpdate(_)
+        | ConfigOptionUpdate(_)
+        | SessionInfoUpdate(_)
+        | UsageUpdate(_) => ()
+      }
+      { state, commands: [DispatchNotification(notification)], }
+    }
+    AuthStatusUpdate(_) => {
       let method_name = notification.method_name()
       client_require_ready(state, method_name)
       { state, commands: [DispatchNotification(notification)], }
