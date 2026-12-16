@@ -17,6 +17,7 @@ using @protocol_data {
   type SessionId,
   type McpServer,
   type ContentBlock,
+  type SessionUpdate,
 }
 
 ///|
@@ -460,6 +461,109 @@ fn agent_client_boolean_config_supported(state : AgentProtocolState) -> Bool {
         Omitted | Null => false
       }
     Omitted | Null => false
+  }
+}
+
+///|
+fn agent_client_plan_supported(state : AgentProtocolState) -> Bool {
+  match state.client_capabilities {
+    Value(capabilities) =>
+      match capabilities.plan {
+        Value(_) => true
+        Omitted | Null => false
+      }
+    Omitted | Null => false
+  }
+}
+
+///|
+fn agent_client_notices_supported(state : AgentProtocolState) -> Bool {
+  match state.client_capabilities {
+    Value(capabilities) =>
+      match capabilities.session {
+        Value(session) =>
+          match session.notices {
+            Value(_) => true
+            Omitted | Null => false
+          }
+        Omitted | Null => false
+      }
+    Omitted | Null => false
+  }
+}
+
+///|
+fn agent_client_compaction_supported(state : AgentProtocolState) -> Bool {
+  match state.client_capabilities {
+    Value(capabilities) =>
+      match capabilities.session {
+        Value(session) =>
+          match session.compaction {
+            Value(_) => true
+            Omitted | Null => false
+          }
+        Omitted | Null => false
+      }
+    Omitted | Null => false
+  }
+}
+
+///|
+fn agent_client_subagents_supported(state : AgentProtocolState) -> Bool {
+  match state.client_capabilities {
+    Value(capabilities) =>
+      match capabilities.subagents {
+        Value(_) => true
+        Omitted | Null => false
+      }
+    Omitted | Null => false
+  }
+}
+
+///|
+/// Enforce negotiated client capability gates before an Agent emits a
+/// capability-gated v1 `session/update` notification.
+pub fn agent_require_session_update_capability(
+  state : AgentProtocolState,
+  update : SessionUpdate,
+) -> Unit raise AgentProtocolError {
+  agent_require_initialized(state, "session/update")
+  match update {
+    PlanUpdate(_) | PlanRemoved(_) =>
+      agent_require_capability(
+        agent_client_plan_supported(state),
+        "session/update",
+        "plan",
+      )
+    Notice(_) =>
+      agent_require_capability(
+        agent_client_notices_supported(state),
+        "session/update",
+        "session.notices",
+      )
+    CompactionUpdate(_) | CompactionSummaryChunk(_) =>
+      agent_require_capability(
+        agent_client_compaction_supported(state),
+        "session/update",
+        "session.compaction",
+      )
+    SubagentUpdate(_) | SessionMessage(_) | SessionMessageChunk(_) =>
+      agent_require_capability(
+        agent_client_subagents_supported(state),
+        "session/update",
+        "subagents",
+      )
+    UserMessageChunk(_)
+    | AgentMessageChunk(_)
+    | AgentThoughtChunk(_)
+    | ToolCall(_)
+    | ToolCallUpdate(_)
+    | Plan(_)
+    | AvailableCommandsUpdate(_)
+    | CurrentModeUpdate(_)
+    | ConfigOptionUpdate(_)
+    | SessionInfoUpdate(_)
+    | UsageUpdate(_) => ()
   }
 }
 
