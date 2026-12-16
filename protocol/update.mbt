@@ -354,6 +354,14 @@ pub(all) enum SessionUpdate {
   ConfigOptionUpdate(ConfigOptionUpdate)
   SessionInfoUpdate(SessionInfoUpdate)
   UsageUpdate(UsageUpdate)
+  PlanUpdate(PlanUpdate)
+  PlanRemoved(PlanRemoved)
+  Notice(Notice)
+  CompactionUpdate(CompactionUpdate)
+  CompactionSummaryChunk(CompactionSummaryChunk)
+  SubagentUpdate(SubagentUpdate)
+  SessionMessage(SessionMessage)
+  SessionMessageChunk(SessionMessageChunk)
 }
 
 ///|
@@ -1269,6 +1277,43 @@ pub fn session_update_to_json(
         usage_update_to_json(value),
         "usage_update",
       )
+    PlanUpdate(value) =>
+      add_session_update_discriminator(
+        plan_update_to_json(value),
+        "plan_update",
+      )
+    PlanRemoved(value) =>
+      add_session_update_discriminator(
+        plan_removed_to_json(value),
+        "plan_removed",
+      )
+    Notice(value) =>
+      add_session_update_discriminator(notice_to_json(value), "notice")
+    CompactionUpdate(value) =>
+      add_session_update_discriminator(
+        compaction_update_to_json(value),
+        "compaction_update",
+      )
+    CompactionSummaryChunk(value) =>
+      add_session_update_discriminator(
+        compaction_summary_chunk_to_json(value),
+        "compaction_summary_chunk",
+      )
+    SubagentUpdate(value) =>
+      add_session_update_discriminator(
+        subagent_update_to_json(value),
+        "subagent_update",
+      )
+    SessionMessage(value) =>
+      add_session_update_discriminator(
+        session_message_to_json(value),
+        "session_message",
+      )
+    SessionMessageChunk(value) =>
+      add_session_update_discriminator(
+        session_message_chunk_to_json(value),
+        "session_message_chunk",
+      )
   }
 }
 
@@ -1307,6 +1352,19 @@ pub fn session_update_from_json(
     "session_info_update" =>
       SessionInfoUpdate(session_info_update_from_json(payload, path~))
     "usage_update" => UsageUpdate(usage_update_from_json(payload, path~))
+    "plan_update" => PlanUpdate(plan_update_from_json(payload, path~))
+    "plan_removed" => PlanRemoved(plan_removed_from_json(payload, path~))
+    "notice" => Notice(notice_from_json(payload, path~))
+    "compaction_update" =>
+      CompactionUpdate(compaction_update_from_json(payload, path~))
+    "compaction_summary_chunk" =>
+      CompactionSummaryChunk(compaction_summary_chunk_from_json(payload, path~))
+    "subagent_update" =>
+      SubagentUpdate(subagent_update_from_json(payload, path~))
+    "session_message" =>
+      SessionMessage(session_message_from_json(payload, path~))
+    "session_message_chunk" =>
+      SessionMessageChunk(session_message_chunk_from_json(payload, path~))
     _ => raise InvalidDiscriminator(path=path + ".sessionUpdate", value=kind)
   }
 }
@@ -1552,6 +1610,11 @@ pub(all) struct SessionUpdateFold {
   session_title : ProtocolNullable[String]
   session_updated_at : ProtocolNullable[String]
   usage : UsageUpdate?
+  plans : Array[PlanUpdate]
+  notices : Array[Notice]
+  compactions : Array[CompactionUpdate]
+  subagents : Array[SubagentUpdate]
+  session_messages : Array[SessionMessage]
 }
 
 ///|
@@ -1583,6 +1646,11 @@ pub fn session_update_fold(
     session_title: Omitted,
     session_updated_at: Omitted,
     usage: None,
+    plans: [],
+    notices: [],
+    compactions: [],
+    subagents: [],
+    session_messages: [],
   }
 }
 
@@ -1945,5 +2013,51 @@ pub fn session_update_apply(
       { ..state, session_title: title, session_updated_at: updated_at, }
     }
     UsageUpdate(value) => { ..state, usage: Some(value), }
+    PlanUpdate(value) =>
+      { ..state, plans: session_update_upsert_plan(state.plans, value), }
+    PlanRemoved(value) =>
+      {
+        ..state,
+        plans: session_update_remove_plan(state.plans, value.plan_id),
+      }
+    Notice(value) => {
+      let notices = state.notices.copy()
+      notices.push(value)
+      { ..state, notices, }
+    }
+    CompactionUpdate(value) =>
+      {
+        ..state,
+        compactions: session_update_upsert_compaction(state.compactions, value),
+      }
+    CompactionSummaryChunk(value) =>
+      {
+        ..state,
+        compactions: session_update_append_compaction_chunk(
+          state.compactions,
+          value,
+        ),
+      }
+    SubagentUpdate(value) =>
+      {
+        ..state,
+        subagents: session_update_upsert_subagent(state.subagents, value),
+      }
+    SessionMessage(value) =>
+      {
+        ..state,
+        session_messages: session_update_upsert_session_message(
+          state.session_messages,
+          value,
+        ),
+      }
+    SessionMessageChunk(value) =>
+      {
+        ..state,
+        session_messages: session_update_append_session_message_chunk(
+          state.session_messages,
+          value,
+        ),
+      }
   }
 }
