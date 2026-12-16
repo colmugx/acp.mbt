@@ -12,6 +12,8 @@ pub fn agent_protocol_reduce(AgentProtocolState, AgentProtocolEvent) -> AgentPro
 
 pub fn agent_protocol_state_new(config~ : AgentProtocolConfig) -> AgentProtocolState
 
+pub fn agent_require_session_update_capability(AgentProtocolState, @colmugx/acp/protocol.SessionUpdate) -> Unit raise AgentProtocolError
+
 // Errors
 #derive(Eq, @debug.Debug)
 pub(all) suberror AgentProtocolError {
