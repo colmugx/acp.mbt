@@ -909,3 +909,240 @@ test "fold session update apply is pure and deterministic" {
   assert_eq(mode.known_modes, ["default", "extended"])
   assert_eq(mode.user_messages.length(), 1)
 }
+
+///|
+test "extended v1 session update variants round trip cleanly" {
+  let samples : Array[Json] = [
+    {
+      "sessionUpdate": "plan_update",
+      "plan": {
+        "type": "items",
+        "planId": "plan-1",
+        "entries": [
+          { "content": "Inspect", "priority": "high", "status": "in_progress" },
+        ],
+      },
+    },
+    {
+      "sessionUpdate": "plan_update",
+      "plan": {
+        "type": "markdown",
+        "planId": "plan-2",
+        "content": "# Plan\n- Step 1",
+        "path": "/workspace/PLAN.md",
+      },
+    },
+    { "sessionUpdate": "plan_removed", "planId": "plan-2" },
+    {
+      "sessionUpdate": "notice",
+      "severity": "warning",
+      "title": "Rate limit approaching",
+      "description": "90% of hourly budget used",
+    },
+    {
+      "sessionUpdate": "notice",
+      "severity": "_custom_hint",
+      "title": "Custom severity notice",
+    },
+    {
+      "sessionUpdate": "compaction_update",
+      "compactionId": "cmp-1",
+      "status": "completed",
+      "summary": [{ "type": "text", "text": "Compacted 12 messages" }],
+      "error": null,
+    },
+    {
+      "sessionUpdate": "compaction_summary_chunk",
+      "compactionId": "cmp-1",
+      "content": { "type": "text", "text": "Summary part 1" },
+    },
+    {
+      "sessionUpdate": "subagent_update",
+      "sessionId": "child-1",
+      "title": "Researcher",
+      "description": "Inspecting schema",
+      "capabilities": { "cancel": {} },
+      "state": {
+        "state": "idle",
+        "stopReason": "error",
+        "error": { "code": -32603, "message": "boom" },
+      },
+      "cwd": "/workspace/child",
+      "additionalDirectories": ["/workspace/shared"],
+    },
+    {
+      "sessionUpdate": "subagent_update",
+      "sessionId": "child-2",
+      "state": { "state": "_paused", "reason": "quota" },
+    },
+    {
+      "sessionUpdate": "session_message",
+      "messageId": "msg-1",
+      "senderSessionId": "parent",
+      "recipientSessionId": "child-1",
+      "senderMessageId": "parent-msg-1",
+      "recipientMessageId": "child-msg-1",
+      "content": [{ "type": "text", "text": "Run tests" }],
+    },
+    {
+      "sessionUpdate": "session_message_chunk",
+      "messageId": "msg-1",
+      "content": { "type": "text", "text": " and report" },
+    },
+  ]
+  for sample in samples {
+    let decoded = @protocol.session_update_from_json(sample)
+    assert_eq(@protocol.session_update_to_json(decoded), sample)
+  }
+}
+
+///|
+test "extended v1 session update codecs reject invalid fields and paths" {
+  try
+    @protocol.session_update_from_json({
+      "sessionUpdate": "notice",
+      "severity": "info",
+      "title": "",
+    })
+  catch {
+    InvalidField(path="sessionUpdate.title", ..) => ()
+    _ => fail("expected InvalidField for empty notice title")
+  } noraise {
+    _ => fail("expected InvalidField for empty notice title")
+  }
+
+  try
+    @protocol.session_update_from_json({
+      "sessionUpdate": "plan_update",
+      "plan": {
+        "type": "markdown",
+        "planId": "p1",
+        "content": "hi",
+        "path": "relative/PLAN.md",
+      },
+    })
+  catch {
+    InvalidPath(path="sessionUpdate.plan.path", ..) => ()
+    _ => fail("expected InvalidPath for relative plan markdown path")
+  } noraise {
+    _ => fail("expected InvalidPath for relative plan markdown path")
+  }
+
+  try
+    @protocol.session_update_from_json({
+      "sessionUpdate": "subagent_update",
+      "sessionId": "child-1",
+      "cwd": "relative/dir",
+    })
+  catch {
+    InvalidPath(path="sessionUpdate.cwd", ..) => ()
+    _ => fail("expected InvalidPath for relative subagent cwd")
+  } noraise {
+    _ => fail("expected InvalidPath for relative subagent cwd")
+  }
+}
+
+///|
+test "fold handles extended v1 updates consistently between single and batch apply" {
+  let updates : Array[@protocol.SessionUpdate] = [
+    PlanUpdate({
+      plan: Items({
+        plan_id: "p1",
+        entries: [
+          { content: "A", priority: High, status: Pending, meta: Omitted, },
+        ],
+        meta: Omitted,
+      }),
+      meta: Omitted,
+    }),
+    PlanUpdate({
+      plan: Markdown({
+        plan_id: "p1",
+        content: "# Replaced",
+        path: Value("/tmp/plan.md"),
+        meta: Omitted,
+      }),
+      meta: Omitted,
+    }),
+    PlanRemoved({ plan_id: "unknown-plan", meta: Omitted, }),
+    Notice({
+      severity: Info,
+      title: "Heads up",
+      description: Omitted,
+      meta: Omitted,
+    }),
+    CompactionSummaryChunk({
+      compaction_id: "c1",
+      content: Text({ text: "Part 1", annotations: Omitted, meta: Omitted, }),
+      meta: Omitted,
+    }),
+    CompactionUpdate({
+      compaction_id: "c1",
+      status: Completed,
+      summary: Omitted,
+      error: Omitted,
+      meta: Omitted,
+    }),
+    SubagentUpdate({
+      session_id: "child-1",
+      title: Value("Worker"),
+      description: Value("Initial"),
+      capabilities: Value({ cancel: Value({ meta: Omitted, }), meta: Omitted, }),
+      state: Value(Running(meta=Omitted)),
+      cwd: Value("/work"),
+      additional_directories: Omitted,
+      meta: Omitted,
+    }),
+    SubagentUpdate({
+      session_id: "child-1",
+      title: Omitted,
+      description: Null,
+      capabilities: Omitted,
+      state: Value(Idle(stop_reason=Value(EndTurn), meta=Omitted)),
+      cwd: Omitted,
+      additional_directories: Omitted,
+      meta: Omitted,
+    }),
+    SessionMessageChunk({
+      message_id: "m1",
+      content: Text({ text: "Hello", annotations: Omitted, meta: Omitted, }),
+      meta: Omitted,
+    }),
+    SessionMessage({
+      message_id: "m1",
+      sender_session_id: Value("parent"),
+      recipient_session_id: Value("child-1"),
+      sender_message_id: Omitted,
+      recipient_message_id: Omitted,
+      content: Omitted,
+      meta: Omitted,
+    }),
+  ]
+  let mut single = update_test_fold()
+  for update in updates {
+    single = @protocol.session_update_apply(single, update)
+  }
+  let batch = @protocol.session_update_apply_all(update_test_fold(), updates)
+  assert_eq(single, batch)
+  assert_eq(single.plans.length(), 1)
+  assert_true(single.plans[0].plan is Markdown({ plan_id: "p1", .. }))
+  assert_eq(single.notices.length(), 1)
+  assert_eq(single.compactions.length(), 1)
+  assert_eq(single.compactions[0].status, Completed)
+  assert_true(single.compactions[0].summary is Value([_]))
+  assert_eq(single.subagents.length(), 1)
+  assert_eq(single.subagents[0].title, Value("Worker"))
+  assert_eq(single.subagents[0].description, Omitted)
+  assert_true(
+    single.subagents[0].state is Value(Idle(stop_reason=Value(EndTurn), ..)),
+  )
+  assert_eq(single.session_messages.length(), 1)
+  assert_eq(single.session_messages[0].sender_session_id, Value("parent"))
+  assert_true(single.session_messages[0].content is Value([_]))
+
+  let removed = @protocol.session_update_apply(
+    single,
+    PlanRemoved({ plan_id: "p1", meta: Omitted, }),
+  )
+  assert_eq(removed.plans.length(), 0)
+}
