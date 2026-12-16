@@ -72,6 +72,12 @@ pub fn session_update_apply_all(
   let mut session_title = state.session_title
   let mut session_updated_at = state.session_updated_at
   let mut usage = state.usage
+  let mut plans = state.plans
+  let mut notices = state.notices
+  let mut notices_owned = false
+  let mut compactions = state.compactions
+  let mut subagents = state.subagents
+  let mut session_messages = state.session_messages
   for update in updates {
     match update {
       UserMessageChunk(chunk) => {
@@ -150,6 +156,29 @@ pub fn session_update_apply_all(
         }
       }
       UsageUpdate(v) => usage = Some(v)
+      PlanUpdate(v) => plans = session_update_upsert_plan(plans, v)
+      PlanRemoved(v) => plans = session_update_remove_plan(plans, v.plan_id)
+      Notice(v) => {
+        if !notices_owned {
+          notices = notices.copy()
+          notices_owned = true
+        }
+        notices.push(v)
+      }
+      CompactionUpdate(v) =>
+        compactions = session_update_upsert_compaction(compactions, v)
+      CompactionSummaryChunk(v) =>
+        compactions = session_update_append_compaction_chunk(compactions, v)
+      SubagentUpdate(v) =>
+        subagents = session_update_upsert_subagent(subagents, v)
+      SessionMessage(v) =>
+        session_messages = session_update_upsert_session_message(
+          session_messages, v,
+        )
+      SessionMessageChunk(v) =>
+        session_messages = session_update_append_session_message_chunk(
+          session_messages, v,
+        )
     }
   }
   {
@@ -165,5 +194,10 @@ pub fn session_update_apply_all(
     session_title,
     session_updated_at,
     usage,
+    plans,
+    notices,
+    compactions,
+    subagents,
+    session_messages,
   }
 }

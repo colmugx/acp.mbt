@@ -57,6 +57,12 @@ pub type SessionConfigGroupId = String
 pub type SessionModeId = String
 
 ///|
+pub type PlanId = String
+
+///|
+pub type CompactionId = String
+
+///|
 /// Structured failures raised while decoding the stable ACP data model.
 ///
 /// The path is always a wire-property path (with array indexes where
