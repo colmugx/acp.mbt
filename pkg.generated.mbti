@@ -55,6 +55,8 @@ pub fn agent_prompt_capabilities_to_json(@colmugx/acp/protocol.AgentPromptCapabi
 
 pub fn agent_protocol_state_new(config~ : @colmugx/acp/agent/protocol.AgentProtocolConfig) -> @colmugx/acp/agent/protocol.AgentProtocolState
 
+pub fn agent_require_session_update_capability(@colmugx/acp/agent/protocol.AgentProtocolState, @colmugx/acp/protocol.SessionUpdate) -> Unit raise @colmugx/acp/agent/protocol.AgentProtocolError
+
 pub fn agent_runtime_owner_port(endpoint~ : @agent.AgentEndpoint, context~ : @agent.AgentContext, initial_state~ : @agent.AgentAdapterState) -> @connection.RuntimeOwnerPort[@agent.AgentAdapterState, @agent.AgentAdapterInvocation, @agent.AgentAdapterCompletion, @agent.AgentAdapterCommand]
 
 pub async fn agent_runtime_run(endpoint~ : @agent.AgentEndpoint, context~ : @agent.AgentContext, initial_state~ : @agent.AgentAdapterState, ports~ : @runtime.RuntimePorts, options~ : @runtime.RuntimeOptions) -> Unit
@@ -756,6 +758,14 @@ pub using @session {type CloseSessionParams}
 
 pub using @session {type CloseSessionResult}
 
+pub type CompactionId = String
+
+pub using @colmugx/acp/protocol {type CompactionStatus}
+
+pub using @colmugx/acp/protocol {type CompactionSummaryChunk}
+
+pub using @colmugx/acp/protocol {type CompactionUpdate}
+
 pub using @colmugx/acp/protocol {type ConfigOptionUpdate}
 
 pub using @colmugx/acp/protocol {type Content}
@@ -805,6 +815,8 @@ pub using @transport {type FramingState}
 pub using @transport {type FramingStep}
 
 pub using @error {type HandlerError}
+
+pub using @colmugx/acp/protocol {type IdleStopReason}
 
 pub using @colmugx/acp/protocol {type ImageContent}
 
@@ -864,6 +876,10 @@ pub using @session {type NewSessionParams}
 
 pub using @session {type NewSessionResult}
 
+pub using @colmugx/acp/protocol {type Notice}
+
+pub using @colmugx/acp/protocol {type NoticeSeverity}
+
 pub using @colmugx/acp/protocol {type PermissionOption}
 
 pub type PermissionOptionId = String
@@ -877,6 +893,18 @@ pub using @colmugx/acp/protocol {type PlanEntry}
 pub using @colmugx/acp/protocol {type PlanEntryPriority}
 
 pub using @colmugx/acp/protocol {type PlanEntryStatus}
+
+pub type PlanId = String
+
+pub using @colmugx/acp/protocol {type PlanItems}
+
+pub using @colmugx/acp/protocol {type PlanMarkdown}
+
+pub using @colmugx/acp/protocol {type PlanRemoved}
+
+pub using @colmugx/acp/protocol {type PlanUpdate}
+
+pub using @colmugx/acp/protocol {type PlanUpdateContent}
 
 pub using @session {type PromptParams}
 
@@ -978,6 +1006,10 @@ pub using @colmugx/acp/protocol {type SessionInfo}
 
 pub using @colmugx/acp/protocol {type SessionInfoUpdate}
 
+pub using @colmugx/acp/protocol {type SessionMessage}
+
+pub using @colmugx/acp/protocol {type SessionMessageChunk}
+
 pub using @session {type SessionMode}
 
 pub type SessionModeId = String
@@ -1006,7 +1038,13 @@ pub using @session {type SetSessionTitleParams}
 
 pub using @session {type SetSessionTitleResult}
 
+pub using @colmugx/acp/protocol {type StateUpdate}
+
 pub using @session {type StopReason}
+
+pub using @colmugx/acp/protocol {type SubagentSessionCapabilities}
+
+pub using @colmugx/acp/protocol {type SubagentUpdate}
 
 pub using @colmugx/acp/protocol {type Terminal}
 
